@@ -1,0 +1,111 @@
+  <section class="section" style="padding:55px 0 12px" aria-labelledby="collector-ops-heading">
+    <div class="section-head">
+      <div><p class="eyebrow">One-of-one artworks</p><h2 id="collector-ops-heading">Collector operations.</h2></div>
+    </div>
+    <p class="section-subtitle" style="margin-bottom:28px">Manage artwork reservations, gallery-issued certificates and fulfilment only after checking the buyer's payment and the actual painting.</p>
+    <div class="admin-tasks">
+      {% for row in rows %}
+      {% if row.order.status == "confirmed" %}
+      <article class="admin-task">
+        <strong>{{ row.order.reference }}</strong> · Awaiting payment
+        {% for line in row.holds %}
+          <p class="note">{{ line.artwork.title }} reserved until {{ line.reservation.expires_at|date:"j M Y H:i" }} (GMT).</p>
+        {% empty %}
+          <p class="note">This order has no active reservation. Reconfirm availability before sending a payment link.</p>
+        {% endfor %}
+        <form method="post" action="{% url 'ops_confirm_order' row.order.reference %}">
+          {% csrf_token %}
+          <label class="wall-control-label" for="renew-{{ row.order.pk }}">Reconfirm / renew hold</label>
+          <input id="renew-{{ row.order.pk }}" name="confirm" placeholder="{{ row.order.reference }}" required>
+          <button class="button button-outline" type="submit">Renew 48-hour reservation</button>
+        </form>
+      </article>
+      {% elif row.order.status == "paid" or row.order.status == "fulfilled" %}
+      <article class="admin-task">
+        <p class="eyebrow">Verified original purchase</p>
+        <h3 style="font:500 30px var(--serif);margin:6px 0">{{ row.order.reference }} · {{ row.order.customer_name }}</h3>
+        <div class="info-strip"><span>{{ row.order.get_fulfilment_display }}</span><span>{{ row.order.get_status_display }}</span></div>
+        <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:28px">
+          <div class="issuing-panel">
+            <h4 style="margin:0 0 16px">Certificates of authenticity</h4>
+            {% for line in row.lines %}
+              <p><strong>{{ line.artwork_title }}</strong> · {{ line.quantity }} work{{ line.quantity|pluralize }}</p>
+              {% with cert=line.authenticity_certificate %}
+              {% if cert %}
+                <p class="note">{{ cert.reference }} · {% if cert.valid %}Active and verifiable{% else %}Revoked / requires review{% endif %}</p>
+                <a class="text-link" href="{% url 'verify_certificate' cert.verification_id %}" target="_blank" rel="noopener noreferrer">Verify certificate ↗</a>
+                {% if cert.valid %}<details style="margin-top:12px"><summary>Revoke certificate</summary>
+                  <form method="post" action="{% url 'revoke_authenticity' cert.reference %}">{% csrf_token %}
+                    <label>Reason (required)<textarea name="reason" minlength="10" maxlength="1000" rows="3" required></textarea></label>
+                    <label>Confirm certificate reference<input name="confirm" required placeholder="{{ cert.reference }}"></label>
+                    <button class="button button-outline" type="submit">Revoke record</button>
+                  </form>
+                </details>{% endif %}
+              {% else %}
+                <form method="post" action="{% url 'issue_authenticity' row.order.reference line.pk %}">
+                  {% csrf_token %}
+                  <label>Confirm order reference<input name="confirm" required placeholder="{{ row.order.reference }}"></label>
+                  <button type="submit" class="button button-outline">Issue certificate for verified original</button>
+                </form>
+              {% endif %}
+              {% endwith %}
+            {% endfor %}
+            <p class="note">Certificate issuance requires verified payment, an artwork photo, artist, dimensions and medium.</p>
+          </div>
+          <div class="fulfilment-panel">
+            <h4 style="margin:0 0 16px">Collection &amp; shipping</h4>
+            <p class="note">Current stage: {% if row.fulfilment %}{{ row.fulfilment.get_status_display }}{% else %}Awaiting preparation{% endif %}</p>
+            {% if row.order.status == "paid" %}
+              <form method="post" action="{% url 'set_fulfilment' row.order.reference %}">
+                {% csrf_token %}
+                <label>Next stage
+                  <select name="next_status" required>
+                    {% if not row.fulfilment or row.fulfilment.status == "awaiting" %}<option value="preparing">Preparing / packing</option>
+                    {% elif row.fulfilment.status == "preparing" %}
+                      {% if row.order.fulfilment == "pickup" %}<option value="ready">Ready for gallery collection</option>
+                      {% else %}<option value="shipped">Dispatched to courier</option>{% endif %}
+                    {% elif row.fulfilment.status == "ready" %}<option value="collected">Collected by buyer</option>
+                    {% elif row.fulfilment.status == "shipped" %}<option value="delivered">Delivered to buyer</option>
+                    {% endif %}
+                  </select>
+                </label>
+                {% if row.order.fulfilment == "delivery" %}
+                <label>Courier name<input type="text" name="courier_name" placeholder="Insured art courier"></label>
+                <label>Tracking code<input type="text" name="tracking_number"></label>
+                <label>Tracking URL (HTTPS)<input type="url" name="tracking_url" placeholder="https://…"></label>
+                {% endif %}
+                <label>Internal note<textarea name="gallery_note" rows="2" maxlength="1500"></textarea></label>
+                <label>Confirm order<input type="text" name="confirm" placeholder="{{ row.order.reference }}" required></label>
+                <button class="button button-outline" type="submit">Update fulfilment</button>
+              </form>
+            {% else %}<p class="note">Fulfilment completed. Original payment and certificate records are retained.</p>{% endif %}
+          </div>
+        </div>
+      </article>
+      {% elif row.order.status == "pending" %}
+      <article class="admin-task">
+        <strong>{{ row.order.reference }}</strong> · Awaiting gallery confirmation
+        <p class="note">Confirm inventory above before requesting payment.</p>
+      </article>
+      {% endif %}
+      {% if row.order.status == "pending" or row.order.status == "confirmed" %}
+        <details class="admin-cancel"><summary>Cancel this unpaid order</summary>
+          <p class="note">Only unpaid orders without an active Hubtel payment session can be cancelled. Active artwork reservations are released.</p>
+          <form action="{% url 'ops_cancel_order' row.order.reference %}" method="post">{% csrf_token %}
+            <label>Confirm reference<input name="confirm" required placeholder="{{ row.order.reference }}"></label>
+            <button class="button button-outline" type="submit">Cancel unpaid request</button>
+          </form>
+        </details>
+      {% endif %}
+      {% if row.order.fulfilment == "delivery" %}
+        <details class="admin-delivery"><summary>Quote delivery to {{ row.order.customer_name }}</summary>
+          <form method="post" action="{% url 'set_delivery_quote' row.order.reference %}">{% csrf_token %}
+            <label>Delivery quotation (₵, not charged online)<input type="number" name="shipping_quote" min="0" max="100000" step="0.01" required value="{% if row.fulfilment.shipping_quote != None %}{{ row.fulfilment.shipping_quote }}{% endif %}"></label>
+            <label>Confirm reference<input name="confirm" required placeholder="{{ row.order.reference }}"></label>
+            <button class="button button-outline" type="submit">Record delivery quotation</button>
+          </form>
+        </details>
+      {% endif %}
+      {% endfor %}
+    </div>
+  </section>

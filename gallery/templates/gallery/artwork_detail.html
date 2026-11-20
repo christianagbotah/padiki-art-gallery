@@ -41,8 +41,9 @@
     <h1>{{ artwork.title|title }}</h1>
     {% if artwork.subtitle %}<p class="section-subtitle">{{ artwork.subtitle }}</p>{% endif %}
     {% if artwork.for_sale and artwork.selling_price %}<p class="detail-price">{% if artwork.on_sale %}<span class="old-price">₵{{ artwork.price|floatformat:2|intcomma }}</span>{% endif %}₵{{ artwork.selling_price|floatformat:2|intcomma }}</p>{% endif %}
-    {% if artwork.can_buy %}<span class="status">Available for acquisition</span>{% else %}<span class="status unavailable">{% if not artwork.for_sale %}Gallery collection / Enquire{% else %}Currently unavailable{% endif %}</span>{% endif %}
+    {% if artwork.can_buy %}<span class="status">Available for acquisition</span>{% else %}<span class="status unavailable">{% if not artwork.for_sale %}Gallery collection / Enquire{% elif artwork.inventory > 0 and artwork.available %}Reserved for a collector{% else %}Currently unavailable{% endif %}</span>{% endif %}
     {% if artwork.description %}<p class="detail-desc">{{ artwork.description }}</p>{% else %}<p class="detail-desc">A distinctive work from Padiki Art Gallery, celebrating visual storytelling through colour, tradition and expressive form.</p>{% endif %}
+    {% if artwork.image %}<p style="margin:22px 0"><a class="button button-outline button-wide" href="{% url 'wall_preview' artwork.slug %}">See this painting on your wall ↗</a></p>{% endif %}
     <dl class="detail-meta">
       {% if artwork.medium %}<div><dt>Medium</dt><dd>{{ artwork.medium }}</dd></div>{% endif %}
       {% if artwork.dimensions %}<div><dt>Dimensions</dt><dd>{{ artwork.dimensions }}</dd></div>{% endif %}
@@ -67,6 +68,7 @@
     <p class="lightbox-caption"></p><p class="lightbox-disclaimer">These digital previews are watermarked. Reproduction without permission is prohibited.</p>
   </div>
 </dialog>
+{% if public_history %}<section class="section provenance-section"><div class="container"><div class="section-head"><div><p class="eyebrow">Its documented journey</p><h2>Provenance &amp; exhibitions.</h2></div></div><div class="provenance-list">{% for event in public_history %}<article class="provenance-event"><time datetime="{{ event.event_date|date:'Y-m-d' }}">{{ event.event_date|date:'j F Y' }}</time><h3>{{ event.heading }}</h3><p>{{ event.description }}</p></article>{% endfor %}</div></div></section>{% endif %}
 {% if related %}<section class="section collections-band"><div class="container">
   <div class="section-head"><div><p class="eyebrow">The same collection</p><h2>You might also love.</h2></div></div>
   <div class="art-grid">{% for artwork in related %}{% include "gallery/partials/art_card.html" %}{% endfor %}</div>

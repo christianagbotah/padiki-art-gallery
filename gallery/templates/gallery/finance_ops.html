@@ -37,6 +37,7 @@
       </tr>
     {% empty %}<tr><td colspan="5">There are no recent orders yet.</td></tr>{% endfor %}</tbody>
   </table></div>
+  {% include "gallery/partials/collector_admin.html" %}
   {% if pending_refunds %}
     <div class="section-head" style="margin-top:65px"><div><p class="eyebrow">Financial controls</p><h2>Refund follow-up.</h2></div></div>
     <div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>Order</th><th>Hubtel OrderId</th><th>Refund amount</th><th>Processing state</th></tr></thead>

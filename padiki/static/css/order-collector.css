@@ -1,0 +1,36 @@
+
+/* Private order and fulfilment experiences */
+.order-view-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,.65fr);gap:clamp(32px,5vw,85px);align-items:start}
+.order-panel h2{font:500 clamp(42px,5vw,70px)/1 var(--serif);margin:8px 0 24px}
+.order-panel h3{font:500 34px/1.12 var(--serif);margin:9px 0 12px}
+.order-panel>p{font-size:14px;color:#756c60}
+.order-list{border-top:1px solid var(--line);margin:28px 0}
+.order-line{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:16px 0;border-bottom:1px solid var(--line);font-size:14px}
+.order-line strong{font-weight:650}
+.order-line small{display:block;color:#8c806d;font-size:11px;margin-top:4px}
+.order-line-total{font-size:17px}
+.order-status-note{background:#e9e2d3;border-left:3px solid #b69a63;padding:25px;margin-top:30px}
+.order-status-note>strong{font:500 26px var(--serif)}
+.order-status-note p{font-size:13px;color:#605b50;line-height:1.8}
+.order-status-note form{margin-top:21px}
+.order-fulfilment,.order-certificates{padding:27px 0;margin-top:30px;border-top:1px solid var(--line)}
+.order-fulfilment p{font-size:13px;color:#6d665c}
+.order-certificate-item{padding:20px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;flex-wrap:wrap;gap:15px}
+.order-certificate-item strong{width:100%;font:500 23px var(--serif)}
+.order-certificate-item small{color:#847866}
+.order-certificate-item .text-link{font-size:10px}
+.order-aside{background:#242b25;color:#f0eadc;padding:38px;position:sticky;top:125px}
+.order-aside h2{font:500 42px/1 var(--serif);margin:14px 0 22px}
+.order-aside p{font-size:14px;color:#c7c7b9;line-height:1.8}
+.order-aside .note{color:#a9ab9e}
+.order-aside .text-link{display:inline-flex}
+.admin-task label{display:block;font-size:12px;margin:12px 0 6px}
+.admin-task input,.admin-task select,.admin-task textarea{width:100%;max-width:300px;min-height:39px;border:1px solid #c7bda8;padding:9px;background:#fffefa;color:#303129}
+.admin-task .info-strip{margin:12px 0 20px}
+.admin-task form{display:grid;gap:8px;justify-items:start}
+.admin-task form .button{min-height:39px}
+.admin-task details{margin-top:15px;padding:12px;border:1px solid #d1c8b6}
+.admin-task details summary{cursor:pointer;color:#735b39;font-weight:600;font-size:12px}
+.admin-task .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:28px}
+@media(max-width:900px){.order-view-grid{grid-template-columns:1fr}.order-aside{position:static}}
+@media(max-width:650px){.order-panel h2{font-size:45px}.order-aside{padding:28px}.order-status-note{padding:20px}.admin-task .grid{grid-template-columns:1fr}.order-line{font-size:12px}}

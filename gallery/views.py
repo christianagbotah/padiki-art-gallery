@@ -66,10 +66,15 @@ def collections(request):
             groups.append({"slug": key, "label": label, "count": qs.count(), "image": qs.exclude(image=None).first()})
     return render(request, "gallery/collections.html", {"groups": groups})
 
+def wall_preview(request, slug):
+    artwork = get_object_or_404(Artwork.objects.select_related("image"), slug=slug)
+    return render(request, "gallery/wall_preview.html", {"artwork": artwork})
+
 def artwork_detail(request, slug):
     artwork = get_object_or_404(Artwork.objects.select_related("image"), slug=slug)
     related = Artwork.objects.filter(category=artwork.category, available=True).exclude(pk=artwork.pk).select_related("image")[:4]
-    return render(request, "gallery/artwork_detail.html", {"artwork": artwork, "related": related})
+    public_history = artwork.provenance_events.filter(public=True).order_by("event_date")
+    return render(request, "gallery/artwork_detail.html", {"artwork": artwork, "related": related, "public_history": public_history})
 
 @require_POST
 def add_to_cart(request, pk):
@@ -164,6 +169,8 @@ def order_complete(request, reference):
         "order": order,
         "hubtel_ready": is_ready(),
         "payment_started": current is not None and order.status != "paid",
+        "fulfilment_record": getattr(order, "fulfilment_record", None),
+        "certificates": [getattr(line,"authenticity_certificate",None) for line in order.lines.all()],
     })
 
 def secure_order(request, reference, token):
@@ -179,6 +186,8 @@ def secure_order(request, reference, token):
     response = render(request, "gallery/order_complete.html", {
         "order":order,"hubtel_ready":is_ready(),"payment_started":current is not None and order.status != "paid",
         "secure_token":token,
+        "fulfilment_record": getattr(order, "fulfilment_record", None),
+        "certificates": [getattr(line,"authenticity_certificate",None) for line in order.lines.all()],
     })
     response["Cache-Control"]="private, no-store, max-age=0"
     response["X-Robots-Tag"]="noindex, nofollow"

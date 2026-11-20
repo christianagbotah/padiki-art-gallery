@@ -15,11 +15,12 @@ from .models import Order, PaymentAttempt, RefundRequest, Enquiry
 from .refunds import start_refund, reconcile_refund, is_refund_ready, refund_eligibility
 from .payments import is_ready
 from .order_access import link_for_order
+from .reservations import reserve_for_order, release_order_reservations
 
 @staff_member_required(login_url="/admin/login/")
 @permission_required("gallery.change_order",raise_exception=True)
 def finance_ops(request):
-    orders = Order.objects.prefetch_related("payment_attempts", "refund_requests").order_by("-created_at")[:100]
+    orders = Order.objects.prefetch_related("payment_attempts", "refund_requests", "lines__artwork", "lines__authenticity_certificate", "fulfilment_record").order_by("-created_at")[:100]
     pending = RefundRequest.objects.exclude(status__in=["succeeded","failed"]).select_related("order").order_by("-created_at")[:50]
     results=[]
     for order in orders:
@@ -27,6 +28,9 @@ def finance_ops(request):
         eligible, reason=refund_eligibility(attempt) if attempt else (False, "No verified payment")
         results.append({"order":order, "attempt":attempt, "eligible":eligible,"reason":reason,
                         "refund":next(iter(order.refund_requests.all()),None),
+                        "fulfilment":getattr(order, "fulfilment_record", None),
+                        "lines":list(order.lines.all()),
+                        "holds":list(order.lines.filter(reservation__state="active").select_related("reservation")),
                         "payment_link":link_for_order(order) if order.status=="confirmed" else ""})
     return render(request,"gallery/finance_ops.html",{
         "rows":results,"pending_refunds":pending,
@@ -51,13 +55,13 @@ def confirm_gallery_order(request, reference):
         if not total or total!=order.subtotal:
             messages.error(request,"Order total does not match stored items.")
             return redirect("finance_ops")
-        if order.status=="pending":
-            for item in order.lines.select_related("artwork"):
-                if not item.artwork or not item.artwork.can_buy or item.artwork.inventory<item.quantity:
-                    messages.error(request,"An artwork is no longer available. Do not send a payment link.")
-                    return redirect("finance_ops")
-            order.status="confirmed"
-            order.save(update_fields=["status","updated_at"])
+        valid, reason = reserve_for_order(order)
+        if not valid:
+            messages.error(request, reason)
+            return redirect("finance_ops")
+        if order.status != "confirmed":
+            order.status = "confirmed"
+            order.save(update_fields=["status", "updated_at"])
     if is_ready() and settings.EMAIL_HOST:
         try:
             send_mail("Padiki Gallery: artwork order " + order.reference,
@@ -68,6 +72,30 @@ def confirm_gallery_order(request, reference):
         except Exception:
             messages.warning(request,"Order confirmed but the customer email could not be delivered.")
     messages.success(request,"Artwork availability confirmed. Payment access link is now available in the finance desk.")
+    return redirect("finance_ops")
+
+@staff_member_required(login_url="/admin/login/")
+@permission_required("gallery.change_order",raise_exception=True)
+@require_POST
+def cancel_unpaid_order(request, reference):
+    if request.POST.get("confirm") != reference:
+        messages.error(request,"Enter the exact order reference before cancelling.")
+        return redirect("finance_ops")
+    with transaction.atomic():
+        order=get_object_or_404(Order.objects.select_for_update(),reference=reference)
+        if order.status not in ("pending","confirmed"):
+            messages.error(request,"Paid or fulfilled orders cannot be cancelled here.")
+            return redirect("finance_ops")
+        if order.payment_attempts.filter(status__in=["initiated","paid"]).exists():
+            messages.error(request,"Reconcile the payment session before cancelling or releasing the artwork.")
+            return redirect("finance_ops")
+        released,reason=release_order_reservations(order)
+        if not released:
+            messages.error(request,reason)
+            return redirect("finance_ops")
+        order.status="cancelled"
+        order.save(update_fields=["status","updated_at"])
+    messages.success(request,"Unpaid order cancelled and held artworks returned to availability.")
     return redirect("finance_ops")
 
 @staff_member_required(login_url="/admin/login/")

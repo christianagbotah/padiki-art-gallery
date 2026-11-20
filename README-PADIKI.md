@@ -113,3 +113,38 @@ Set **only in the secured VPS `var/production.env`** (never in source control):
 - Finance desk: `https://padikiartgallery.com/ops/finance/` (staff with `gallery.change_order` permission)
 - Run `PADIKI_DB_NAME='' PADIKI_SECRET_KEY='temporary-testing-key' DJANGO_SETTINGS_MODULE=padiki.settings.production .venv/bin/python manage.py test gallery.tests gallery.test_protection gallery.test_hubtel_refunds --noinput` from repo root; tests operate on isolated SQLite test database.
 - `nginx -t` and `systemctl restart padiki-wagtail.service` after deployment. Do not alter unrelated VPS hosted applications or WordPress backups.
+
+## Collector enhancements — 20 November 2026
+
+### Digital wall preview
+- Each artwork page links to `/preview-on-wall/<slug>/`. The viewer uses the existing protected, watermarked artwork rendition, never the original file.
+- Responsive studio: draggable artwork; keyboard arrow-key positioning; artwork size and tilt controls; natural/black/no frame; cream/sand/grey/dark example walls; client-side JPEG/PNG/WebP photo chooser (12 MB limit).
+- Personal wall photos use local browser object URLs and are never uploaded to Padiki. There is no generated high-resolution clean image or downloadable artwork. Visual scale is illustrative; buyers must check actual published artwork dimensions before purchasing.
+- Native Android/iOS binaries and camera-based AR tracking are **not** included. The installable PWA remains the supported mobile platform.
+
+### Artwork reservations
+- Wagtail finance team confirms pending artwork requests. That creates a 48-hour per-order-line inventory reservation under an atomic database transaction with consistent artwork locks.
+- Catalogues display available quantity after subtracting active reservations. The same original can no longer be confirmed for two buyers while one hold is active.
+- If a Hubtel hosted checkout is initiated, the artwork remains held even after the timer expires, until payment is reconciled or staff review. This prevents accidentally offering the same original to another customer while a charge may be underway.
+- Unpaid order cancellation releases reservations only after confirming there is no initiated or verified payment attempt. A refunded original is not automatically restocked.
+- Gallery staff can renew a hold in the finance desk. These are order-level operational safeguards, not an automatic charge or guarantee of delivery.
+
+### Provenance & authenticity
+- Each artwork in Wagtail now includes editable artist name and edition details. A **Provenance** snippet permits staff to record dated creation/exhibition/condition entries. Only explicitly published provenance entries appear on public artwork detail pages.
+- For a paid, independently verified one-of-one painting, finance staff can issue one `AuthenticityCertificate` per purchased artwork line. Issuance requires an image, artist name, medium, dimensions and signed-in staff permission; drafts, unpaid orders and refunds cannot self-issue certificates.
+- On issue, the artwork metadata is snapshotted with a tamper-evident HMAC, a UUID verification address and an immutable-looking reference. Authorised staff can revoke with a reason; the public verification page shows any revocation.
+- `/verify-artwork/<uuid>/` is a public, privacy-preserving status page: title, artist, medium, dimensions, year, gallery code and certificate validity. **Never display private buyer names, payment amounts, addresses, email or phone.**
+- Customers retrieve premium one-page PDF certificates from their existing signed order page. PDF contains only a WATERMARKED painting preview and a QR code to verification. The document records the gallery's declaration and does not imply that the artist physically signed it, nor grant copyright or printing rights.
+- Original image files remain private; QR verification uses the existing publicly accessible watermarked image route. Certificates are not automatically issued on checkout or from Wagtail editing.
+
+### Fulfilment & shipping
+- One `OrderFulfilment` record per paid order, with audited staff updates: preparing, ready for gallery pickup/collected OR dispatched/delivered. Invalid transitions are blocked.
+- Delivery records may store courier, tracking code, HTTPS link, dispatch time, and a separate gallery quote. Delivery quotes are **not added to Hubtel's artwork subtotal** and are explicitly marked informational; real international shipping integration, insurance and separately charged shipping still require an approved carrier workflow.
+- Order status becomes `fulfilled` only after documented collection or delivery, not merely when packed. Buyer receives status and tracking from a signed order page that is not indexed or cached.
+- Commission requests, private collector accounts, automatic courier integration, multi-currency billing and live carrier rates remain future phases.
+
+### Verification and safe deployment
+- New tests: `gallery.test_collector`. Existing security, checkout, Hubtel and refund tests continue in the full suite.
+- Production migration `gallery/migrations/0004_*.py` adds four related models without deleting existing records.
+- Always run the dedicated Padiki PostgreSQL backup before migrating. Collect static files BEFORE Gunicorn reload because `CompressedManifestStaticFilesStorage` uses hashed manifests.
+- Public image CDN historical issue remains: the Cloudflare cached WordPress painting still needs purging by the zone owner to invalidate previously exposed unwatermarked versions.

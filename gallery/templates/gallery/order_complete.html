@@ -1,21 +1,98 @@
 {% extends "base.html" %}
 {% load humanize %}
-{% block title %}Request Received | Padiki Art Gallery{% endblock %}
+{% block title %}Artwork Order {{ order.reference }} | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
-<section class="section"><div class="container" style="max-width:840px"><div class="empty-state" style="background:#eee9df;padding:75px 25px">
-<p class="eyebrow">Request received</p><h1 style="font:500 clamp(52px,7vw,80px)/.95 var(--serif);margin:20px 0">A beautiful beginning.</h1>
-<p>Thank you, {{ order.customer_name }}. Your artwork request has been recorded.</p>
-<p><strong>Reference: {{ order.reference }}</strong></p>
-<p><strong>Subtotal: ₵{{ order.subtotal|floatformat:2|intcomma }}</strong></p>
-<p>{% if order.status == 'paid' %}Your payment has been independently verified. The gallery will contact you about collection.{% elif order.status == 'confirmed' %}The gallery has confirmed your artwork. {% if payment_started %}Your payment is not yet verified. If you completed a payment, please allow a moment for confirmation.{% else %}Please follow the payment arrangements below.{% endif %}{% else %}Our gallery will contact you to confirm availability and payment, delivery or collection arrangements. <strong>This is not a payment receipt.</strong>{% endif %}</p>
-{% if order.status == 'confirmed' and order.fulfilment == 'pickup' and hubtel_ready %}
-<form method="post" action="{% if secure_token %}{% url 'start_hubtel_token' order.reference secure_token %}{% else %}{% url 'start_hubtel' order.reference %}{% endif %}" style="margin-top:27px">{% csrf_token %}<button class="button" type="submit">Pay securely with Hubtel ↗</button></form>
-{% elif order.status == 'confirmed' and not hubtel_ready %}<p class="note">Our team will provide the approved payment arrangements directly.</p>{% endif %}
-{% if secure_token and order.status == "paid" or secure_token and order.status == "fulfilled" %}
-<details class="customer-refund-details"><summary>Need to request a refund?</summary>
-  <p>Refund requests are reviewed by the gallery. Approval, payment-method eligibility and applicable Hubtel conditions will be checked before processing.</p>
-  <form method="post" action="{% url 'customer_refund_enquiry' order.reference secure_token %}">{% csrf_token %}<label for="refund-reason">Your reason</label><textarea id="refund-reason" name="reason" minlength="10" maxlength="1500" rows="4" required placeholder="Describe your refund request"></textarea><button class="button" type="submit">Submit refund enquiry ↗</button></form>
-</details>{% endif %}
-<div style="margin-top:30px"><a href="/shop/" class="button button-outline">Continue exploring the gallery ↗</a></div>
-</div></div></section>
+<section class="page-hero dark"><div class="container">
+  <p class="eyebrow light">Private collector order</p>
+  <h1>Your art, your story.</h1>
+  <p>Order {{ order.reference }} · {{ order.get_status_display }}</p>
+</div></section>
+<section class="section"><div class="container order-view-grid">
+  <div class="order-panel">
+    <p class="eyebrow">Order details</p>
+    <h2>Thank you for choosing Padiki.</h2>
+    <p>Dear {{ order.customer_name }}, we have recorded your interest in these original works.</p>
+    <div class="order-list">
+      {% for item in order.lines.all %}
+        <div class="order-line">
+          <div><strong>{{ item.artwork_title }}</strong><small>Quantity: {{ item.quantity }}</small></div>
+          <strong>₵{{ item.total|floatformat:2|intcomma }}</strong>
+        </div>
+      {% endfor %}
+      <div class="order-line order-line-total"><span>Artwork subtotal</span><strong>₵{{ order.subtotal|floatformat:2|intcomma }}</strong></div>
+    </div>
+    {% if fulfilment_record.shipping_quote != None and order.fulfilment == "delivery" %}
+      <p class="note">Delivery quotation: <strong>₵{{ fulfilment_record.shipping_quote|floatformat:2|intcomma }}</strong> — quoted separately, not included in the online artwork payment.</p>
+    {% elif order.fulfilment == "delivery" %}
+      <p class="note">Delivery will be quoted separately once your destination and protective packaging requirements are reviewed.</p>
+    {% endif %}
+    <div class="order-status-note">
+      {% if order.status == "pending" %}
+      <strong>Awaiting gallery confirmation</strong><p>We will review availability of each painting and contact you with the next steps. No money has been collected.</p>
+      {% elif order.status == "confirmed" %}
+      <strong>Artworks reserved — payment awaiting verification</strong>
+      <p>{% if payment_started %}You opened the payment process; completion cannot be assumed until Hubtel confirms it.{% else %}The gallery has reviewed your artwork request.{% endif %}</p>
+      {% if hubtel_ready and order.fulfilment == "pickup" %}
+        <form method="post" action="{% if secure_token %}{% url 'start_hubtel_token' order.reference secure_token %}{% else %}{% url 'start_hubtel' order.reference %}{% endif %}">
+          {% csrf_token %}<button class="button" type="submit">Continue to secure Hubtel checkout ↗</button>
+        </form>
+      {% else %}<p>Please follow the payment arrangements confirmed by our gallery. Online charging is not available for this order.</p>{% endif %}
+      {% elif order.status == "paid" %}
+        <strong>Payment verified</strong><p>Your artwork payment has been independently confirmed. The gallery will prepare and coordinate your artwork collection or delivery.</p>
+      {% elif order.status == "fulfilled" %}
+        <strong>Artwork fulfilled</strong><p>Your collection or delivery has been recorded as completed. Thank you for collecting with Padiki.</p>
+      {% elif order.status == "refund_pending" %}
+        <strong>Refund pending verification</strong><p>The gallery is reviewing the original payment and refund status. Please do not submit a second request.</p>
+      {% elif order.status == "refunded" %}
+        <strong>Refund verified</strong><p>The refund has been independently verified by the payment provider. Contact us if you have questions about the return of the artwork.</p>
+      {% else %}
+        <strong>{{ order.get_status_display }}</strong><p>Contact the gallery for details about this order.</p>
+      {% endif %}
+    </div>
+    {% if fulfilment_record and order.status == "paid" or fulfilment_record and order.status == "fulfilled" %}
+    <div class="order-fulfilment">
+      <p class="eyebrow">Artwork journey</p>
+      <h3>{{ fulfilment_record.get_status_display }}</h3>
+      {% if fulfilment_record.courier_name %}<p>Courier: {{ fulfilment_record.courier_name }}</p>{% endif %}
+      {% if fulfilment_record.tracking_number %}<p>Tracking reference: {{ fulfilment_record.tracking_number }}</p>{% endif %}
+      {% if fulfilment_record.tracking_url %}<a class="text-link" href="{{ fulfilment_record.tracking_url }}" target="_blank" rel="noopener noreferrer">Track shipment ↗</a>{% endif %}
+    </div>
+    {% endif %}
+    {% if secure_token %}
+      <div class="order-certificates">
+        <p class="eyebrow">Collector's documentation</p>
+        <h3>Authenticity certificates</h3>
+        {% for cert in certificates %}
+        {% if cert %}
+          {% if cert.valid %}
+            <div class="order-certificate-item">
+              <strong>{{ cert.title_snapshot }}</strong><small>Certificate {{ cert.reference }}</small>
+              <a class="text-link" href="{% url 'certificate_pdf' order.reference secure_token cert.reference %}">Download certificate PDF ↗</a>
+              <a class="text-link" href="{% url 'verify_certificate' cert.verification_id %}" target="_blank" rel="noopener noreferrer">Verify authenticity ↗</a>
+            </div>
+          {% else %}<p class="note">A certificate requires further gallery review.</p>{% endif %}
+        {% endif %}
+        {% empty %}<p class="note">Certificates will become available after verification and gallery issuance.</p>{% endfor %}
+      </div>
+      {% if order.status == "paid" or order.status == "fulfilled" %}
+        <details class="customer-refund-details"><summary>Need to request a refund?</summary>
+          <p>Refund requests are reviewed by the gallery. Approval, payment-method eligibility and applicable Hubtel conditions will be checked before processing.</p>
+          <form method="post" action="{% url 'customer_refund_enquiry' order.reference secure_token %}">{% csrf_token %}
+            <label for="refund-reason">Your reason</label><textarea id="refund-reason" name="reason" minlength="10" maxlength="1500" rows="4" required placeholder="Describe your refund request"></textarea>
+            <button class="button" type="submit">Submit refund enquiry ↗</button>
+          </form>
+        </details>
+      {% endif %}
+    {% endif %}
+  </div>
+  <aside class="order-aside">
+    <p class="eyebrow">Collector assistance</p>
+    <h2>We're here to help.</h2>
+    <p>Have questions about a painting, secure payment, collection appointment, international shipping or provenance?</p>
+    <a class="button button-wide" href="/contact/">Contact the gallery ↗</a>
+    <a class="text-link" style="margin-top:25px" href="/shop/">Continue exploring art ↗</a>
+    <p class="note" style="margin-top:35px">This page is not a proof of payment unless its status is explicitly marked “Payment verified” or “Artwork fulfilled”.</p>
+  </aside>
+</div></section>
 {% endblock %}

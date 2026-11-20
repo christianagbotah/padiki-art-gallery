@@ -3,7 +3,7 @@
 <article class="art-card">
   <a class="art-card-image" href="{% url 'artwork_detail' artwork.slug %}" aria-label="View {{ artwork.title }}">
     {% if artwork.image %}{% image artwork.image fill-760x900 as photo %}<img src="{{ photo.url }}" alt="{{ artwork.title }}" loading="lazy" width="{{ photo.width }}" height="{{ photo.height }}">{% else %}<div class="art-card-placeholder">Padiki Art</div>{% endif %}
-    {% if not artwork.available or artwork.inventory == 0 %}<span class="art-card-label">Collected / Sold</span>{% elif artwork.on_sale %}<span class="art-card-label">Special price</span>{% elif artwork.featured %}<span class="art-card-label">Curator's selection</span>{% endif %}
+    {% if not artwork.available or artwork.inventory == 0 %}<span class="art-card-label">Collected / Sold</span>{% elif not artwork.can_buy and artwork.for_sale %}<span class="art-card-label">Reserved for a collector</span>{% elif artwork.on_sale %}<span class="art-card-label">Special price</span>{% elif artwork.featured %}<span class="art-card-label">Curator's selection</span>{% endif %}
   </a>
   <div class="art-card-details">
     <div>

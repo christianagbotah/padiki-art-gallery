@@ -1,0 +1,113 @@
+"""Collector services: public certificate verification and staff issuance/fulfilment."""
+from django.contrib import messages
+from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import permission_required
+from django.db import transaction
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_GET, require_POST
+from .certificates import issue_certificate, revoke_certificate
+from .certificate_pdf import create_certificate_pdf
+from .fulfilment import quote_delivery, update_fulfilment
+from .models import AuthenticityCertificate, Order, OrderLine, OrderFulfilment
+from .order_access import validate_link_token
+
+
+@require_GET
+def verify_certificate(request, verification_id):
+    cert = get_object_or_404(
+        AuthenticityCertificate.objects.select_related("artwork__image", "order_line"),
+        verification_id=verification_id,
+    )
+    response = render(request, "gallery/verify_certificate.html", {
+        "cert": cert, "verified": cert.valid,
+    })
+    response["Cache-Control"] = "public, max-age=120"
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    return response
+
+
+@require_GET
+def certificate_pdf(request, reference, token, cert_reference):
+    if not validate_link_token(reference, token):
+        raise Http404
+    cert = get_object_or_404(
+        AuthenticityCertificate.objects.select_related("artwork__image", "order_line__order"),
+        reference=cert_reference, order_line__order__reference=reference,
+    )
+    if not cert.valid or cert.order_line.order.status not in ("paid","fulfilled"):
+        raise Http404
+    if not cert.order_line.order.payment_attempts.filter(status="paid").exists():
+        raise Http404
+    pdf = create_certificate_pdf(cert)
+    response = HttpResponse(pdf.getvalue(), content_type="application/pdf")
+    response["Content-Disposition"] = f'attachment; filename="{cert.reference}.pdf"'
+    response["Content-Length"] = str(len(pdf.getvalue()))
+    response["Cache-Control"] = "private, no-store, max-age=0"
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
+
+
+@staff_member_required(login_url="/admin/login/")
+@permission_required("gallery.change_order", raise_exception=True)
+@require_POST
+def issue_authenticity(request, order_reference, line_id):
+    if request.POST.get("confirm") != order_reference:
+        messages.error(request, "Type the order reference before issuing an authenticity record.")
+        return redirect("finance_ops")
+    line = get_object_or_404(OrderLine, pk=line_id, order__reference=order_reference)
+    certificate, error = issue_certificate(line, request.user)
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(request, f"Certificate {certificate.reference} issued and recorded.")
+    return redirect("finance_ops")
+
+
+@staff_member_required(login_url="/admin/login/")
+@permission_required("gallery.change_order", raise_exception=True)
+@require_POST
+def revoke_authenticity(request, cert_reference):
+    cert = get_object_or_404(AuthenticityCertificate, reference=cert_reference)
+    if request.POST.get("confirm") != cert_reference:
+        messages.error(request, "Type the exact certificate number to revoke it.")
+        return redirect("finance_ops")
+    _, error = revoke_certificate(cert, request.user, request.POST.get("reason", ""))
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(request, "The certificate has been revoked; public verification reflects this.")
+    return redirect("finance_ops")
+
+
+@staff_member_required(login_url="/admin/login/")
+@permission_required("gallery.change_order", raise_exception=True)
+@require_POST
+def set_fulfilment(request, order_reference):
+    order = get_object_or_404(Order, reference=order_reference)
+    if request.POST.get("confirm") != order.reference:
+        messages.error(request, "Enter the order reference before changing fulfilment.")
+        return redirect("finance_ops")
+    record, error = update_fulfilment(order, request.user, request.POST.get("next_status"), request.POST)
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(request, f"Fulfilment updated: {record.get_status_display()}.")
+    return redirect("finance_ops")
+
+
+@staff_member_required(login_url="/admin/login/")
+@permission_required("gallery.change_order", raise_exception=True)
+@require_POST
+def set_delivery_quote(request, order_reference):
+    order = get_object_or_404(Order, reference=order_reference)
+    if request.POST.get("confirm") != order.reference:
+        messages.error(request, "Enter the order reference before updating delivery quotation.")
+        return redirect("finance_ops")
+    record, error = quote_delivery(order, request.user, request.POST.get("shipping_quote"))
+    if error:
+        messages.error(request, error)
+    else:
+        messages.success(request, "Delivery quotation saved. It is not included in online artwork payment.")
+    return redirect("finance_ops")

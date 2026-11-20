@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load wagtailimages_tags %}
+{% block title %}Verify Artwork Certificate | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark"><div class="container">
+  <p class="eyebrow light">Padiki Art Gallery · Artwork registration</p>
+  <h1>Authenticity verification.</h1>
+  <p>Check whether this certificate was issued by Padiki Art Gallery. No private collector details are disclosed.</p>
+</div></section>
+<section class="section"><div class="container auth-verify-shell">
+  {% if verified %}<span class="auth-status">✓ Gallery-issued record verified</span>
+  {% elif cert.revoked_at %}<span class="auth-status revoked">Certificate revoked — do not rely on this document</span>
+  {% else %}<span class="auth-status revoked">Verification requires gallery review</span>{% endif %}
+  <div class="auth-record">
+    <div class="auth-record-image">
+      {% if cert.artwork.image %}
+        {% image cert.artwork.image width-820 as preview %}
+        <img src="{{ preview.url }}" alt="Watermarked preview of {{ cert.title_snapshot }}" width="{{ preview.width }}" height="{{ preview.height }}">
+      {% endif %}
+      <p class="note">Protected digital preview; this is not a reproduction license.</p>
+    </div>
+    <div class="auth-record-data">
+      <p class="eyebrow">Original art record</p>
+      <h2>{{ cert.title_snapshot }}</h2>
+      <dl>
+        <div><dt>Artist</dt><dd>{{ cert.artist_snapshot }}</dd></div>
+        <div><dt>Medium</dt><dd>{{ cert.medium_snapshot }}</dd></div>
+        <div><dt>Dimensions</dt><dd>{{ cert.dimensions_snapshot }}</dd></div>
+        {% if cert.year_snapshot %}<div><dt>Artwork year</dt><dd>{{ cert.year_snapshot }}</dd></div>{% endif %}
+        {% if cert.sku_snapshot %}<div><dt>Gallery code</dt><dd>{{ cert.sku_snapshot }}</dd></div>{% endif %}
+        <div><dt>Certificate</dt><dd class="auth-number">{{ cert.reference }}</dd></div>
+        <div><dt>Issued</dt><dd>{{ cert.issued_at|date:"j F Y" }}</dd></div>
+        <div><dt>Status</dt><dd>{% if verified %}Active gallery record{% elif cert.revoked_at %}Revoked{% else %}Not verified{% endif %}</dd></div>
+      </dl>
+      <p class="auth-disclaimer">This is a gallery-issued authenticity record relating to a specific documented artwork and sale. It does not by itself constitute proof of current ownership, grant copyright, or license printing or reproduction. Contact the gallery if a physical certificate or provenance evidence requires inspection.</p>
+      <a class="button button-outline" href="{% url 'artwork_detail' cert.artwork.slug %}">View artwork ↗</a>
+    </div>
+  </div>
+</div></section>
+{% endblock %}

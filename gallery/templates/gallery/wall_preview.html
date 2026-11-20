@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load wagtailimages_tags static %}
+{% block title %}View {{ artwork.title }} on Your Wall | Padiki Art Gallery{% endblock %}
+{% block meta_description %}Preview {{ artwork.title }} in your own room before acquiring the original from Padiki Art Gallery.{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, follow">{% endblock %}
+{% block content %}
+<section class="page-hero dark wall-preview-hero"><div class="container">
+  <p class="eyebrow light">A personalised way to collect</p>
+  <h1>See it in your space.</h1>
+  <p>Preview a watermarked copy of <strong>{{ artwork.title }}</strong> on a wall. Your room photograph stays on your device.</p>
+</div></section>
+<section class="section wall-preview-section"><div class="container">
+  <div class="wall-preview-grid">
+    <div class="wall-stage-section">
+      <div id="wall-stage" class="wall-stage theme-cream" aria-label="Interactive artwork on wall preview">
+        <img id="room-photo" class="wall-room-photo" alt="Your chosen room photograph, visible only on your device" hidden>
+        <div class="room-furniture" aria-hidden="true"><div class="room-console"></div><div class="room-vase"></div><div class="room-floor"></div></div>
+        {% if artwork.image %}
+          {% image artwork.image width-850 as wall_art %}
+          <div id="wall-art" class="wall-art wall-frame-natural" tabindex="0" role="group" aria-label="Drag or use arrow keys to adjust the position of the artwork on this wall">
+            <img src="{{ wall_art.url }}" alt="Protected watermarked preview of {{ artwork.title }}" draggable="false">
+          </div>
+        {% else %}
+          <div class="wall-no-image">A gallery image has not yet been added for this artwork.</div>
+        {% endif %}
+        <span class="room-mark">PADIKI ART GALLERY · PROTECTED ARTWORK PREVIEW</span>
+      </div>
+      <div class="wall-stage-help"><span>Drag to position · Arrow keys for fine adjustment</span><span id="room-status" role="status">Example gallery wall</span></div>
+    </div>
+    <aside class="wall-controls">
+      <span class="eyebrow">The personal preview studio</span>
+      <h2>{{ artwork.title|title }}</h2>
+      {% if artwork.dimensions %}<p class="wall-art-dimensions">Artwork: {{ artwork.dimensions }}</p>{% endif %}
+      <p>Try different wall colours and frame finishes, or use a photograph of your own room. The artwork is watermarked to protect the artist's work.</p>
+      <div class="wall-control-group">
+        <label for="room-upload">Your room photograph</label>
+        <input id="room-upload" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="room-privacy">
+        <p id="room-privacy" class="wall-help">Processed locally in your browser; not uploaded or saved by Padiki. JPEG, PNG or WebP, maximum 12 MB.</p>
+      </div>
+      <div class="wall-control-group">
+        <span class="wall-control-label">Or choose a wall colour</span>
+        <div class="wall-swatches" role="group" aria-label="Wall colours">
+          <button type="button" class="wall-swatch swatch-cream" data-wall-theme="cream" aria-label="Warm cream wall" aria-pressed="true"></button>
+          <button type="button" class="wall-swatch swatch-sand" data-wall-theme="sand" aria-label="Sandstone wall" aria-pressed="false"></button>
+          <button type="button" class="wall-swatch swatch-grey" data-wall-theme="grey" aria-label="Slate grey wall" aria-pressed="false"></button>
+          <button type="button" class="wall-swatch swatch-dark" data-wall-theme="dark" aria-label="Dark green wall" aria-pressed="false"></button>
+        </div>
+      </div>
+      <div class="wall-control-group">
+        <label for="wall-size">Artwork size on wall <output id="wall-size-output">35%</output></label>
+        <input type="range" id="wall-size" min="17" max="65" step="1" value="35">
+        <p class="wall-help">Illustrative sizing only. Measure your wall and compare it with the artwork's actual dimensions before ordering.</p>
+      </div>
+      <div class="wall-control-group">
+        <label for="wall-tilt">Artwork tilt <output id="wall-tilt-output">0°</output></label>
+        <input type="range" id="wall-tilt" min="-8" max="8" step="1" value="0">
+      </div>
+      <div class="wall-control-group">
+        <span class="wall-control-label">Frame presentation</span>
+        <div class="wall-frame-options">
+          <button type="button" data-frame="natural" aria-pressed="true">Natural</button>
+          <button type="button" data-frame="black" aria-pressed="false">Black</button>
+          <button type="button" data-frame="none" aria-pressed="false">Unframed</button>
+        </div>
+      </div>
+      <div class="wall-control-actions">
+        <button type="button" id="wall-reset" class="button button-outline">Reset preview</button>
+        <a class="button" href="{% url 'artwork_detail' artwork.slug %}">View artwork details ↗</a>
+      </div>
+      <p class="wall-privacy-note">Your personal photograph does not leave your device. Padiki does not store this preview. The protected artwork image remains visibly watermarked.</p>
+    </aside>
+  </div>
+</div></section>
+{% endblock %}
+{% block extra_js %}<script src="{% static 'js/wall-preview.js' %}" defer></script>{% endblock %}

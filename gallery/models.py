@@ -29,6 +29,8 @@ class Artwork(index.Indexed, ClusterableModel):
     description = models.TextField(blank=True)
     category = models.CharField(max_length=30, choices=CATEGORY_CHOICES, default="other", db_index=True)
     image = models.ForeignKey("wagtailimages.Image", null=True, blank=True, related_name="+", on_delete=models.SET_NULL)
+    artist_name = models.CharField(max_length=170, default="Sharon Dede Padi")
+    edition_details = models.CharField(max_length=120, blank=True, help_text="Original, edition number, or print run (if applicable)")
     medium = models.CharField(max_length=180, blank=True)
     dimensions = models.CharField(max_length=180, blank=True, help_text="e.g. 60 × 90 cm")
     year = models.CharField(max_length=10, blank=True)
@@ -45,7 +47,7 @@ class Artwork(index.Indexed, ClusterableModel):
     panels = [
         MultiFieldPanel([FieldPanel("title"), FieldPanel("slug"), FieldPanel("subtitle"), FieldPanel("description"),
                          FieldPanel("image"), InlinePanel("detail_images", label="Additional artwork images")], heading="Artwork presentation"),
-        MultiFieldPanel([FieldPanel("category"), FieldPanel("medium"), FieldPanel("dimensions"), FieldPanel("year"), FieldPanel("sku")], heading="Details"),
+        MultiFieldPanel([FieldPanel("category"), FieldPanel("artist_name"), FieldPanel("edition_details"), FieldPanel("medium"), FieldPanel("dimensions"), FieldPanel("year"), FieldPanel("sku")], heading="Details"),
         MultiFieldPanel([FieldPanel("for_sale"), FieldPanel("available"), FieldPanel("inventory"),
                          FieldPanel("price"), FieldPanel("sale_price"), FieldPanel("featured")], heading="Shop & availability"),
     ]
@@ -65,7 +67,11 @@ class Artwork(index.Indexed, ClusterableModel):
         return self.price is not None and self.sale_price is not None and self.sale_price < self.price
     @property
     def can_buy(self):
-        return self.for_sale and self.available and self.inventory > 0 and self.selling_price is not None
+        return self.for_sale and self.available and self.available_quantity > 0 and self.selling_price is not None
+    @property
+    def available_quantity(self):
+        from .reservations import available_quantity
+        return available_quantity(self)
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = slugify(self.title)[:250] or ("art-" + uuid.uuid4().hex[:12])
@@ -224,3 +230,93 @@ class RefundEvent(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         ordering = ["created_at"]
+
+class ArtworkReservation(models.Model):
+    """Reservation tied to a confirmed original-artwork order line."""
+    order_line = models.OneToOneField(OrderLine, on_delete=models.PROTECT, related_name="reservation")
+    artwork = models.ForeignKey(Artwork, on_delete=models.PROTECT, related_name="reservations")
+    quantity = models.PositiveIntegerField(default=1)
+    state = models.CharField(max_length=12, choices=[
+        ("active", "Active"), ("consumed", "Converted into sale"),
+        ("released", "Released")], default="active", db_index=True)
+    expires_at = models.DateTimeField(db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    class Meta:
+        indexes = [models.Index(fields=["artwork", "state", "expires_at"])]
+    def __str__(self):
+        return f"{self.artwork.title} — {self.order_line.order.reference} ({self.state})"
+
+
+class OrderFulfilment(models.Model):
+    STATUS = [
+        ("awaiting", "Awaiting verified payment"),
+        ("preparing", "Preparing / packing"),
+        ("ready", "Ready for gallery collection"),
+        ("shipped", "Dispatched"),
+        ("collected", "Collected by buyer"),
+        ("delivered", "Delivered"),
+    ]
+    order = models.OneToOneField(Order, on_delete=models.PROTECT, related_name="fulfilment_record")
+    status = models.CharField(max_length=15, choices=STATUS, default="awaiting")
+    shipping_quote = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    courier_name = models.CharField(max_length=120, blank=True)
+    tracking_number = models.CharField(max_length=120, blank=True)
+    tracking_url = models.URLField(blank=True)
+    gallery_note = models.TextField(blank=True)
+    dispatched_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    updated_by = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL)
+    updated_at = models.DateTimeField(auto_now=True)
+    def __str__(self):
+        return f"{self.order.reference} — {self.get_status_display()}"
+
+
+@register_snippet
+class ArtworkProvenance(models.Model):
+    KINDS = [
+        ("created", "Created by artist"), ("exhibited", "Exhibited"),
+        ("documented", "Documented provenance"), ("condition", "Condition report"),
+        ("restored", "Restoration"), ("other", "Other provenance"),
+    ]
+    artwork = models.ForeignKey(Artwork, on_delete=models.CASCADE, related_name="provenance_events")
+    kind = models.CharField(max_length=16, choices=KINDS)
+    event_date = models.DateField()
+    heading = models.CharField(max_length=180)
+    description = models.TextField(blank=True)
+    public = models.BooleanField(default=False)
+    recorded_by = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+    panels = [FieldPanel("artwork"), FieldPanel("kind"), FieldPanel("event_date"),
+              FieldPanel("heading"), FieldPanel("description"), FieldPanel("public")]
+    class Meta:
+        ordering = ["event_date", "pk"]
+    def __str__(self):
+        return f"{self.artwork.title} – {self.heading}"
+
+
+class AuthenticityCertificate(models.Model):
+    """Gallery-issued declaration for a paid original; not an NFT or title transfer."""
+    reference = models.CharField(max_length=35, unique=True, editable=False)
+    verification_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    order_line = models.OneToOneField(OrderLine, on_delete=models.PROTECT, related_name="authenticity_certificate")
+    artwork = models.ForeignKey(Artwork, on_delete=models.PROTECT, related_name="issued_certificates")
+    title_snapshot = models.CharField(max_length=240)
+    artist_snapshot = models.CharField(max_length=170)
+    medium_snapshot = models.CharField(max_length=180)
+    dimensions_snapshot = models.CharField(max_length=180)
+    year_snapshot = models.CharField(max_length=15, blank=True)
+    sku_snapshot = models.CharField(max_length=80, blank=True)
+    issue_signature = models.CharField(max_length=64, editable=False)
+    issuer = models.ForeignKey("auth.User", on_delete=models.PROTECT)
+    issued_at = models.DateTimeField(default=timezone.now)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    revoked_reason = models.TextField(blank=True)
+    class Meta:
+        ordering = ["-issued_at"]
+    def __str__(self):
+        return f"{self.reference} — {self.title_snapshot}"
+    @property
+    def valid(self):
+        from .certificates import verify_signature
+        return self.revoked_at is None and verify_signature(self)

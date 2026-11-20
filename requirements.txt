@@ -7,3 +7,7 @@ gunicorn==25.3.0
 whitenoise==6.12.0
 python-dotenv==1.2.4
 pymysql==1.1.2
+
+# Owner-issued authenticity PDFs and QR verification
+reportlab==4.4.5
+qrcode==8.2

@@ -9,6 +9,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from .models import Order, PaymentAttempt
 from .payments import create_checkout, reconcile_attempt, is_ready
+from .reservations import check_reservations
 
 log = logging.getLogger(__name__)
 
@@ -34,7 +35,11 @@ def initiate_hubtel_payment(request, reference, token=None):
     if PaymentAttempt.objects.filter(order=order, status="paid").exists():
         messages.success(request, "This order has already been paid.")
         return redirect("order_complete", reference=reference)
-    if any(not item.artwork or not item.artwork.can_buy or item.artwork.inventory < item.quantity
+    valid_reservation, reservation_error = check_reservations(order)
+    if not valid_reservation:
+        messages.error(request, reservation_error)
+        return redirect("secure_order", reference=reference, token=token) if token else redirect("order_complete", reference=reference)
+    if any(not item.artwork or not item.artwork.available or item.artwork.inventory < item.quantity
            for item in order.lines.select_related("artwork")):
         messages.error(request, "One of these artworks is no longer available. Please contact the gallery.")
         return redirect("order_complete", reference=reference)

@@ -160,6 +160,8 @@ def reconcile_attempt(reference):
         order.payment_reference = current.provider_transaction_id or reference
         order.save(update_fields=["status","payment_reference","updated_at"])
         # One-time atomic stock reduction, never on callback claim alone.
+        from .reservations import consume_order_reservations
+        consume_order_reservations(order)
         for line in order.lines.select_related("artwork"):
             if line.artwork_id:
                 artwork = Artwork.objects.select_for_update().get(pk=line.artwork_id)
