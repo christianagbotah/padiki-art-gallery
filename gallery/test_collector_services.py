@@ -153,6 +153,14 @@ class CollectorServicesTests(TestCase):
         self.assertEqual(self.staff_client.post(url,{"message":"Further discussion should start anew."}).status_code,302)
         self.assertEqual(self.case.conversation.count(),0)
 
+    def test_gallery_commission_desk_renders_quote_and_message_controls(self):
+        response=self.staff_client.get("/ops/commissions/")
+        self.assertEqual(response.status_code,200)
+        self.assertContains(response,self.case.reference)
+        self.assertContains(response,"Prepare a private, non-binding estimate")
+        self.assertContains(response,"Private client conversation")
+        self.assertIn(self.other_client.get("/ops/commissions/").status_code,(302,403))
+
     def test_guest_case_access_bound_to_submission_session(self):
         guest=Client(HTTP_HOST="padikiartgallery.com",HTTP_X_FORWARDED_PROTO="https")
         post=guest.post("/commission/",{
