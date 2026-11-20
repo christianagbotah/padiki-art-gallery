@@ -21,8 +21,30 @@
     <label for="notes-{{ row.request.pk }}">Internal note (not sent to customer)</label><textarea id="notes-{{ row.request.pk }}" name="gallery_notes" maxlength="4000" rows="3" placeholder="Gallery-only review notes"></textarea>
     <label for="confirm-{{ row.request.pk }}">Confirm enquiry reference</label><input id="confirm-{{ row.request.pk }}" name="confirm" required placeholder="{{ row.request.reference }}">
     <button class="button button-outline" type="submit">Update case ↗</button></form>{% else %}<p class="note">This commission is in a terminal status.</p>{% endif %}
+    {% if row.can_quote %}
+      <details class="commission-quote-editor"><summary>Prepare a private, non-binding estimate</summary>
+      <p class="note">Only shown to the collector after the gallery marks this enquiry Quoted. A quote does not charge the customer or constitute a contract.</p>
+      <form class="gallery-form" method="post" action="{% url 'commission_status' row.request.reference %}">{% csrf_token %}
+        <input type="hidden" name="status" value="quoted">
+        <label>Estimated artwork amount (₵) <input name="quote_amount" type="number" step="0.01" min="1" max="9999999999" required></label>
+        <label>Proposed scope and conditions <textarea name="quote_scope" minlength="30" maxlength="2500" rows="4" required placeholder="Materials, dimensions, scope, exclusions and price conditions"></textarea></label>
+        <label>Valid until <input name="quote_valid_until" type="date" required></label>
+        <label>Confirm enquiry reference <input name="confirm" required placeholder="{{ row.request.reference }}"></label>
+        <button class="button button-outline" type="submit">Publish this private estimate ↗</button>
+      </form></details>
+    {% endif %}
+    {% if row.request.quote_amount %}<p class="note"><strong>Estimate:</strong> ₵{{ row.request.quote_amount|floatformat:2|intcomma }} · Valid until {{ row.request.quote_valid_until|date:"d M Y" }}. This is not verified revenue.</p>{% endif %}
     {% if row.request.gallery_notes %}<p class="note"><strong>Private notes:</strong> {{ row.request.gallery_notes }}</p>{% endif %}
     </div></div>
+    <div class="commission-ops-conversation">
+      <div class="commission-ops-conversation-header"><h4>Private client conversation</h4><a class="text-link" href="{% url 'commission_case' row.request.reference %}">Open full case ↗</a></div>
+      {% for message in row.messages %}<p class="commission-ops-msg"><strong>{% if message.from_gallery %}Padiki Gallery{% else %}Collector{% endif %}</strong> <small>{{ message.created_at|date:"d M, H:i" }}</small> · {{ message.body|truncatechars:280 }}</p>{% empty %}<p class="note">No client messages yet.</p>{% endfor %}
+      {% if row.request.status != 'completed' and row.request.status != 'declined' %}
+      <form method="post" class="gallery-form" action="{% url 'commission_reply' row.request.reference %}">{% csrf_token %}
+        <label>Message to the client <textarea name="message" minlength="10" maxlength="2000" rows="3" required placeholder="A personalised response about the artwork"></textarea></label>
+        <button class="button button-outline" type="submit">Send private reply ↗</button>
+      </form>{% endif %}
+    </div>
     {% if row.events %}<details class="commission-audit"><summary>View status history</summary>{% for event in row.events %}<p>{{ event.created_at|date:"d M Y H:i" }} · {{ event.from_status|title }} → {{ event.to_status|title }} · {{ event.actor.username|default:"Former staff" }}</p>{% endfor %}</details>{% endif %}
   </article>
   {% empty %}<div class="collector-empty"><h3>No commissions match this filter.</h3><p>New customer requests will appear here after they are submitted.</p></div>{% endfor %}</div>

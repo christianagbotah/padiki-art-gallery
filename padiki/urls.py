@@ -7,7 +7,7 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from gallery.sitemaps import gallery_sitemap
-from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff
+from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services
 
 urlpatterns = [
     path("account/set-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="registration/padiki_password_set.html", success_url="/admin/login/?password_set=1"), name="padiki_set_password"),
@@ -27,10 +27,15 @@ urlpatterns = [
     path("collector/sign-out/", collector_accounts.account_logout, name="collector_logout"),
     path("collector/reset-password/", collector_accounts.SecureCollectorPasswordReset.view, name="collector_reset"),
     path("collector/reset-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="gallery/collector_reset_confirm.html", success_url="/collector/sign-in/?reset=1"), name="collector_password_reset_confirm"),
+    path("collector/settings/", collector_services.collector_settings, name="collector_settings"),
+    path("collector/change-password/", collector_services.collector_change_password, name="collector_change_password"),
+    path("collector/export.json", collector_services.collector_data_export, name="collector_data_export"),
     path("collector/saved/", collector_accounts.saved_artworks, name="collector_saved"),
     path("collector/save/<slug:slug>/", collector_accounts.toggle_saved, name="toggle_saved"),
     path("commission/", commissions.commission_request, name="commission_request"),
     path("commission/received/", commissions.commission_received, name="commission_received"),
+    path("commission/case/<str:reference>/", collector_services.commission_case, name="commission_case"),
+    path("commission/case/<str:reference>/message/", collector_services.commission_reply, name="commission_reply"),
     path("ops/commissions/", commission_staff.commission_ops, name="commission_ops"),
     path("ops/commissions/<str:reference>/status/", commission_staff.commission_status, name="commission_status"),
     path("ops/commission-photo/<str:reference>/", commissions.commission_reference_photo, name="commission_reference_photo"),

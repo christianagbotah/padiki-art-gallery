@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Collector Profile | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark collector-profile-hero"><div class="container">
+<p class="eyebrow light">A more personal gallery</p><h1>Your collector profile.</h1>
+<p>Keep your preferred contact details current and choose how the gallery reaches you about art.</p>
+</div></section>
+<section class="section"><div class="container collector-profile-grid">
+<div class="collector-profile-copy">
+  <p class="eyebrow">Your collector account</p><h2>Made personal, kept private.</h2>
+  <p>Only you can update these preferences. Your verified email address stays protected: changes to an account's email require a fresh verification process.</p>
+  <div class="collector-profile-actions">
+    <a href="{% url 'collector_home' %}" class="text-link">Return to your collection ↗</a>
+    <a href="{% url 'collector_change_password' %}" class="text-link">Change account password ↗</a>
+    <a href="{% url 'collector_data_export' %}" class="text-link">Export my collector data (JSON) ↗</a>
+  </div>
+  <p class="note">The export contains your profile, saved paintings, order summaries and commission conversation records. Treat the downloaded file as private. Payment-provider credentials and private payment tokens are never included.</p>
+</div>
+<div class="collector-profile-card">
+  <p class="eyebrow">Collector preferences</p><h2>Edit your details.</h2>
+  <p class="note">Verified account email</p><p class="verified-email">{{ account_email }} <span>✓ Account email</span></p>
+  <form method="post" class="gallery-form">{% csrf_token %}
+    {% for field in form %}
+      {% if field.name == "marketing_opt_in" %}
+        <label class="gallery-consent">{{ field }}<span>{{ field.label }}</span></label>
+        {% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}
+      {% else %}
+        <div class="gallery-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
+        {% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</div>
+      {% endif %}
+    {% endfor %}
+    <button type="submit" class="button">Save my preferences ↗</button>
+  </form>
+  <p class="note">Art updates are optional and off unless you explicitly select them. Essential order and account messages are separate.</p>
+</div></div></section>
+{% endblock %}

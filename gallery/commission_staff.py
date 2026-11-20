@@ -9,6 +9,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from .models import CommissionRequest, CommissionEvent
+from .collector_service_forms import CommissionQuoteForm
 
 ALLOWED_TRANSITIONS = {
     "new": {"reviewing", "declined"},
@@ -31,7 +32,9 @@ def commission_ops(request):
     for item in queryset[:80]:
         records.append({
             "request":item,
-            "next_states": sorted(ALLOWED_TRANSITIONS.get(item.status, [])),
+            "next_states": sorted(ALLOWED_TRANSITIONS.get(item.status, set()) - {"quoted"}),
+            "can_quote":item.status == "reviewing",
+            "messages":item.conversation.select_related("sender").order_by("-created_at")[:6],
             "events":item.audit_events.select_related("actor")[:5],
         })
     response = render(request, "gallery/ops_commissions.html", {
@@ -55,6 +58,10 @@ def commission_status(request, reference):
     if len(notes) > 4000:
         messages.error(request, "The internal note is too long.")
         return redirect("commission_ops")
+    quote_form = CommissionQuoteForm(request.POST) if next_state == "quoted" else None
+    if quote_form is not None and not quote_form.is_valid():
+        messages.error(request, "Enter a valid estimate, detailed scope and expiration date (1–90 days).")
+        return redirect("commission_ops")
     with transaction.atomic():
         item = get_object_or_404(
             CommissionRequest.objects.select_for_update(), reference=reference)
@@ -65,7 +72,13 @@ def commission_status(request, reference):
         item.status = next_state
         if notes:
             item.gallery_notes = notes
-        item.save(update_fields=["status","gallery_notes","updated_at"])
+        updated_fields=["status","gallery_notes","updated_at"]
+        if quote_form is not None:
+            item.quote_amount=quote_form.cleaned_data["quote_amount"]
+            item.quote_scope=quote_form.cleaned_data["quote_scope"].strip()
+            item.quote_valid_until=quote_form.cleaned_data["quote_valid_until"]
+            updated_fields.extend(["quote_amount","quote_scope","quote_valid_until"])
+        item.save(update_fields=updated_fields)
         CommissionEvent.objects.create(
             request=item, from_status=original,
             to_status=next_state, actor=request.user)

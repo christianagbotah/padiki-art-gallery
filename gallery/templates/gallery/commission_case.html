@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Commission {{ case.reference }} | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark collector-case-hero"><div class="container">
+  <p class="eyebrow light">Your private creative journey</p><h1>From an idea to art.</h1>
+  <p>Enquiry {{ case.reference }} · <strong>{{ case.get_status_display }}</strong></p>
+</div></section>
+<section class="section"><div class="container collector-case-grid">
+  <div class="collector-case-main">
+    <div class="collector-case-heading"><p class="eyebrow">Custom artwork enquiry</p><h2>{{ case.subject }}</h2>
+      <span class="collector-state">{{ case.get_status_display }}</span>
+    </div>
+    <div class="collector-case-story">
+      <p class="eyebrow">Your original vision</p>
+      <p>{{ case.brief|linebreaksbr }}</p>
+      <dl class="collector-case-facts">
+        <div><dt>Artwork type</dt><dd>{{ case.get_project_type_display }}</dd></div>
+        {% if case.preferred_dimensions %}<div><dt>Dimensions</dt><dd>{{ case.preferred_dimensions }}</dd></div>{% endif %}
+        {% if case.preferred_palette %}<div><dt>Palette</dt><dd>{{ case.preferred_palette }}</dd></div>{% endif %}
+        {% if case.desired_date %}<div><dt>Preferred date</dt><dd>{{ case.desired_date|date:"d M Y" }}</dd></div>{% endif %}
+        {% if case.budget_min %}<div><dt>Your indicative budget</dt><dd>From ₵{{ case.budget_min|floatformat:2|intcomma }}{% if case.budget_max %} to ₵{{ case.budget_max|floatformat:2|intcomma }}{% endif %}</dd></div>{% endif %}
+      </dl>
+    </div>
+    {% if case.quote_amount %}
+    <div class="collector-case-quote">
+      <p class="eyebrow">Gallery price indication</p><h3>₵{{ case.quote_amount|floatformat:2|intcomma }}</h3>
+      <p>{{ case.quote_scope|linebreaksbr }}</p>
+      <p class="collector-quote-valid">{% if quote_expired %}This estimate has expired — please request an updated quotation.{% else %}Estimate valid through {{ case.quote_valid_until|date:"d M Y" }}.{% endif %}</p>
+      <p class="note">This is a non-binding estimate, not an invoice, payment request, purchase agreement or commitment to produce the artwork. Final scope, taxes, shipping, schedule and payment terms require a separate written agreement with the gallery.</p>
+    </div>{% endif %}
+    <section class="commission-conversation" aria-labelledby="conversation-title">
+      <div class="section-head"><div><p class="eyebrow">Private dialogue</p><h2 id="conversation-title">The conversation.</h2></div></div>
+      {% if thread %}
+      <div class="commission-message-list">
+        {% for message in thread %}
+        <article class="commission-message {% if message.from_gallery %}from-gallery{% else %}from-collector{% endif %}">
+          <div class="commission-message-meta"><strong>{% if message.from_gallery %}Padiki Art Gallery{% else %}Collector{% endif %}</strong><time datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:"d M Y, H:i" }}</time></div>
+          <p>{{ message.body|linebreaksbr }}</p>
+        </article>
+        {% endfor %}
+      </div>
+      {% else %}<div class="collector-empty"><h3>Your conversation begins here.</h3><p>Ask a question about the artwork, materials, budget, timeline or next steps.</p></div>{% endif %}
+      {% if can_reply %}
+      <form class="gallery-form commission-conversation-form" action="{% url 'commission_reply' case.reference %}" method="post">{% csrf_token %}
+        {% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}<div class="gallery-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endif %}{% endfor %}
+        <button type="submit" class="button">Send a private message ↗</button>
+      </form>
+      {% else %}<p class="note">This commission is closed. Contact the gallery if you would like to start a new project.</p>{% endif %}
+    </section>
+  </div>
+  <aside class="collector-case-aside">
+    <p class="eyebrow light">Personal gallery service</p><h2>Every artwork begins with listening.</h2>
+    <p>The Padiki team will discuss your project, materials and timeline before any custom artwork is commissioned.</p>
+    <a href="{% url 'commission_request' %}" class="button button-light">Create another enquiry ↗</a>
+    {% if request.user.is_authenticated %}<a href="{% url 'collector_home' %}" class="text-link">Return to my collector dashboard ↗</a>{% endif %}
+    <p class="note">This page is private. If you submitted as a guest, follow-up remains accessible from the same browser session. For cross-device tracking, use a verified collector account once registration is enabled.</p>
+  </aside>
+</div></section>{% endblock %}

@@ -90,6 +90,13 @@ def commission_request(request):
                 return redirect("commission_request")
             else:
                 request.session["padiki_last_commission"] = commission.reference
+                if not request.user.is_authenticated:
+                    refs=request.session.get("padiki_commission_refs",[])
+                    if not isinstance(refs,list):
+                        refs=[]
+                    request.session["padiki_commission_refs"] = ([commission.reference]+[
+                        ref for ref in refs if isinstance(ref,str) and ref != commission.reference])[:8]
+                request.session.modified=True
                 if settings.EMAIL_HOST:
                     try:
                         send_mail(

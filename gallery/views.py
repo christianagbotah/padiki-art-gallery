@@ -249,4 +249,4 @@ def contact(request):
     return render(request, "gallery/contact.html", {"form": form})
 
 def robots(request):
-    return HttpResponse("User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /django-admin/\nDisallow: /checkout/\nDisallow: /cart/\nDisallow: /ops/\nDisallow: /collector/\nDisallow: /commission/received/\nDisallow: /payments/\nSitemap: https://padikiartgallery.com/sitemap.xml\n", content_type="text/plain")
+    return HttpResponse("User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /django-admin/\nDisallow: /checkout/\nDisallow: /cart/\nDisallow: /ops/\nDisallow: /collector/\nDisallow: /commission/received/\nDisallow: /commission/case/\nDisallow: /payments/\nSitemap: https://padikiartgallery.com/sitemap.xml\n", content_type="text/plain")

@@ -5,4 +5,4 @@
 <p>Your original-artwork commission enquiry has been safely recorded. The Padiki team will review the information and contact you using the details provided.</p>
 <div class="commission-reference"><span>Your enquiry reference</span><strong>{{ reference }}</strong></div>
 <p class="note">No commission contract, fee or artistic commitment is created by submitting an enquiry. The gallery will separately confirm feasibility, quotation and next steps.</p>
-<a href="{% url 'shop' %}" class="button">Explore original artworks ↗</a></div></section>{% endblock %}
+<a href="{% url 'commission_case' reference %}" class="button">View your private enquiry &amp; follow-up ↗</a><p><a class="text-link" href="{% url 'shop' %}">Explore original artworks ↗</a></p></div></section>{% endblock %}

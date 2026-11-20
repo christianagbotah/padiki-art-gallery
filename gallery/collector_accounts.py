@@ -43,6 +43,14 @@ def _session_saved(request):
 
 
 def _merge_saved(request, user):
+    # Transfer only guest enquiries whose submitted email matches the verified account.
+    refs=request.session.get("padiki_commission_refs",[])
+    if isinstance(refs,list) and refs:
+        CommissionRequest.objects.filter(
+            reference__in=refs[:8],customer__isnull=True,
+            email__iexact=user.email,
+        ).update(customer=user)
+        request.session.pop("padiki_commission_refs",None)
     for artwork_id in _session_saved(request):
         if Artwork.objects.filter(pk=artwork_id).exists():
             CollectorWishlist.objects.get_or_create(user=user, artwork_id=artwork_id)

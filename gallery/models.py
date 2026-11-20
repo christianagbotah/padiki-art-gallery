@@ -328,6 +328,8 @@ class CollectorProfile(models.Model):
     email_normalized = models.EmailField(max_length=254, unique=True, null=True, blank=True)
     phone = models.CharField(max_length=40, blank=True)
     country = models.CharField(max_length=80, blank=True)
+    preferred_contact = models.CharField(max_length=10, default="email", choices=[("email", "Email"), ("phone", "Phone"), ("whatsapp", "WhatsApp")])
+    marketing_opt_in = models.BooleanField(default=False)
     email_verified_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -374,6 +376,9 @@ class CommissionRequest(models.Model):
     private_photo_filename = models.CharField(max_length=80, blank=True, editable=False)
     status = models.CharField(max_length=20, choices=STATUS, default='new', db_index=True)
     gallery_notes = models.TextField(blank=True)
+    quote_amount = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    quote_scope = models.TextField(blank=True)
+    quote_valid_until = models.DateField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     panels = [
@@ -385,7 +390,9 @@ class CommissionRequest(models.Model):
                          FieldPanel('budget_max', read_only=True), FieldPanel('desired_date', read_only=True),
                          FieldPanel('destination_country', read_only=True),
                          FieldPanel('reference_url', read_only=True)], heading='Commission preferences'),
-        MultiFieldPanel([FieldPanel('status', read_only=True), FieldPanel('gallery_notes')], heading='Gallery workflow — update status in Commission Operations to preserve audit history'),
+        MultiFieldPanel([FieldPanel('status', read_only=True), FieldPanel('gallery_notes'),
+                         FieldPanel('quote_amount', read_only=True), FieldPanel('quote_scope', read_only=True),
+                         FieldPanel('quote_valid_until', read_only=True)], heading='Gallery workflow — update in Commission Operations to preserve audit history'),
     ]
     class Meta:
         ordering = ['-created_at']
@@ -414,3 +421,15 @@ class CommissionEvent(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     class Meta:
         ordering = ['-created_at']
+
+class CommissionMessage(models.Model):
+    """A private dialogue. Gallery-only workflow notes stay in gallery_notes."""
+    request = models.ForeignKey(CommissionRequest, on_delete=models.CASCADE, related_name="conversation")
+    sender = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL)
+    from_gallery = models.BooleanField(default=False)
+    body = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering = ['created_at', 'pk']
+    def __str__(self):
+        return f'{self.request.reference} · {"Gallery" if self.from_gallery else "Collector"}'
