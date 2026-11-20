@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% block title %}Request Artwork | Padiki Art Gallery{% endblock %}
 {% block content %}
 <section class="page-hero"><div class="container"><p class="eyebrow">Almost yours</p><h1>Acquire your artwork.</h1><p>Share your details and we’ll confirm availability, delivery and secure payment arrangements with you.</p></div></section>
@@ -12,7 +13,7 @@
       <p class="note">By submitting, you agree to be contacted about this order. Our team will explain payment and collection arrangements before final confirmation.</p>
     </form>
   </div>
-  <aside class="summary-box"><h2>Your artworks</h2>{% for entry in cart_items %}<div class="summary-row"><span>{{ entry.artwork.title|title }} × {{ entry.quantity }}</span><span>₵{{ entry.total|floatformat:2 }}</span></div>{% endfor %}
-    <div class="summary-row total"><span>Subtotal</span><span>₵{{ subtotal|floatformat:2 }}</span></div><p class="note">Delivery cost, where applicable, will be quoted separately. This is not a payment receipt.</p></aside>
+  <aside class="summary-box"><h2>Your artworks</h2>{% for entry in cart_items %}<div class="summary-row"><span>{{ entry.artwork.title|title }} × {{ entry.quantity }}</span><span>₵{{ entry.total|floatformat:2|intcomma }}</span></div>{% endfor %}
+    <div class="summary-row total"><span>Subtotal</span><span>₵{{ subtotal|floatformat:2|intcomma }}</span></div><p class="note">Delivery cost, where applicable, will be quoted separately. This is not a payment receipt.</p></aside>
 </div></section>
 {% endblock %}

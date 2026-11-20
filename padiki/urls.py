@@ -1,17 +1,15 @@
 from django.conf import settings
 from django.urls import include, path
-from django.contrib import admin
 from django.contrib.auth.views import PasswordResetConfirmView
 from django.shortcuts import redirect
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
-from wagtail.contrib.sitemaps.views import sitemap
+from gallery.sitemaps import gallery_sitemap
 from gallery import views, payment_views
 
 urlpatterns = [
     path("account/set-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="registration/padiki_password_set.html", success_url="/admin/login/?password_set=1"), name="padiki_set_password"),
-    path("django-admin/", admin.site.urls),
     path("admin/", include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
     path("shop/", views.shop, name="shop"),
@@ -27,7 +25,7 @@ urlpatterns = [
     path("order/<str:reference>/confirmed/", views.order_complete, name="order_complete"),
     path("contact/", views.contact, name="contact"),
     path("robots.txt", views.robots),
-    path("sitemap.xml", sitemap, name="sitemap"),
+    path("sitemap.xml", gallery_sitemap, name="sitemap"),
 ]
 if settings.DEBUG:
     from django.conf.urls.static import static

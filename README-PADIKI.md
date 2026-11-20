@@ -47,7 +47,7 @@ Email notifications require `PADIKI_SMTP_HOST`, `PADIKI_SMTP_PORT`, `PADIKI_SMTP
 - Wagtail daily PostgreSQL backups: `/home/lightworld/backups/padiki-wagtail/pg-*.dump`; weekly media.
 - Services: `padiki-wagtail-backup.timer`, `padiki-wagtail-reconcile.timer`.
 
-To roll back safely, first inspect current domain config and take an up-to-date new database backup. Restore the saved Webuzo Nginx custom domain configuration to the same path, verify `nginx -t` and execute `nginx -s reload`. Restore WordPress only after verifying compatibility (original WP files/database still in place).
+To roll back safely, first inspect current domain config and take an up-to-date new database backup. Restore the saved Webuzo Nginx custom domain configuration to the same path, verify `nginx -t` and execute `nginx -s reload`. Re-enable the legacy PHP worker using `systemctl enable --now padiki-php83-fpm.service` (disabled after Wagtail cutover to save memory). Restore WordPress only after verifying compatibility (original WP files/database still in place).
 
 ## Verification
 

@@ -1,5 +1,6 @@
 from decimal import Decimal
 import logging
+import ipaddress
 from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
@@ -169,8 +170,14 @@ def contact(request):
     if request.method == "POST":
         form = ContactForm(request.POST)
         if form.is_valid():
-            # Short lived IP throttle to slow automated submissions.
-            if not cache.add("padiki-contact:" + request.META.get("REMOTE_ADDR", "unknown"), "1", timeout=20):
+            # Cloudflare origin-locked proxy supplies real connecting client address.
+            # Do not rate-limit all customers against Gunicorn's loopback address.
+            supplied_ip = request.META.get("HTTP_CF_CONNECTING_IP") or request.META.get("HTTP_X_REAL_IP") or request.META.get("REMOTE_ADDR", "unknown")
+            try:
+                visitor_ip = str(ipaddress.ip_address(supplied_ip))
+            except ValueError:
+                visitor_ip = "unknown"
+            if not cache.add("padiki-contact:" + visitor_ip, "1", timeout=20):
                 messages.error(request, "Please try again in a moment.")
             else:
                 enquiry = Enquiry.objects.create(**{k: form.cleaned_data[k] for k in ("name", "email", "phone", "subject", "message")})

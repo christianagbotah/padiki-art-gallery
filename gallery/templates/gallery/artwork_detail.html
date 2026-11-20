@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load wagtailimages_tags %}
 {% block title %}{{ artwork.title }} | Original Art | Padiki Art Gallery{% endblock %}
 {% block meta_description %}Explore {{ artwork.title }}, an artwork from the {{ artwork.get_category_display }} collection at Padiki Art Gallery in Accra.{% endblock %}
@@ -14,7 +15,7 @@
 "brand":{"@type":"Brand","name":"Padiki Art Gallery"},
 "url":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"{% if artwork.image %},
 "image":"https://padikiartgallery.com{{ artwork.image.file.url }}"{% endif %}
-{% if artwork.selling_price and artwork.for_sale %},"offers":{"@type":"Offer","priceCurrency":"GHS","price":"{{ artwork.selling_price|floatformat:2 }}","availability":"https://schema.org/{% if artwork.can_buy %}InStock{% else %}OutOfStock{% endif %}","url":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"}{% endif %}
+{% if artwork.selling_price and artwork.for_sale %},"offers":{"@type":"Offer","priceCurrency":"GHS","price":"{{ artwork.selling_price|floatformat:2|intcomma }}","availability":"https://schema.org/{% if artwork.can_buy %}InStock{% else %}OutOfStock{% endif %}","url":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"}{% endif %}
 }</script>
 {% endblock %}
 {% block content %}
@@ -30,7 +31,7 @@
     <p class="eyebrow">{{ artwork.get_category_display }}</p>
     <h1>{{ artwork.title|title }}</h1>
     {% if artwork.subtitle %}<p class="section-subtitle">{{ artwork.subtitle }}</p>{% endif %}
-    {% if artwork.for_sale and artwork.selling_price %}<p class="detail-price">{% if artwork.on_sale %}<span class="old-price">₵{{ artwork.price|floatformat:2 }}</span>{% endif %}₵{{ artwork.selling_price|floatformat:2 }}</p>{% endif %}
+    {% if artwork.for_sale and artwork.selling_price %}<p class="detail-price">{% if artwork.on_sale %}<span class="old-price">₵{{ artwork.price|floatformat:2|intcomma }}</span>{% endif %}₵{{ artwork.selling_price|floatformat:2|intcomma }}</p>{% endif %}
     {% if artwork.can_buy %}<span class="status">Available for acquisition</span>{% else %}<span class="status unavailable">{% if not artwork.for_sale %}Gallery collection / Enquire{% else %}Currently unavailable{% endif %}</span>{% endif %}
     {% if artwork.description %}<p class="detail-desc">{{ artwork.description }}</p>{% else %}<p class="detail-desc">A distinctive work from Padiki Art Gallery, celebrating visual storytelling through colour, tradition and expressive form.</p>{% endif %}
     <dl class="detail-meta">

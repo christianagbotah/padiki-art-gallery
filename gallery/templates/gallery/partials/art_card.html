@@ -1,3 +1,4 @@
+{% load humanize %}
 {% load wagtailimages_tags %}
 <article class="art-card">
   <a class="art-card-image" href="{% url 'artwork_detail' artwork.slug %}" aria-label="View {{ artwork.title }}">
@@ -10,7 +11,7 @@
       <h3 class="art-card-title"><a href="{% url 'artwork_detail' artwork.slug %}">{{ artwork.title|title }}</a></h3>
     </div>
     <div>
-      {% if artwork.for_sale and artwork.selling_price %}<div class="art-card-price">{% if artwork.on_sale %}<span class="old-price">₵{{ artwork.price|floatformat:2 }}</span>{% endif %}₵{{ artwork.selling_price|floatformat:2 }}</div>{% else %}<div class="art-card-price"><a href="{% url 'artwork_detail' artwork.slug %}">View art ↗</a></div>{% endif %}
+      {% if artwork.for_sale and artwork.selling_price %}<div class="art-card-price">{% if artwork.on_sale %}<span class="old-price">₵{{ artwork.price|floatformat:2|intcomma }}</span>{% endif %}₵{{ artwork.selling_price|floatformat:2|intcomma }}</div>{% else %}<div class="art-card-price"><a href="{% url 'artwork_detail' artwork.slug %}">View art ↗</a></div>{% endif %}
       {% if not artwork.available %}<div class="availability-note">Not available</div>{% endif %}
     </div>
   </div>
