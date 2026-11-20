@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load wagtailimages_tags %}
+{% block title %}Shop Original African Art | Padiki Art Gallery{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="container"><p class="eyebrow">The Padiki collection</p><h1>Find your forever piece.</h1><p>Original paintings with something to say. Explore artwork inspired by culture, identity, freedom and the natural world.</p></div></section>
+<section class="section"><div class="container catalog-layout">
+  <aside class="filter-side"><h3>Explore themes</h3><nav class="filter-links" aria-label="Filter by collection"><a class="{% if not current_category %}active{% endif %}" href="{% url 'shop' %}">All Artworks</a>{% for key,name in categories %}<a class="{% if current_category == key %}active{% endif %}" href="/shop/?category={{ key }}">{{ name }}</a>{% endfor %}</nav></aside>
+  <div>
+    <div class="catalog-topbar"><p>{{ artworks.paginator.count }} artwork{{ artworks.paginator.count|pluralize }} discovered</p>
+      <form method="get" action="/shop/"><label for="catalog-q" class="sr-only">Search artworks</label><input class="search-field" id="catalog-q" type="search" name="q" value="{{ query }}" placeholder="Search artworks...">
+        {% if current_category %}<input type="hidden" name="category" value="{{ current_category }}">{% endif %}
+        <label for="sort" class="sr-only">Sort by</label><select class="sort-field" id="sort" name="sort"><option value="recent" {% if sort == "recent" %}selected{% endif %}>Featured / Recent</option><option value="price" {% if sort == "price" %}selected{% endif %}>Price: Low to High</option><option value="price-desc" {% if sort == "price-desc" %}selected{% endif %}>Price: High to Low</option><option value="title" {% if sort == "title" %}selected{% endif %}>Title A–Z</option></select>
+        <button class="filter-button" type="submit">Apply</button>
+      </form>
+    </div>
+    {% if artworks %}<div class="art-grid">{% for artwork in artworks %}{% include "gallery/partials/art_card.html" %}{% endfor %}</div>
+    {% else %}<div class="empty-state"><h2>Nothing matched your search.</h2><p>Try another name or collection.</p><a class="button" href="/shop/">See all artworks</a></div>{% endif %}
+    {% if artworks.has_other_pages %}<nav class="pagination" aria-label="Pagination">{% if artworks.has_previous %}<a href="?page={{ artworks.previous_page_number }}&category={{ current_category }}&q={{ query|urlencode }}&sort={{ sort }}" aria-label="Previous page">←</a>{% endif %}{% for n in artworks.paginator.page_range %}{% if n == artworks.number %}<span class="current" aria-current="page">{{ n }}</span>{% else %}<a href="?page={{ n }}&category={{ current_category }}&q={{ query|urlencode }}&sort={{ sort }}">{{ n }}</a>{% endif %}{% endfor %}{% if artworks.has_next %}<a href="?page={{ artworks.next_page_number }}&category={{ current_category }}&q={{ query|urlencode }}&sort={{ sort }}" aria-label="Next page">→</a>{% endif %}</nav>{% endif %}
+  </div>
+</div></section>
+{% endblock %}

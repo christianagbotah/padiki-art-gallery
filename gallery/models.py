@@ -1,0 +1,183 @@
+from decimal import Decimal
+import uuid
+from django.db import models
+from django.utils import timezone
+from django.utils.text import slugify
+from modelcluster.models import ClusterableModel
+from modelcluster.fields import ParentalKey
+from wagtail.models import Orderable
+from wagtail.admin.panels import FieldPanel, InlinePanel, MultiFieldPanel
+from wagtail.snippets.models import register_snippet
+from wagtail.contrib.settings.models import BaseSiteSetting, register_setting
+from wagtail.search import index
+
+CATEGORY_CHOICES = [
+    ("abstract", "Abstract Art"),
+    ("animal", "Animal Abstracts"),
+    ("culture", "Culture & Heritage"),
+    ("feminism", "Feminism"),
+    ("nature", "Plants & Nature"),
+    ("slavery", "Freedom & Heritage"),
+    ("other", "Other Works"),
+]
+
+@register_snippet
+class Artwork(index.Indexed, ClusterableModel):
+    title = models.CharField(max_length=240)
+    slug = models.SlugField(max_length=260, unique=True)
+    subtitle = models.CharField(max_length=255, blank=True)
+    description = models.TextField(blank=True)
+    category = models.CharField(max_length=30, choices=CATEGORY_CHOICES, default="other", db_index=True)
+    image = models.ForeignKey("wagtailimages.Image", null=True, blank=True, related_name="+", on_delete=models.SET_NULL)
+    medium = models.CharField(max_length=180, blank=True)
+    dimensions = models.CharField(max_length=180, blank=True, help_text="e.g. 60 × 90 cm")
+    year = models.CharField(max_length=10, blank=True)
+    sku = models.CharField(max_length=80, blank=True)
+    price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    sale_price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    for_sale = models.BooleanField(default=True, db_index=True)
+    available = models.BooleanField(default=True, db_index=True)
+    inventory = models.PositiveIntegerField(default=1, help_text="Quantity available for sale; originals normally 1.")
+    featured = models.BooleanField(default=False, db_index=True)
+    legacy_wp_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    panels = [
+        MultiFieldPanel([FieldPanel("title"), FieldPanel("slug"), FieldPanel("subtitle"), FieldPanel("description"),
+                         FieldPanel("image"), InlinePanel("detail_images", label="Additional artwork images")], heading="Artwork presentation"),
+        MultiFieldPanel([FieldPanel("category"), FieldPanel("medium"), FieldPanel("dimensions"), FieldPanel("year"), FieldPanel("sku")], heading="Details"),
+        MultiFieldPanel([FieldPanel("for_sale"), FieldPanel("available"), FieldPanel("inventory"),
+                         FieldPanel("price"), FieldPanel("sale_price"), FieldPanel("featured")], heading="Shop & availability"),
+    ]
+    search_fields = [index.SearchField("title", partial_match=True), index.SearchField("description"), index.FilterField("category")]
+    class Meta:
+        ordering = ["-featured", "-created_at"]
+        verbose_name_plural = "Artworks"
+    def __str__(self):
+        return self.title
+    @property
+    def selling_price(self):
+        if self.sale_price is not None and self.price is not None and self.sale_price < self.price:
+            return self.sale_price
+        return self.price
+    @property
+    def on_sale(self):
+        return self.price is not None and self.sale_price is not None and self.sale_price < self.price
+    @property
+    def can_buy(self):
+        return self.for_sale and self.available and self.inventory > 0 and self.selling_price is not None
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = slugify(self.title)[:250] or ("art-" + uuid.uuid4().hex[:12])
+        super().save(*args, **kwargs)
+
+class ArtworkGalleryImage(Orderable):
+    artwork = ParentalKey(Artwork, related_name="detail_images", on_delete=models.CASCADE)
+    image = models.ForeignKey("wagtailimages.Image", related_name="+", on_delete=models.CASCADE)
+    caption = models.CharField(max_length=255, blank=True)
+    panels = [FieldPanel("image"), FieldPanel("caption")]
+
+@register_snippet
+class Order(models.Model):
+    STATUS = [("pending", "Awaiting confirmation"), ("confirmed", "Confirmed – awaiting payment"),
+              ("paid", "Paid / verified"), ("fulfilled", "Fulfilled"), ("cancelled", "Cancelled")]
+    reference = models.CharField(max_length=40, unique=True, editable=False)
+    customer_name = models.CharField(max_length=200)
+    email = models.EmailField()
+    phone = models.CharField(max_length=40)
+    fulfilment = models.CharField(max_length=15, choices=[("pickup", "Gallery collection"), ("delivery", "Delivery")], default="pickup")
+    delivery_address = models.TextField(blank=True)
+    customer_note = models.TextField(blank=True)
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2, default=Decimal("0.00"))
+    status = models.CharField(max_length=20, choices=STATUS, default="pending", db_index=True)
+    payment_reference = models.CharField(max_length=160, blank=True)
+    admin_note = models.TextField(blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    panels = [FieldPanel("customer_name"), FieldPanel("email"), FieldPanel("phone"), FieldPanel("fulfilment"),
+              FieldPanel("delivery_address"), FieldPanel("customer_note"), FieldPanel("status"),
+              FieldPanel("payment_reference"), FieldPanel("admin_note")]
+    class Meta:
+        ordering = ["-created_at"]
+    def __str__(self):
+        return f"{self.reference} — {self.customer_name}"
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = "PAD-" + timezone.now().strftime("%y%m%d") + "-" + uuid.uuid4().hex[:8].upper()
+        super().save(*args, **kwargs)
+
+@register_snippet
+class OrderLine(models.Model):
+    order = models.ForeignKey(Order, related_name="lines", on_delete=models.CASCADE)
+    artwork = models.ForeignKey(Artwork, related_name="order_lines", null=True, on_delete=models.SET_NULL)
+    artwork_title = models.CharField(max_length=255)
+    unit_price = models.DecimalField(max_digits=12, decimal_places=2)
+    quantity = models.PositiveIntegerField(default=1)
+    panels = [FieldPanel("order"), FieldPanel("artwork"), FieldPanel("artwork_title"), FieldPanel("unit_price"), FieldPanel("quantity")]
+    def __str__(self):
+        return f"{self.artwork_title} × {self.quantity} ({self.order.reference})"
+    @property
+    def total(self):
+        return self.unit_price * self.quantity
+
+@register_snippet
+class Enquiry(models.Model):
+    name = models.CharField(max_length=150)
+    email = models.EmailField()
+    phone = models.CharField(max_length=40, blank=True)
+    subject = models.CharField(max_length=180, blank=True)
+    message = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    handled = models.BooleanField(default=False)
+    panels = [FieldPanel("name"), FieldPanel("email"), FieldPanel("phone"), FieldPanel("subject"), FieldPanel("message"), FieldPanel("handled")]
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name_plural = "Enquiries"
+    def __str__(self):
+        return self.name + " — " + (self.subject or "General enquiry")
+
+@register_setting
+class GallerySettings(BaseSiteSetting):
+    announcement = models.CharField(max_length=180, blank=True, default="Original African art, rooted in heritage.")
+    hero_title = models.CharField(max_length=170, default="Art that carries a story.")
+    hero_subtitle = models.TextField(blank=True, default="Explore original paintings celebrating the beauty, power and heritage of Africa.")
+    hero_image = models.ForeignKey("wagtailimages.Image", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    about_image = models.ForeignKey("wagtailimages.Image", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    email = models.EmailField(default="padikiartgallery@gmail.com")
+    phone = models.CharField(max_length=50, default="+233 243 634 924")
+    address = models.CharField(max_length=200, default="Labadi Beach Road, near Jokers, Accra, Ghana")
+    instagram_url = models.URLField(blank=True)
+    facebook_url = models.URLField(blank=True)
+    tiktok_url = models.URLField(blank=True)
+    youtube_url = models.URLField(blank=True)
+    footer_message = models.TextField(blank=True, default="An independent Ghanaian gallery celebrating stories told in colour.")
+    panels = [MultiFieldPanel([FieldPanel("announcement"), FieldPanel("hero_title"), FieldPanel("hero_subtitle"),
+                               FieldPanel("hero_image"), FieldPanel("about_image")], heading="Homepage"),
+              MultiFieldPanel([FieldPanel("email"), FieldPanel("phone"), FieldPanel("address")], heading="Contact details"),
+              MultiFieldPanel([FieldPanel("instagram_url"), FieldPanel("facebook_url"), FieldPanel("tiktok_url"),
+                               FieldPanel("youtube_url"), FieldPanel("footer_message")], heading="Social & footer")]
+
+@register_snippet
+class PaymentAttempt(models.Model):
+    STATUS = [("pending", "Ready for checkout"), ("initiated", "Hosted checkout initiated"),
+              ("paid", "Payment independently verified"), ("failed", "Failed"), ("cancelled", "Cancelled")]
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="payment_attempts")
+    reference = models.CharField(max_length=32, unique=True, editable=False)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    status = models.CharField(max_length=16, choices=STATUS, default="pending", db_index=True)
+    checkout_url = models.URLField(max_length=500, blank=True)
+    provider_checkout_id = models.CharField(max_length=128, blank=True)
+    provider_transaction_id = models.CharField(max_length=128, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    panels = [FieldPanel("order"), FieldPanel("amount"), FieldPanel("status"),
+              FieldPanel("provider_checkout_id"), FieldPanel("provider_transaction_id"), FieldPanel("verified_at")]
+    class Meta:
+        ordering = ["-created_at"]
+    def __str__(self):
+        return f"{self.reference}: {self.get_status_display()}"
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = "PA-" + uuid.uuid4().hex[:24].upper()
+        super().save(*args, **kwargs)

@@ -1,0 +1,9 @@
+# Tested on Python 3.11.13 (VPS), PostgreSQL 18, November 2026.
+# Update dependencies with regression testing, not automatically on production.
+Django==5.2.19
+wagtail==8.1
+psycopg[binary]==3.3.9
+gunicorn==25.3.0
+whitenoise==6.12.0
+python-dotenv==1.2.4
+pymysql==1.1.2

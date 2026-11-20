@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load wagtailimages_tags %}
+{% block title %}Your Collection Bag | Padiki Art Gallery{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="container"><p class="eyebrow">Your selected works</p><h1>Collection bag.</h1><p>Great art stays with us. Review the pieces you would like to acquire.</p></div></section>
+<section class="section"><div class="container">
+{% if cart_items %}<div class="bag-layout">
+  <div><table class="bag-table"><thead><tr><th>Artwork</th><th>Quantity</th><th>Total</th><th></th></tr></thead><tbody>
+  {% for entry in cart_items %}<tr><td><div class="bag-item">
+    {% if entry.artwork.image %}{% image entry.artwork.image fill-160x190 as image %}<img class="bag-image" src="{{ image.url }}" alt="{{ entry.artwork.title }}">{% endif %}
+    <div><h3><a href="{% url 'artwork_detail' entry.artwork.slug %}">{{ entry.artwork.title|title }}</a></h3><small>{{ entry.artwork.get_category_display }}</small></div>
+  </div></td><td>{{ entry.quantity }}</td><td>₵{{ entry.total|floatformat:2 }}</td><td><form method="post" action="{% url 'remove_from_cart' entry.artwork.pk %}">{% csrf_token %}<button type="submit" class="link-button" aria-label="Remove {{ entry.artwork.title }}">Remove</button></form></td></tr>{% endfor %}
+  </tbody></table><p style="margin-top:32px"><a class="text-link" href="/shop/">← Continue exploring</a></p></div>
+  <aside class="summary-box"><h2>Order summary</h2>{% for entry in cart_items %}<div class="summary-row"><span>{{ entry.artwork.title|title }} × {{ entry.quantity }}</span><span>₵{{ entry.total|floatformat:2 }}</span></div>{% endfor %}
+    <div class="summary-row total"><span>Subtotal</span><span>₵{{ subtotal|floatformat:2 }}</span></div>
+    <p class="note">Delivery is quoted individually. Your artwork is not reserved or paid for until the gallery confirms your order.</p>
+    <a class="button button-wide" href="/checkout/">Request your artworks <span>↗</span></a></aside>
+</div>{% else %}<div class="empty-state"><p class="eyebrow">Your bag is empty</p><h2>Every collection starts somewhere.</h2><p>Discover a piece you’ll want to live with.</p><a class="button" href="/shop/">Explore the collection ↗</a></div>{% endif %}
+</div></section>
+{% endblock %}

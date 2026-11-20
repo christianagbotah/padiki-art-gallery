@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Request Artwork | Padiki Art Gallery{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="container"><p class="eyebrow">Almost yours</p><h1>Acquire your artwork.</h1><p>Share your details and we’ll confirm availability, delivery and secure payment arrangements with you.</p></div></section>
+<section class="section"><div class="container checkout-layout">
+  <div><h2 class="section-title" style="font-size:42px;margin:0 0 20px">Your contact details</h2>
+    <p class="checkout-intro">Submitting this form sends a purchase request. No payment will be taken at this step.</p>
+    <form method="post" action="/checkout/" novalidate>{% csrf_token %}{{ form.website }}
+      {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
+      {% for field in form.visible_fields %}<div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
+      <button class="button" type="submit">Place purchase request <span>↗</span></button>
+      <p class="note">By submitting, you agree to be contacted about this order. Our team will explain payment and collection arrangements before final confirmation.</p>
+    </form>
+  </div>
+  <aside class="summary-box"><h2>Your artworks</h2>{% for entry in cart_items %}<div class="summary-row"><span>{{ entry.artwork.title|title }} × {{ entry.quantity }}</span><span>₵{{ entry.total|floatformat:2 }}</span></div>{% endfor %}
+    <div class="summary-row total"><span>Subtotal</span><span>₵{{ subtotal|floatformat:2 }}</span></div><p class="note">Delivery cost, where applicable, will be quoted separately. This is not a payment receipt.</p></aside>
+</div></section>
+{% endblock %}

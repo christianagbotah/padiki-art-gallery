@@ -1,0 +1,17 @@
+.venv/
+var/
+media/
+static_collected/
+db.sqlite3
+db.staging.sqlite3
+__pycache__/
+*.py[cod]
+*.log
+.env
+.env.*
+*.sqlite3
+*.db
+.pytest_cache/
+.coverage
+.idea/
+.vscode/

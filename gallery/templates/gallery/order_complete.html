@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Request Received | Padiki Art Gallery{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:840px"><div class="empty-state" style="background:#eee9df;padding:75px 25px">
+<p class="eyebrow">Request received</p><h1 style="font:500 clamp(52px,7vw,80px)/.95 var(--serif);margin:20px 0">A beautiful beginning.</h1>
+<p>Thank you, {{ order.customer_name }}. Your artwork request has been recorded.</p>
+<p><strong>Reference: {{ order.reference }}</strong></p>
+<p><strong>Subtotal: ₵{{ order.subtotal|floatformat:2 }}</strong></p>
+<p>{% if order.status == 'paid' %}Your payment has been independently verified. The gallery will contact you about collection.{% elif order.status == 'confirmed' %}The gallery has confirmed your artwork. {% if payment_started %}Your payment is not yet verified. If you completed a payment, please allow a moment for confirmation.{% else %}Please follow the payment arrangements below.{% endif %}{% else %}Our gallery will contact you to confirm availability and payment, delivery or collection arrangements. <strong>This is not a payment receipt.</strong>{% endif %}</p>
+{% if order.status == 'confirmed' and order.fulfilment == 'pickup' and hubtel_ready %}
+<form method="post" action="{% url 'start_hubtel' order.reference %}" style="margin-top:27px">{% csrf_token %}<button class="button" type="submit">Pay securely with Hubtel ↗</button></form>
+{% elif order.status == 'confirmed' and not hubtel_ready %}<p class="note">Our team will provide the approved payment arrangements directly.</p>{% endif %}
+<div style="margin-top:30px"><a href="/shop/" class="button button-outline">Continue exploring the gallery ↗</a></div>
+</div></div></section>
+{% endblock %}

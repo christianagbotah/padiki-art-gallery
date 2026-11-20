@@ -1,0 +1,191 @@
+from decimal import Decimal
+import logging
+from django.conf import settings
+from django.contrib import messages
+from django.core.cache import cache
+from django.core.mail import send_mail
+from django.core.paginator import Paginator
+from django.db import transaction
+from django.db.models import Q
+from django.http import Http404, HttpResponse, HttpResponseBadRequest
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST
+from .forms import CheckoutForm, ContactForm
+from .models import Artwork, CATEGORY_CHOICES, Enquiry, Order, OrderLine
+
+logger = logging.getLogger(__name__)
+
+def _cart_items(request):
+    raw = request.session.get("padiki_cart", {})
+    if not isinstance(raw, dict):
+        raw = {}
+    items, subtotal = [], Decimal("0.00")
+    ids = [int(k) for k in raw.keys() if str(k).isdigit()]
+    for artwork in Artwork.objects.filter(id__in=ids).select_related("image"):
+        try:
+            qty = int(raw.get(str(artwork.pk), 0))
+        except (ValueError, TypeError):
+            qty = 0
+        if not artwork.can_buy or qty <= 0:
+            continue
+        qty = min(qty, artwork.inventory, 20)
+        total = artwork.selling_price * qty
+        items.append({"artwork": artwork, "quantity": qty, "total": total})
+        subtotal += total
+    return items, subtotal
+
+def shop(request):
+    artworks = Artwork.objects.filter(for_sale=True).select_related("image")
+    category = request.GET.get("category", "")
+    if category and category in dict(CATEGORY_CHOICES):
+        artworks = artworks.filter(category=category)
+    q = request.GET.get("q", "").strip()[:100]
+    if q:
+        artworks = artworks.filter(Q(title__icontains=q) | Q(description__icontains=q))
+    sort = request.GET.get("sort", "recent")
+    if sort == "price":
+        artworks = artworks.order_by("price", "title")
+    elif sort == "price-desc":
+        artworks = artworks.order_by("-price", "title")
+    elif sort == "title":
+        artworks = artworks.order_by("title")
+    else:
+        artworks = artworks.order_by("-featured", "-created_at")
+    return render(request, "gallery/shop.html", {
+        "artworks": Paginator(artworks, 12).get_page(request.GET.get("page")),
+        "categories": CATEGORY_CHOICES, "current_category": category, "query": q, "sort": sort,
+    })
+
+def collections(request):
+    groups = []
+    for key, label in CATEGORY_CHOICES:
+        qs = Artwork.objects.filter(category=key).select_related("image")
+        if qs.exists():
+            groups.append({"slug": key, "label": label, "count": qs.count(), "image": qs.exclude(image=None).first()})
+    return render(request, "gallery/collections.html", {"groups": groups})
+
+def artwork_detail(request, slug):
+    artwork = get_object_or_404(Artwork.objects.select_related("image"), slug=slug)
+    related = Artwork.objects.filter(category=artwork.category, available=True).exclude(pk=artwork.pk).select_related("image")[:4]
+    return render(request, "gallery/artwork_detail.html", {"artwork": artwork, "related": related})
+
+@require_POST
+def add_to_cart(request, pk):
+    artwork = get_object_or_404(Artwork, pk=pk)
+    if not artwork.can_buy:
+        messages.error(request, "This piece is currently unavailable for purchase.")
+        return redirect("artwork_detail", slug=artwork.slug)
+    try:
+        quantity = int(request.POST.get("quantity", 1))
+    except (ValueError, TypeError):
+        return HttpResponseBadRequest("Invalid quantity")
+    if quantity < 1 or quantity > 20:
+        return HttpResponseBadRequest("Invalid quantity")
+    cart = request.session.get("padiki_cart", {})
+    if not isinstance(cart, dict):
+        cart = {}
+    current = int(cart.get(str(pk), 0))
+    cart[str(pk)] = min(artwork.inventory, current + quantity, 20)
+    request.session["padiki_cart"] = cart
+    request.session.modified = True
+    messages.success(request, f"{artwork.title} was added to your collection bag.")
+    return redirect("cart")
+
+@require_POST
+def remove_from_cart(request, pk):
+    cart = request.session.get("padiki_cart", {})
+    if isinstance(cart, dict):
+        cart.pop(str(pk), None)
+        request.session["padiki_cart"] = cart
+        request.session.modified = True
+    return redirect("cart")
+
+def cart_view(request):
+    items, subtotal = _cart_items(request)
+    return render(request, "gallery/cart.html", {"cart_items": items, "subtotal": subtotal})
+
+def checkout(request):
+    items, subtotal = _cart_items(request)
+    if not items:
+        messages.error(request, "Your collection bag is empty.")
+        return redirect("shop")
+    if request.method == "POST":
+        form = CheckoutForm(request.POST)
+        if form.is_valid():
+            if not cache.add("padiki-checkout:" + request.session.session_key, "1", timeout=8):
+                messages.error(request, "Your order is being processed. Please avoid submitting twice.")
+                return redirect("cart")
+            with transaction.atomic():
+                for entry in items:
+                    artwork = Artwork.objects.select_for_update().get(pk=entry["artwork"].pk)
+                    if not artwork.can_buy or artwork.inventory < entry["quantity"]:
+                        messages.error(request, "An artwork is no longer available in the requested quantity.")
+                        return redirect("cart")
+                order = Order.objects.create(customer_name=form.cleaned_data["customer_name"],
+                    email=form.cleaned_data["email"], phone=form.cleaned_data["phone"],
+                    fulfilment=form.cleaned_data["fulfilment"],
+                    delivery_address=form.cleaned_data["delivery_address"],
+                    customer_note=form.cleaned_data["customer_note"], subtotal=subtotal)
+                OrderLine.objects.bulk_create([OrderLine(order=order,
+                    artwork=entry["artwork"], artwork_title=entry["artwork"].title,
+                    unit_price=entry["artwork"].selling_price, quantity=entry["quantity"])
+                    for entry in items])
+            request.session["padiki_cart"] = {}
+            request.session["padiki_last_order"] = order.reference
+            request.session.modified = True
+            if settings.EMAIL_HOST:
+                try:
+                    send_mail("Padiki artwork order " + order.reference,
+                        f"New gallery order {order.reference}\nCustomer: {order.customer_name}\nEmail: {order.email}\nPhone: {order.phone}\nAmount: ₵{order.subtotal:,.2f}\nView in Wagtail administration.",
+                        settings.DEFAULT_FROM_EMAIL, [settings.SHOP_NOTIFICATION_EMAIL], fail_silently=False)
+                    send_mail("Your Padiki Art Gallery order " + order.reference,
+                        f"Thank you for your interest in our artwork. Your reference is {order.reference}.\nTotal: ₵{order.subtotal:,.2f}.\nThis is a reservation request, not a payment confirmation. Our gallery will contact you to confirm availability and payment or collection arrangements.",
+                        settings.DEFAULT_FROM_EMAIL, [order.email], fail_silently=False)
+                except Exception:
+                    logger.exception("Order %s created but notification mail failed", order.reference)
+            return redirect("order_complete", reference=order.reference)
+    else:
+        form = CheckoutForm()
+    return render(request, "gallery/checkout.html", {"form": form, "cart_items": items, "subtotal": subtotal})
+
+def order_complete(request, reference):
+    if request.session.get("padiki_last_order") != reference:
+        raise Http404
+    from .models import PaymentAttempt
+    from .payments import is_ready, reconcile_attempt
+    order = get_object_or_404(Order, reference=reference)
+    current = order.payment_attempts.filter(status="initiated").order_by("-created_at").first()
+    if current and cache.add("padiki-payment-check:" + current.reference, True, timeout=30):
+        reconcile_attempt(current.reference)
+        order.refresh_from_db()
+    return render(request, "gallery/order_complete.html", {
+        "order": order,
+        "hubtel_ready": is_ready(),
+        "payment_started": current is not None and order.status != "paid",
+    })
+
+def contact(request):
+    if request.method == "POST":
+        form = ContactForm(request.POST)
+        if form.is_valid():
+            # Short lived IP throttle to slow automated submissions.
+            if not cache.add("padiki-contact:" + request.META.get("REMOTE_ADDR", "unknown"), "1", timeout=20):
+                messages.error(request, "Please try again in a moment.")
+            else:
+                enquiry = Enquiry.objects.create(**{k: form.cleaned_data[k] for k in ("name", "email", "phone", "subject", "message")})
+                if settings.EMAIL_HOST:
+                    try:
+                        send_mail("Padiki enquiry: " + (enquiry.subject or "General"),
+                            f"From {enquiry.name} <{enquiry.email}>\nPhone: {enquiry.phone}\n\n{enquiry.message}",
+                            settings.DEFAULT_FROM_EMAIL, [settings.SHOP_NOTIFICATION_EMAIL], fail_silently=False)
+                    except Exception:
+                        logger.exception("Contact notification failed, enquiry %s preserved", enquiry.pk)
+                messages.success(request, "Thank you. Your message has been received.")
+                return redirect("contact")
+    else:
+        form = ContactForm()
+    return render(request, "gallery/contact.html", {"form": form})
+
+def robots(request):
+    return HttpResponse("User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /django-admin/\nDisallow: /checkout/\nDisallow: /cart/\nSitemap: https://padikiartgallery.com/sitemap.xml\n", content_type="text/plain")

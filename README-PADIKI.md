@@ -1,0 +1,58 @@
+# Padiki Art Gallery — Wagtail CMS
+
+Public URL: https://padikiartgallery.com/
+Admin: https://padikiartgallery.com/admin/
+Project path on VPS: `/home/lightworld/webapps/padiki-wagtail`.
+
+## Architecture
+
+- Python 3.11, Django 5.2, Wagtail 8.1, Gunicorn, PostgreSQL 18 (dedicated port 55452)
+- Gunicorn: `padiki-wagtail.service`, upstream `127.0.0.1:8146`
+- Database: `padiki-wagtail-pg.service`
+- Webuzo-managed nginx domain custom configuration: `/var/webuzo-data/nginx/custom/domains/padikiartgallery.com.conf`.
+- `var/production.env` stores application secret, database credentials, and optional mail/Hubtel keys. Never commit or expose the file.
+- Public WordPress installation remains in `/home/lightworld/websites/padikiartgallery`, preserved for rollback and legacy media.
+
+## Content editing
+
+Log in at `/admin/`. Use:
+
+1. **Artworks** (Snippets) — add/edit original paintings, category, cover and detail photos, SKU, price/sale price in ₵, availability, quantity, and featured selection.
+2. **Pages → Journal → Add Child Page → Article** — compose and publish posts, upload images, edit titles and search descriptions.
+3. **Pages → Events → Add Child Page → Event** — add exhibition and workshop news.
+4. **Settings → Gallery Settings** — edit the hero copy, hero image, contact information, social accounts and footer.
+5. **Orders / Order Lines / Payment Attempts** (Snippets) — review order requests, line items and payment confirmations. The gallery must confirm availability before initiating payment.
+6. **Enquiries** (Snippets) — messages from the public contact form.
+
+Existing WordPress content was imported read-only from `lightworld_padiki_db`. Existing historical WooCommerce orders have **not** been migrated into the new order system.
+
+## Payments
+
+Checkout is currently a purchase request flow. It **does not charge customers** until the merchant's own Hubtel credentials and collection account are configured. The Hubtel Online Checkout adapter is built but needs **merchant-side integration and live end-to-end verification** before it can be treated as a production payment facility.
+
+Set these variables **only in private** `var/production.env`:
+
+- `PADIKI_HUBTEL_API_ID`
+- `PADIKI_HUBTEL_API_KEY`
+- `PADIKI_HUBTEL_COLLECTION_ACCOUNT`
+
+Do not reuse another client's merchant credentials. Payment callbacks signal a server-to-server status lookup. Verified status and exact amounts are required before marking an order paid; never manually trust callback payloads.
+
+Email notifications require `PADIKI_SMTP_HOST`, `PADIKI_SMTP_PORT`, `PADIKI_SMTP_TLS`, `PADIKI_SMTP_USER`, `PADIKI_SMTP_PASSWORD`, `PADIKI_FROM_EMAIL` and optionally `PADIKI_SHOP_EMAIL`.
+
+## Backup & rollback
+
+- Original WP database SQL backup: `/home/lightworld/backups/padiki-prewagtail-20261120/wordpress.sql.gz`
+- Original WP Nginx custom vhost backup: `/home/lightworld/backups/padiki-prewagtail-20261120/nginx-webuzo-custom.conf`
+- Wagtail daily PostgreSQL backups: `/home/lightworld/backups/padiki-wagtail/pg-*.dump`; weekly media.
+- Services: `padiki-wagtail-backup.timer`, `padiki-wagtail-reconcile.timer`.
+
+To roll back safely, first inspect current domain config and take an up-to-date new database backup. Restore the saved Webuzo Nginx custom domain configuration to the same path, verify `nginx -t` and execute `nginx -s reload`. Restore WordPress only after verifying compatibility (original WP files/database still in place).
+
+## Verification
+
+- `systemctl is-active padiki-wagtail padiki-wagtail-pg`
+- `nginx -t`
+- `set -a; . var/production.env; set +a; DJANGO_SETTINGS_MODULE=padiki.settings.production .venv/bin/python manage.py check`
+- `PADIKI_SECRET_KEY=isolated-testing DJANGO_SETTINGS_MODULE=padiki.settings.production .venv/bin/python manage.py test gallery.tests --noinput`
+- Smoke check `/ `, `/shop/`, `/journal/`, `/events/`, `/admin/login/`, `/sitemap.xml`, image files and mobile widths.

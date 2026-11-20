@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load wagtailimages_tags wagtailcore_tags %}
+{% block title %}Events & Workshops | Padiki Art Gallery{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="container"><p class="eyebrow">Beyond the canvas</p><h1>Gather. Create.<br>Be inspired.</h1><p>Exhibitions, gallery events, workshops and creative conversations.</p></div></section>
+<section class="section"><div class="container">{% if events %}{% for event in events %}
+  <article class="event-card"><div>{% if event.featured_image %}{% image event.featured_image fill-620x470 as image %}<a href="{% pageurl event %}"><img src="{{ image.url }}" alt="{{ event.title }}" loading="lazy"></a>{% endif %}</div>
+    <div><p class="eyebrow">{% if event.event_date %}{{ event.event_date|date:"j F Y" }}{% else %}Gallery Event{% endif %}{% if event.venue %} · {{ event.venue }}{% endif %}</p><h2><a href="{% pageurl event %}">{{ event.title }}</a></h2><p class="section-subtitle">{{ event.summary|truncatewords:35 }}</p><a href="{% pageurl event %}" class="text-link">View event ↗</a></div>
+  </article>{% endfor %}{% else %}<div class="empty-state"><h2>New experiences are coming.</h2><p>Reach out to ask about our next creative session.</p></div>{% endif %}
+</div></section>{% endblock %}

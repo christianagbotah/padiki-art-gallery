@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load wagtailimages_tags wagtailcore_tags %}
+{% block content %}
+<section class="page-hero"><div class="container"><p class="eyebrow">The Padiki Journal {% if page.published_on %} / {{ page.published_on|date:"j F Y" }}{% endif %}</p><h1 style="max-width:1100px">{{ page.title }}</h1><p>{{ page.summary }}</p></div></section>
+<section class="section"><div class="container story-page-layout">
+  <article>{% if page.featured_image %}{% image page.featured_image width-1100 as image %}<img class="article-cover" src="{{ image.url }}" alt="{{ page.title }}">{% endif %}
+    <div class="content-rich">{{ page.body|richtext }}</div><p style="margin-top:40px"><a href="/journal/" class="text-link">← Back to all stories</a></p></article>
+  <aside class="article-side"><p class="eyebrow">More from Padiki</p><h3>Continue exploring.</h3>
+    {% for story in more_stories %}<p style="padding:14px 0;border-bottom:1px solid #d1c9bb"><a href="{% pageurl story %}">{{ story.title }}</a></p>{% endfor %}
+    <p style="margin-top:30px"><a href="/shop/" class="button button-wide">Discover the art ↗</a></p>
+  </aside>
+</div></section>{% endblock %}

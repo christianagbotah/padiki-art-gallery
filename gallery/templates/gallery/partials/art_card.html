@@ -1,0 +1,17 @@
+{% load wagtailimages_tags %}
+<article class="art-card">
+  <a class="art-card-image" href="{% url 'artwork_detail' artwork.slug %}" aria-label="View {{ artwork.title }}">
+    {% if artwork.image %}{% image artwork.image fill-760x900 as photo %}<img src="{{ photo.url }}" alt="{{ artwork.title }}" loading="lazy" width="{{ photo.width }}" height="{{ photo.height }}">{% else %}<div class="art-card-placeholder">Padiki Art</div>{% endif %}
+    {% if not artwork.available or artwork.inventory == 0 %}<span class="art-card-label">Collected / Sold</span>{% elif artwork.on_sale %}<span class="art-card-label">Special price</span>{% elif artwork.featured %}<span class="art-card-label">Curator's selection</span>{% endif %}
+  </a>
+  <div class="art-card-details">
+    <div>
+      <p class="art-card-category">{{ artwork.get_category_display }}</p>
+      <h3 class="art-card-title"><a href="{% url 'artwork_detail' artwork.slug %}">{{ artwork.title|title }}</a></h3>
+    </div>
+    <div>
+      {% if artwork.for_sale and artwork.selling_price %}<div class="art-card-price">{% if artwork.on_sale %}<span class="old-price">₵{{ artwork.price|floatformat:2 }}</span>{% endif %}₵{{ artwork.selling_price|floatformat:2 }}</div>{% else %}<div class="art-card-price"><a href="{% url 'artwork_detail' artwork.slug %}">View art ↗</a></div>{% endif %}
+      {% if not artwork.available %}<div class="availability-note">Not available</div>{% endif %}
+    </div>
+  </div>
+</article>

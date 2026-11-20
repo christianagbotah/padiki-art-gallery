@@ -1,0 +1,74 @@
+{% load static wagtailcore_tags wagtailimages_tags %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171714">
+  <title>{% block title %}{% if page %}{{ page.seo_title|default:page.title }} | {% endif %}Padiki Art Gallery{% endblock %}</title>
+  <meta name="description" content="{% block meta_description %}{% if page.search_description %}{{ page.search_description }}{% else %}Original African artworks by Sharon Dede Padi. Discover paintings, collections and stories from Padiki Art Gallery in Accra, Ghana.{% endif %}{% endblock %}">
+  <link rel="canonical" href="https://padikiartgallery.com{{ request.path }}">
+  <meta property="og:site_name" content="Padiki Art Gallery">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{% if artwork %}{{ artwork.title }}{% elif page %}{{ page.title }}{% else %}Padiki Art Gallery{% endif %}">
+  <meta property="og:url" content="https://padikiartgallery.com{{ request.path }}">
+  <meta name="twitter:card" content="summary_large_image">
+  {% block extra_meta %}{% endblock %}
+  <link rel="icon" type="image/png" href="{% static 'brand/padiki-logo.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/padiki.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="top-notice"><span class="top-notice-star">✦</span> {{ gallery_settings.announcement|default:"Original African art, rooted in heritage." }} <span class="top-notice-star">✦</span></div>
+  <header class="site-header">
+    <div class="nav-shell">
+      <a class="brand" href="/" aria-label="Padiki Art Gallery, home">
+        <img class="brand-image" src="{% static 'brand/padiki-logo.png' %}" alt="">
+        <span class="brand-text">PADIKI<span class="brand-sub">ART GALLERY · ACCRA</span></span>
+      </a>
+      <button class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" id="menu-toggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="/shop/" {% if request.path == '/shop/' %}aria-current="page"{% endif %}>Shop Art</a>
+        <a href="/collections/" {% if request.path == '/collections/' %}aria-current="page"{% endif %}>Collections</a>
+        <a href="/about/">Our Story</a>
+        <a href="/journal/">Journal</a>
+        <a href="/events/">Events</a>
+        <a href="/contact/">Contact</a>
+      </nav>
+      <a href="/cart/" class="cart-link" aria-label="View collection bag with {{ cart_count }} items">Bag <span class="cart-count">{{ cart_count }}</span></a>
+    </div>
+  </header>
+  {% if messages %}<div class="messages container" role="status">{% for message in messages %}<p class="message message-{{ message.tags|default:'info' }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+  <main id="main">{% block content %}{% endblock %}</main>
+  <section class="footer-contact">
+    <div class="container footer-contact-inner">
+      <div><p class="eyebrow light">COME SEE THE ART</p><h2>Something beautiful<br>begins with a visit.</h2></div>
+      <a class="button button-light" href="/contact/">Get in touch <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-about">
+        <a class="footer-logo" href="/">PADIKI <span>ART GALLERY</span></a>
+        <p>{{ gallery_settings.footer_message|default:"Art that preserves heritage, starts conversations and invites us to see the world differently." }}</p>
+      </div>
+      <div><h3>Explore</h3><a href="/shop/">Shop Paintings</a><a href="/collections/">Collections</a><a href="/about/">About Padiki</a><a href="/journal/">Journal</a><a href="/events/">Events</a></div>
+      <div><h3>Visit & Connect</h3><p>{{ gallery_settings.address|default:"Labadi Beach Road, near Jokers, Accra, Ghana" }}</p><a href="mailto:{{ gallery_settings.email|default:'padikiartgallery@gmail.com' }}">{{ gallery_settings.email|default:"padikiartgallery@gmail.com" }}</a><a href="tel:+233243634924">{{ gallery_settings.phone|default:"+233 243 634 924" }}</a></div>
+      <div><h3>Follow the Journey</h3>
+        {% if gallery_settings.instagram_url %}<a href="{{ gallery_settings.instagram_url }}" rel="noopener noreferrer" target="_blank">Instagram ↗</a>{% endif %}
+        {% if gallery_settings.facebook_url %}<a href="{{ gallery_settings.facebook_url }}" rel="noopener noreferrer" target="_blank">Facebook ↗</a>{% endif %}
+        {% if gallery_settings.tiktok_url %}<a href="{{ gallery_settings.tiktok_url }}" rel="noopener noreferrer" target="_blank">TikTok ↗</a>{% endif %}
+        {% if gallery_settings.youtube_url %}<a href="{{ gallery_settings.youtube_url }}" rel="noopener noreferrer" target="_blank">YouTube ↗</a>{% endif %}
+        <a href="/contact/">Send an Enquiry ↗</a>
+      </div>
+    </div>
+    <div class="container footer-bottom"><span>© {% now "Y" %} Padiki Art Gallery. All rights reserved.</span><span>Made with care in Accra, Ghana.</span></div>
+  </footer>
+  <script src="{% static 'js/site.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

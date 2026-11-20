@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% load wagtailimages_tags wagtailcore_tags %}
+{% block title %}Journal & News | Padiki Art Gallery{% endblock %}
+{% block content %}
+<section class="page-hero"><div class="container"><p class="eyebrow">Thoughts / Art / Culture</p><h1>Stories beyond<br>the frame.</h1><p>Latest news, exhibitions, creativity, and stories from Padiki Art Gallery.</p></div></section>
+<section class="section"><div class="container">
+  {% if stories %}<div class="journal-grid">{% for story in stories %}
+    <article class="journal-card"><a href="{% pageurl story %}" class="journal-image">{% if story.featured_image %}{% image story.featured_image fill-780x540 as image %}<img src="{{ image.url }}" alt="{{ story.title }}" loading="lazy">{% endif %}</a>
+      <small>{{ story.published_on|date:"j F Y"|default:"Journal" }}</small><h3><a href="{% pageurl story %}">{{ story.title }}</a></h3><p>{{ story.summary|truncatewords:23 }}</p><a href="{% pageurl story %}" class="text-link">Read the story ↗</a>
+    </article>{% endfor %}</div>
+    {% if stories.has_other_pages %}<nav class="pagination" aria-label="Journal pages">{% if stories.has_previous %}<a href="?page={{ stories.previous_page_number }}">←</a>{% endif %}{% for n in stories.paginator.page_range %}{% if n == stories.number %}<span class="current">{{ n }}</span>{% else %}<a href="?page={{ n }}">{{ n }}</a>{% endif %}{% endfor %}{% if stories.has_next %}<a href="?page={{ stories.next_page_number }}">→</a>{% endif %}</nav>{% endif %}
+  {% else %}<div class="empty-state"><h2>Stories are on the way.</h2></div>{% endif %}
+</div></section>{% endblock %}
