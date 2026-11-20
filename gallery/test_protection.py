@@ -39,7 +39,8 @@ class ProtectedImageDeliveryTests(TestCase):
         self.assertEqual(response.status_code, 403)
 
     def test_public_rendition_is_size_limited_and_visibly_stamped(self):
-        response = self.client.get("/art-preview/images/gallery-resized.jpg")
+        with patch("gallery.protected_media.is_artwork_rendition", return_value=True):
+            response = self.client.get("/art-preview-v2/images/gallery-resized.jpg")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "image/jpeg")
         self.assertEqual(response["X-Accel-Redirect"].startswith("/__padiki_watermark_cache/"), True)
@@ -51,15 +52,30 @@ class ProtectedImageDeliveryTests(TestCase):
             self.assertLessEqual(stamped.height, 1200)
             self.assertNotEqual(stamped.getpixel((100, stamped.height - 8)), (190, 117, 71))
         # Same file and version use the cache, not fresh transformation.
-        response2 = self.client.get("/art-preview/images/gallery-resized.jpg")
+        with patch("gallery.protected_media.is_artwork_rendition", return_value=True):
+            response2 = self.client.get("/art-preview-v2/images/gallery-resized.jpg")
         self.assertEqual(response2["X-Accel-Redirect"], response["X-Accel-Redirect"])
         self.assertEqual(len(list(self.cache.glob("*.jpg"))), 1)
 
     def test_legacy_urls_are_also_watermarked_and_non_images_rejected(self):
-        response = self.client.get("/wp-content/uploads/old-image.jpg")
+        with patch("gallery.protected_media.is_legacy_artwork",return_value=True):
+            response = self.client.get("/wp-content/uploads/old-image.jpg")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(list(self.cache.glob("*.jpg"))), 1)
         self.assertEqual(self.client.get("/wp-content/uploads/missing.php").status_code,404)
+
+    def test_portrait_and_story_photos_have_no_watermarks(self):
+        # Clean editorial images do not display the hard footer line.
+        with patch("gallery.protected_media.is_artwork_rendition",return_value=False):
+            response=self.client.get("/art-preview-v2/images/gallery-resized.jpg")
+        self.assertEqual(response.status_code,200)
+        cached=list(self.cache.glob("*.jpg"))
+        self.assertEqual(len(cached),1)
+        with Image.open(cached[0]) as picture:
+            self.assertLessEqual(picture.width,1600)
+            # A uniform test source stays uniform after clean resizing.
+            actual=picture.getpixel((100,picture.height-8))
+            self.assertTrue(all(abs(x-y)<12 for x,y in zip(actual,(190,117,71))))
 
     def test_authenticated_cms_editor_can_inspect_private_originals(self):
         user=get_user_model().objects.create_superuser(username="gallery-reviewer", email="qa@example.invalid", password="unused-password")

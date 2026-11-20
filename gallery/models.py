@@ -80,7 +80,7 @@ class ArtworkGalleryImage(Orderable):
 @register_snippet
 class Order(models.Model):
     STATUS = [("pending", "Awaiting confirmation"), ("confirmed", "Confirmed – awaiting payment"),
-              ("paid", "Paid / verified"), ("fulfilled", "Fulfilled"), ("cancelled", "Cancelled")]
+              ("paid", "Paid / verified"), ("fulfilled", "Fulfilled"), ("refund_pending", "Refund pending"), ("refunded", "Refund verified"), ("cancelled", "Cancelled")]
     reference = models.CharField(max_length=40, unique=True, editable=False)
     customer_name = models.CharField(max_length=200)
     email = models.EmailField()
@@ -95,8 +95,8 @@ class Order(models.Model):
     created_at = models.DateTimeField(default=timezone.now, db_index=True)
     updated_at = models.DateTimeField(auto_now=True)
     panels = [FieldPanel("customer_name"), FieldPanel("email"), FieldPanel("phone"), FieldPanel("fulfilment"),
-              FieldPanel("delivery_address"), FieldPanel("customer_note"), FieldPanel("status"),
-              FieldPanel("payment_reference"), FieldPanel("admin_note")]
+              FieldPanel("delivery_address"), FieldPanel("customer_note"), FieldPanel("status", read_only=True),
+              FieldPanel("payment_reference", read_only=True), FieldPanel("admin_note")]
     class Meta:
         ordering = ["-created_at"]
     def __str__(self):
@@ -106,7 +106,6 @@ class Order(models.Model):
             self.reference = "PAD-" + timezone.now().strftime("%y%m%d") + "-" + uuid.uuid4().hex[:8].upper()
         super().save(*args, **kwargs)
 
-@register_snippet
 class OrderLine(models.Model):
     order = models.ForeignKey(Order, related_name="lines", on_delete=models.CASCADE)
     artwork = models.ForeignKey(Artwork, related_name="order_lines", null=True, on_delete=models.SET_NULL)
@@ -160,7 +159,7 @@ class GallerySettings(BaseSiteSetting):
 @register_snippet
 class PaymentAttempt(models.Model):
     STATUS = [("pending", "Ready for checkout"), ("initiated", "Hosted checkout initiated"),
-              ("paid", "Payment independently verified"), ("failed", "Failed"), ("cancelled", "Cancelled")]
+              ("paid", "Payment independently verified"), ("refunded", "Refund independently verified"), ("failed", "Failed"), ("cancelled", "Cancelled")]
     order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="payment_attempts")
     reference = models.CharField(max_length=32, unique=True, editable=False)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
@@ -168,11 +167,15 @@ class PaymentAttempt(models.Model):
     checkout_url = models.URLField(max_length=500, blank=True)
     provider_checkout_id = models.CharField(max_length=128, blank=True)
     provider_transaction_id = models.CharField(max_length=128, blank=True)
+    provider_order_id = models.CharField(max_length=128, blank=True, help_text="Hubtel OrderId for refund - never assume this is a checkoutId")
+    payment_method = models.CharField(max_length=60, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
     verified_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
-    panels = [FieldPanel("order"), FieldPanel("amount"), FieldPanel("status"),
-              FieldPanel("provider_checkout_id"), FieldPanel("provider_transaction_id"), FieldPanel("verified_at")]
+    panels = [FieldPanel(name, read_only=True) for name in ("order", "amount", "status",
+              "provider_checkout_id", "provider_transaction_id", "provider_order_id",
+              "payment_method", "paid_at", "verified_at")]
     class Meta:
         ordering = ["-created_at"]
     def __str__(self):
@@ -181,3 +184,43 @@ class PaymentAttempt(models.Model):
         if not self.reference:
             self.reference = "PA-" + uuid.uuid4().hex[:24].upper()
         super().save(*args, **kwargs)
+
+
+class RefundRequest(models.Model):
+    """One full, audited MoMo refund per verified hosted-checkout payment."""
+    STATUS = [
+        ("requested", "Awaiting provider submission"),
+        ("submitted", "Provider pending confirmation"),
+        ("review", "Manual review required"),
+        ("failed", "Provider rejected"),
+        ("succeeded", "Provider independently verified"),
+    ]
+    order = models.ForeignKey(Order, related_name="refund_requests", on_delete=models.PROTECT)
+    attempt = models.OneToOneField(PaymentAttempt, related_name="refund_request", on_delete=models.PROTECT)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    provider_order_id = models.CharField(max_length=128)
+    reason = models.TextField()
+    status = models.CharField(max_length=20, choices=STATUS, default="requested", db_index=True)
+    provider_code = models.CharField(max_length=20, blank=True)
+    provider_external_transaction_id = models.CharField(max_length=128, blank=True)
+    requested_by = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL)
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    panels = [FieldPanel("order"), FieldPanel("attempt"), FieldPanel("amount"),
+              FieldPanel("provider_order_id"), FieldPanel("reason"), FieldPanel("status"),
+              FieldPanel("provider_code"), FieldPanel("verified_at")]
+    class Meta:
+        ordering = ["-created_at"]
+    def __str__(self):
+        return f"{self.order.reference}: {self.get_status_display()}"
+
+
+class RefundEvent(models.Model):
+    refund = models.ForeignKey(RefundRequest, related_name="events", on_delete=models.CASCADE)
+    kind = models.CharField(max_length=60)
+    detail = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering = ["created_at"]

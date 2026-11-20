@@ -42,7 +42,7 @@ class ShopSmokeTests(TestCase):
         self.assertEqual(r.status_code,302)
         self.assertEqual(Enquiry.objects.count(),1)
 
-    @override_settings(HUBTEL_API_ID="test",HUBTEL_API_KEY="test",HUBTEL_COLLECTION_ACCOUNT="123456")
+    @override_settings(HUBTEL_API_ID="test",HUBTEL_API_KEY="test",HUBTEL_COLLECTION_ACCOUNT="123456",HUBTEL_LIVE_ENABLED=True)
     def test_payment_requires_authoritative_provider_status_and_exact_amount(self):
         order=Order.objects.create(customer_name="Test",email="testing@example.invalid",
             phone="0200000000",status="confirmed",subtotal=Decimal("500.00"))
@@ -56,7 +56,7 @@ class ShopSmokeTests(TestCase):
         self.assertEqual(order.status,"confirmed")
         with patch("gallery.payments._request",return_value={"responseCode":"0000",
                 "data":{"status":"Paid","clientReference":attempt.reference,"amount":500,
-                        "transactionId":"provider-verified-test"}}):
+                        "transactionId":"provider-verified-test", "paymentMethod":"mobilemoney", "orderId":"0123456789ABCDEF"}}):
             self.assertTrue(reconcile_attempt(attempt.reference))
             self.assertTrue(reconcile_attempt(attempt.reference))
         order.refresh_from_db()

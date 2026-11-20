@@ -1,0 +1,20 @@
+{
+  "name": "Padiki Art Gallery",
+  "short_name": "Padiki",
+  "description": "Original African art, paintings and creative stories from Accra, Ghana.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f5f2eb",
+  "theme_color": "#171c18",
+  "orientation": "any",
+  "icons": [
+    {"src": "/static/brand/padiki-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "/static/brand/padiki-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ],
+  "shortcuts": [
+    {"name":"Shop Artworks","url":"/shop/"},
+    {"name":"Journal","url":"/journal/"},
+    {"name":"Events","url":"/events/"}
+  ]
+}

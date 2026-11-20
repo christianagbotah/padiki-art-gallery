@@ -1,0 +1,26 @@
+{% load static %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ArtGallery",
+  "@id": "https://padikiartgallery.com/#gallery",
+  "name": "Padiki Art Gallery",
+  "url": "https://padikiartgallery.com/",
+  "description": "An independent Ghanaian art gallery presenting original paintings, artists, exhibitions, workshops and stories inspired by African culture and heritage.",
+  "image": "https://padikiartgallery.com{% static 'brand/padiki-logo.png' %}",
+  "telephone": "{{ gallery_settings.phone|default:'+233 243 634 924'|escapejs }}",
+  "email": "{{ gallery_settings.email|default:'padikiartgallery@gmail.com'|escapejs }}",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "{{ gallery_settings.address|default:'Labadi Beach Road, near Jokers'|escapejs }}",
+    "addressLocality": "Accra",
+    "addressCountry": "GH"
+  },
+  "founder": {"@type": "Person", "name": "Sharon Dede Padi"},
+  "hasOfferCatalog": {
+    "@type": "OfferCatalog",
+    "name": "Original African paintings",
+    "url": "https://padikiartgallery.com/shop/"
+  }
+}
+</script>

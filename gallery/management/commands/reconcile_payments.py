@@ -1,7 +1,8 @@
 from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
-from gallery.models import PaymentAttempt
+from gallery.models import PaymentAttempt, RefundRequest
+from gallery.refunds import reconcile_refund, is_refund_ready
 from gallery.payments import reconcile_attempt, is_ready
 
 class Command(BaseCommand):
@@ -17,3 +18,7 @@ class Command(BaseCommand):
             checked += 1
             verified += int(reconcile_attempt(attempt.reference))
         self.stdout.write(f"Hubtel status checked: {checked}; verified paid: {verified}")
+        if is_refund_ready():
+            refunds = RefundRequest.objects.filter(status__in=["submitted", "review"]).order_by("created_at")[:30]
+            refunded = sum(int(reconcile_refund(item)) for item in refunds)
+            self.stdout.write(f"Refunds reconciled: {refunded}")

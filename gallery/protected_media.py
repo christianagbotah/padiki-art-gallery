@@ -15,6 +15,7 @@ from django.conf import settings
 from django.http import FileResponse, Http404, HttpResponse, HttpResponseForbidden
 from django.views.decorators.http import require_GET
 from PIL import Image, ImageDraw, ImageFont, ImageOps, UnidentifiedImageError
+from .image_policy import is_artwork_rendition, is_legacy_artwork
 
 log = logging.getLogger(__name__)
 LEGACY_ROOT = Path("/home/lightworld/websites/padikiartgallery/wp-content/uploads")
@@ -29,7 +30,7 @@ FONT_PATHS = (
 PUBLIC_MAX_WIDTH = 1200
 PUBLIC_MAX_HEIGHT = 1200
 MAX_SOURCE_BYTES = 28 * 1024 * 1024
-VERSION = "padiki-wm-20261120-v3"
+VERSION = "padiki-classified-v1"
 
 def source_for(root, rel):
     if not rel or "\x00" in rel or "\\" in rel or rel.startswith("/"):
@@ -98,6 +99,16 @@ def apply_watermark(original):
     stamped.alpha_composite(band, (0, height - band_h))
     return stamped.convert("RGB")
 
+def clean_editorial_preview(original):
+    """Naturally coloured, unwatermarked portrait, press, event and journal photos."""
+    original = ImageOps.exif_transpose(original)
+    original.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
+    if original.mode in ("RGBA", "LA", "P"):
+        foreground = original.convert("RGBA")
+        background = Image.new("RGBA", original.size, (246, 243, 235, 255))
+        original = Image.alpha_composite(background, foreground).convert("RGB")
+    return original.convert("RGB")
+
 def protected_image(request, kind, rel):
     if request.method not in ("GET", "HEAD"):
         return HttpResponse(status=405)
@@ -115,7 +126,14 @@ def protected_image(request, kind, rel):
     if kind not in ("images", "legacy"):
         raise Http404
     src = source_for(APP_MEDIA_ROOT / "images" if kind == "images" else LEGACY_ROOT, rel)
-    signature = "|".join((VERSION, kind, rel, str(src.stat().st_size), str(src.stat().st_mtime_ns)))
+    if kind == "images":
+        protected = is_artwork_rendition(rel)
+        if protected is None:
+            raise Http404
+    else:
+        protected = is_legacy_artwork(rel)
+    signature = "|".join((VERSION, kind, "art" if protected else "editorial", rel,
+                           str(src.stat().st_size), str(src.stat().st_mtime_ns)))
     cache_name = sha256(signature.encode()).hexdigest() + ".jpg"
     CACHE_ROOT.mkdir(mode=0o750, parents=True, exist_ok=True)
     cached = CACHE_ROOT / cache_name
@@ -126,10 +144,11 @@ def protected_image(request, kind, rel):
                 # Pillow rejects dangerous compression bombs before pixel decoding.
                 if image.width * image.height > 46_000_000:
                     raise ValueError("Image exceeds safe processing pixel count")
-                stamped = apply_watermark(image)
+                stamped = apply_watermark(image) if protected else clean_editorial_preview(image)
                 with tempfile.NamedTemporaryFile(mode="wb", dir=CACHE_ROOT, suffix=".jpg", delete=False) as tmp:
                     tmp_name = tmp.name
-                    stamped.save(tmp, "JPEG", quality=75, optimize=True, progressive=True,
+                    stamped.save(tmp, "JPEG", quality=75 if protected else 85,
+                                 optimize=True, progressive=True,
                                  subsampling="4:2:0", exif=b"")
             os.chmod(tmp_name, 0o644)
             os.replace(tmp_name, cached)
@@ -143,7 +162,8 @@ def protected_image(request, kind, rel):
     response["X-Accel-Redirect"] = "/__padiki_watermark_cache/" + cache_name
     response["Cache-Control"] = "public, max-age=3600"
     response["X-Content-Type-Options"] = "nosniff"
-    response["X-Robots-Tag"] = "noindex, noimageindex"
+    # Search engines may index public photos and visibly watermarked previews.
+    # Full-resolution original files always remain private.
     response["Content-Disposition"] = "inline"
     return response
 

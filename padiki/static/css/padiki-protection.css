@@ -20,8 +20,8 @@
 .lightbox-arrow{flex:none;border:0;font:500 36px var(--serif)}
 .lightbox-caption{text-align:center;margin:8px 0 0;font:500 20px/1.2 var(--serif)}
 .lightbox-disclaimer{text-align:center;margin:3px 0 1px;color:#a8a59c;font-size:10px;letter-spacing:.035em}
-.art-card-image img,.hero-image img,.collection-tile img,.journal-image img,.story-image img,
-.detail-main-image img,.detail-thumbnails img,.event-card img,.article-cover,.bag-image,.lightbox-image{
+.art-card-image img,.hero-image img,.collection-tile img,
+.detail-main-image img,.detail-thumbnails img,.bag-image,.lightbox-image{
   -webkit-user-drag:none;user-select:none;-webkit-touch-callout:none
 }
 .art-card-image::after{content:"PADIKI · PROTECTED PREVIEW";position:absolute;right:10px;bottom:10px;background:#141714bf;color:#fff;font-size:7px;letter-spacing:.14em;padding:5px 7px;pointer-events:none}
@@ -64,12 +64,12 @@
   .site-footer{padding-top:55px}
 }
 @media print{
-  .art-card-image img,.hero-image img,.collection-tile img,.story-image img,.journal-image img,
-  .detail-main-image img,.detail-thumbnails img,.article-cover,.event-card img,.bag-image{
+  .art-card-image img,.hero-image img,.collection-tile img,
+  .detail-main-image img,.detail-thumbnails img,.bag-image{
     visibility:hidden!important
   }
-  .art-card-image,.hero-image,.collection-tile,.story-image,.journal-image,
-  .detail-main-image,.detail-thumbnails,.event-card{background:#dedbd2!important}
+  .art-card-image,.hero-image,.collection-tile,
+  .detail-main-image,.detail-thumbnails{background:#dedbd2!important}
   .art-card-image::before,.detail-main-image::before,.hero-image::before{
     content:"© PADIKI ART GALLERY · IMAGE NOT LICENSED FOR REPRODUCTION";
     color:#32352d;position:absolute;inset:0;display:grid;place-items:center;

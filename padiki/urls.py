@@ -6,12 +6,15 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from gallery.sitemaps import gallery_sitemap
-from gallery import views, payment_views, protected_media
+from gallery import views, payment_views, protected_media, refund_views, pwa_views
 
 urlpatterns = [
     path("account/set-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="registration/padiki_password_set.html", success_url="/admin/login/?password_set=1"), name="padiki_set_password"),
     path("admin/", include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
+    path("sw.js", pwa_views.service_worker, name="service_worker"),
+    path("offline/", pwa_views.offline, name="offline"),
+    path("art-preview-v2/<str:kind>/<path:rel>", protected_media.wagtail_media, name="protected_media_v2"),
     path("art-preview/<str:kind>/<path:rel>", protected_media.wagtail_media, name="protected_media"),
     path("wp-content/uploads/<path:rel>", protected_media.legacy_image, name="protected_legacy_media"),
     path("shop/", views.shop, name="shop"),
@@ -23,7 +26,14 @@ urlpatterns = [
     path("cart/remove/<int:pk>/", views.remove_from_cart, name="remove_from_cart"),
     path("checkout/", views.checkout, name="checkout"),
     path("payments/hubtel/callback/", payment_views.hubtel_callback, name="hubtel_callback"),
+    path("payments/hubtel/refund-callback/", refund_views.hubtel_refund_callback, name="hubtel_refund_callback"),
+    path("ops/finance/", refund_views.finance_ops, name="finance_ops"),
+    path("ops/confirm/<str:reference>/", refund_views.confirm_gallery_order, name="ops_confirm_order"),
+    path("ops/refund/<str:reference>/", refund_views.request_refund, name="ops_request_refund"),
     path("payments/hubtel/start/<str:reference>/", payment_views.initiate_hubtel_payment, name="start_hubtel"),
+    path("payments/hubtel/start/<str:reference>/<str:token>/", payment_views.initiate_hubtel_payment, name="start_hubtel_token"),
+    path("order/<str:reference>/access/<str:token>/", views.secure_order, name="secure_order"),
+    path("order/<str:reference>/access/<str:token>/refund-request/", views.customer_refund_enquiry, name="customer_refund_enquiry"),
     path("order/<str:reference>/confirmed/", views.order_complete, name="order_complete"),
     path("contact/", views.contact, name="contact"),
     path("robots.txt", views.robots),

@@ -24,20 +24,16 @@
     });
   }
 
-  const protectedMedia = ".hero-image img, .art-card-image img, .collection-tile img, .story-image img, " +
-    ".journal-image img, .article-cover, .detail-main-image img, .detail-thumbnails img, " +
-    ".event-card img, .bag-image, .lightbox-image, .protected-preview img";
+  const protectedMedia = ".hero-image img, .art-card-image img, .collection-tile img, " +
+    ".detail-main-image img, .detail-thumbnails img, .bag-image, .lightbox-image";
   document.addEventListener("contextmenu", event => {
     if (event.target.closest(protectedMedia)) event.preventDefault();
   });
   document.addEventListener("dragstart", event => {
     if (event.target.closest(protectedMedia)) event.preventDefault();
   });
-  document.addEventListener("keydown", event => {
-    if ((event.ctrlKey || event.metaKey) && ["s", "p"].includes(event.key.toLowerCase())) {
-      event.preventDefault();
-    }
-  });
+  // Site-wide keyboard shortcuts are left intact for accessibility and usability.
+  // Original artwork protection occurs on the server, not in browser shortcuts.
 
   const viewer = document.getElementById("artwork-lightbox");
   if (viewer && typeof viewer.showModal === "function") {

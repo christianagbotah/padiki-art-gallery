@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load wagtailimages_tags wagtailcore_tags %}
+{% block extra_meta %}{% if page.feature_image %}{% image page.feature_image width-1000 as social_image %}<meta property="og:image" content="https://padikiartgallery.com{{ social_image.url }}">{% endif %}{% endblock %}
 {% block content %}
 <section class="page-hero dark">
   <div class="container">

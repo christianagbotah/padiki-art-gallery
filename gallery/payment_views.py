@@ -13,8 +13,9 @@ from .payments import create_checkout, reconcile_attempt, is_ready
 log = logging.getLogger(__name__)
 
 @require_POST
-def initiate_hubtel_payment(request, reference):
-    if request.session.get("padiki_last_order") != reference:
+def initiate_hubtel_payment(request, reference, token=None):
+    from .order_access import validate_link_token
+    if request.session.get("padiki_last_order") != reference and not (token and validate_link_token(reference,token)):
         raise Http404
     order = get_object_or_404(Order, reference=reference)
     if order.status != "confirmed" or order.fulfilment != "pickup":

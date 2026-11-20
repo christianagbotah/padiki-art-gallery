@@ -33,7 +33,7 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 WAGTAILDOCS_MAX_UPLOAD_SIZE = 15 * 1024 * 1024
 STATIC_ROOT = BASE_DIR / "static_collected"
 MEDIA_ROOT = BASE_DIR / "media"
-MEDIA_URL = "/art-preview/"
+MEDIA_URL = "/art-preview-v2/"
 STORAGES["staticfiles"] = {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"}
 DB_NAME = os.environ.get("PADIKI_DB_NAME", "")
 if DB_NAME:
@@ -69,3 +69,7 @@ INSTALLED_APPS.insert(0, "django.contrib.sitemaps")
 PASSWORD_RESET_TIMEOUT = 86400
 
 INSTALLED_APPS.insert(0, "django.contrib.humanize")
+
+# Strict opt-in; never use another client's Hubtel merchant account.
+HUBTEL_LIVE_ENABLED = os.environ.get("PADIKI_HUBTEL_LIVE_ENABLED", "0") == "1"
+HUBTEL_REFUND_ENABLED = os.environ.get("PADIKI_HUBTEL_REFUND_ENABLED", "0") == "1"

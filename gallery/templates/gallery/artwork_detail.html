@@ -15,7 +15,15 @@
 "brand":{"@type":"Brand","name":"Padiki Art Gallery"},
 "url":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"{% if artwork.image %},
 "image":"https://padikiartgallery.com{{ share_image.url }}"{% endif %}
-{% if artwork.selling_price and artwork.for_sale %},"offers":{"@type":"Offer","priceCurrency":"GHS","price":"{{ artwork.selling_price|floatformat:2|intcomma }}","availability":"https://schema.org/{% if artwork.can_buy %}InStock{% else %}OutOfStock{% endif %}","url":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"}{% endif %}
+{% if artwork.selling_price and artwork.for_sale %},"offers":{"@type":"Offer","priceCurrency":"GHS","price":"{{ artwork.selling_price|floatformat:2 }}","availability":"https://schema.org/{% if artwork.can_buy %}InStock{% else %}OutOfStock{% endif %}","url":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"}{% endif %}
+}</script>
+<script type="application/ld+json">{
+  "@context":"https://schema.org","@type":"BreadcrumbList",
+  "itemListElement":[
+    {"@type":"ListItem","position":1,"name":"Home","item":"https://padikiartgallery.com/"},
+    {"@type":"ListItem","position":2,"name":"Shop Art","item":"https://padikiartgallery.com/shop/"},
+    {"@type":"ListItem","position":3,"name":"{{ artwork.title|escapejs }}","item":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"}
+  ]
 }</script>
 {% endblock %}
 {% block content %}

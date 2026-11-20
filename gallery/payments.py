@@ -1,39 +1,62 @@
-"""Hubtel Online Checkout. Live charges disabled until gallery merchant credentials are configured.
+"""Padiki-only Hubtel Online Checkout (hosted redirect) and authenticated settlement.
 
-Every paid transition comes from authenticated provider status lookup, never from browser
-return or unverified webhook. Reference/amount checked and replay-safe.
+References: User-provided Hubtel Online Checkout and Transaction Status documents
+(last revised 12 Oct 2026). All outgoing financial operations default DISABLED.
+Never reuse Variety Groceries' merchant credentials for the gallery.
 """
 import base64
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 import json
 import logging
+import re
 from urllib import request as urlrequest, parse as urlparse, error as urlerror
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
-from .models import Order, PaymentAttempt
+from django.utils.dateparse import parse_datetime
+from .models import Order, PaymentAttempt, Artwork
 
 log = logging.getLogger(__name__)
+HOSTS = frozenset({
+    "payproxyapi.hubtel.com", "api-txnstatus.hubtel.com", "refund-api.hubtel.com"
+})
 
-def is_ready():
+def credentials_ready():
     return all(getattr(settings, attr, "") for attr in
                ("HUBTEL_API_ID", "HUBTEL_API_KEY", "HUBTEL_COLLECTION_ACCOUNT"))
 
+def is_ready():
+    return credentials_ready() and getattr(settings, "HUBTEL_LIVE_ENABLED", False)
+
 def _request(url, method="GET", data=None):
-    basic = base64.b64encode((settings.HUBTEL_API_ID + ":" + settings.HUBTEL_API_KEY).encode()).decode()
-    content = json.dumps(data).encode() if data is not None else None
-    req = urlrequest.Request(url, data=content, method=method, headers={
-        "Authorization": "Basic " + basic, "Content-Type": "application/json",
-        "Accept": "application/json"})
+    if urlparse.urlsplit(url).scheme != "https" or urlparse.urlsplit(url).hostname not in HOSTS:
+        log.error("Rejected unexpected payment provider destination")
+        return None
+    if not credentials_ready():
+        return None
+    basic = base64.b64encode(
+        (settings.HUBTEL_API_ID + ":" + settings.HUBTEL_API_KEY).encode()
+    ).decode()
+    body = json.dumps(data).encode() if data is not None else None
+    req = urlrequest.Request(url, data=body, method=method,
+                             headers={"Authorization": "Basic " + basic,
+                                      "Content-Type": "application/json",
+                                      "Accept": "application/json"})
     try:
         with urlrequest.urlopen(req, timeout=15) as response:
             result = json.loads(response.read(200000).decode())
             if not isinstance(result, dict):
-                raise ValueError("Invalid payment provider response")
+                raise ValueError("Unexpected Hubtel response")
             return result
-    except (urlerror.HTTPError, urlerror.URLError, ValueError, TimeoutError) as exc:
-        log.warning("Hubtel request failed: %s", type(exc).__name__)
-        return None
+    except urlerror.HTTPError as exc:
+        log.warning("Hubtel %s returned HTTP %s", method, exc.code)
+    except (urlerror.URLError, ValueError, TimeoutError, OSError) as exc:
+        log.warning("Hubtel request error: %s", type(exc).__name__)
+    return None
+
+def clean_description(value):
+    return re.sub(r"[^A-Za-z0-9 ]+", " ", value).strip()[:150]
 
 def create_checkout(attempt):
     if not is_ready():
@@ -43,30 +66,57 @@ def create_checkout(attempt):
         return None
     base = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
     body = {
-        "totalAmount": float(order.subtotal),
-        "description": "Padiki Art Gallery order " + order.reference,
+        "totalAmount": float(order.subtotal.quantize(Decimal("0.01"))),
+        "description": clean_description("Padiki artwork order " + order.reference),
         "clientReference": attempt.reference,
         "callbackUrl": base + "/payments/hubtel/callback/",
         "returnUrl": base + "/order/" + order.reference + "/confirmed/",
         "cancellationUrl": base + "/order/" + order.reference + "/confirmed/",
         "merchantAccountNumber": settings.HUBTEL_COLLECTION_ACCOUNT,
-        "payeeName": order.customer_name, "payeeEmail": order.email,
+        "payeeName": order.customer_name,
+        "payeeMobileNumber": order.phone,
+        "payeeEmail": order.email,
     }
-    response = _request("https://payproxyapi.hubtel.com/items/initiate", method="POST", data=body)
+    response = _request("https://payproxyapi.hubtel.com/items/initiate",
+                        method="POST", data=body)
     if not response or response.get("responseCode") != "0000":
         return None
     details = response.get("data") or {}
-    url = details.get("checkoutUrl", "")
-    if not (isinstance(url, str) and url.startswith("https://pay.hubtel.com/") and len(url) < 500):
+    checkout_url = details.get("checkoutUrl", "")
+    ref = details.get("clientReference")
+    # Ref mismatch means provider response cannot be bound to this order.
+    if ref != attempt.reference:
+        log.error("Hubtel checkout reference mismatch")
         return None
-    attempt.checkout_url = url
+    parsed = urlparse.urlsplit(checkout_url) if isinstance(checkout_url, str) else None
+    if not parsed or parsed.scheme != "https" or parsed.hostname != "pay.hubtel.com" or len(checkout_url) > 500:
+        return None
+    attempt.checkout_url = checkout_url
     attempt.provider_checkout_id = str(details.get("checkoutId", ""))[:128]
     attempt.status = "initiated"
-    attempt.save(update_fields=["checkout_url", "provider_checkout_id", "status", "updated_at"])
-    return url
+    attempt.save(update_fields=["checkout_url","provider_checkout_id","status","updated_at"])
+    return checkout_url
+
+def status_lookup(reference):
+    if not credentials_ready() or not re.fullmatch(r"PA-[A-F0-9]{24}", reference):
+        return None
+    url = ("https://api-txnstatus.hubtel.com/transactions/" +
+           urlparse.quote(settings.HUBTEL_COLLECTION_ACCOUNT, safe="") +
+           "/status?clientReference=" + urlparse.quote(reference, safe=""))
+    response = _request(url)
+    if not response or response.get("responseCode") != "0000":
+        return None
+    data = response.get("data") or {}
+    return data if isinstance(data, dict) and str(data.get("clientReference", "")) == reference else None
+
+def amount_matches(data, amount):
+    try:
+        return Decimal(str(data.get("amount"))).quantize(Decimal("0.01")) == amount
+    except (InvalidOperation, ValueError, TypeError):
+        return False
 
 def reconcile_attempt(reference):
-    """Server-to-server validation; never trusts a callback claim or return query string."""
+    """Never trust browser return URLs or webhook success without authenticated status."""
     if not is_ready():
         return False
     attempt = PaymentAttempt.objects.filter(reference=reference).select_related("order").first()
@@ -76,45 +126,45 @@ def reconcile_attempt(reference):
         return True
     if attempt.status not in ("initiated", "pending"):
         return False
-    url = ("https://api-txnstatus.hubtel.com/transactions/" +
-           urlparse.quote(settings.HUBTEL_COLLECTION_ACCOUNT, safe="") +
-           "/status?clientReference=" + urlparse.quote(reference, safe=""))
-    response = _request(url)
-    if not response or response.get("responseCode") != "0000":
+    data = status_lookup(reference)
+    if not data or str(data.get("status", "")).lower() != "paid":
         return False
-    data = response.get("data") or {}
-    if (str(data.get("clientReference", "")) != reference or
-            str(data.get("status", "")).lower() != "paid"):
+    if not amount_matches(data, attempt.amount):
+        log.error("Hubtel payment amount mismatch: %s", reference)
         return False
-    try:
-        provider_amount = Decimal(str(data.get("amount"))).quantize(Decimal("0.01"))
-    except (InvalidOperation, ValueError, TypeError):
+    currency = (str(data.get("currencyCode") or "GHS")).upper()
+    if currency != "GHS":
+        log.error("Unexpected Hubtel currency for %s", reference)
         return False
     with transaction.atomic():
-        current = PaymentAttempt.objects.select_for_update().select_related("order").get(pk=attempt.pk)
+        current = PaymentAttempt.objects.select_for_update().get(pk=attempt.pk)
         order = Order.objects.select_for_update().get(pk=current.order_id)
         if current.status == "paid":
             return True
-        if (current.status not in ("initiated", "pending") or
-                current.amount != provider_amount or order.subtotal != provider_amount or
-                order.status not in ("confirmed", "paid")):
-            log.error("Payment reconciliation mismatch: %s", reference)
+        if current.status not in ("initiated","pending") or order.status != "confirmed" or order.subtotal != current.amount:
+            log.error("Hubtel payment state mismatch: %s", reference)
             return False
         current.status = "paid"
         current.provider_transaction_id = str(data.get("transactionId", ""))[:128]
+        # A checkout ID, transaction ID and refund OrderId are NOT assumed equivalent.
+        explicit_order_id = str(data.get("orderId", ""))
+        if re.fullmatch(r"[A-Za-z0-9]{8,128}", explicit_order_id):
+            current.provider_order_id = explicit_order_id
+        current.payment_method = str(data.get("paymentMethod", "")).strip().lower()[:60]
+        recorded = parse_datetime(str(data.get("date", "")))
+        current.paid_at = timezone.make_aware(recorded) if recorded and timezone.is_naive(recorded) else (recorded or timezone.now())
         current.verified_at = timezone.now()
-        current.save(update_fields=["status", "provider_transaction_id", "verified_at", "updated_at"])
+        current.save(update_fields=["status","provider_transaction_id","provider_order_id",
+                                    "payment_method","paid_at","verified_at","updated_at"])
         order.status = "paid"
         order.payment_reference = current.provider_transaction_id or reference
-        order.save(update_fields=["status", "payment_reference", "updated_at"])
-        # Original works normally have stock=1. Decrement only on first verified payment.
-        # Mark paid regardless of stock conflict: money must never be ignored.
-        from .models import Artwork
+        order.save(update_fields=["status","payment_reference","updated_at"])
+        # One-time atomic stock reduction, never on callback claim alone.
         for line in order.lines.select_related("artwork"):
             if line.artwork_id:
                 artwork = Artwork.objects.select_for_update().get(pk=line.artwork_id)
                 artwork.inventory = max(0, artwork.inventory - line.quantity)
                 if artwork.inventory == 0:
                     artwork.available = False
-                artwork.save(update_fields=["inventory", "available", "updated_at"])
+                artwork.save(update_fields=["inventory","available","updated_at"])
     return True

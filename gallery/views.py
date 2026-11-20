@@ -166,6 +166,45 @@ def order_complete(request, reference):
         "payment_started": current is not None and order.status != "paid",
     })
 
+def secure_order(request, reference, token):
+    from .order_access import validate_link_token
+    from .payments import is_ready, reconcile_attempt
+    if not validate_link_token(reference, token):
+        raise Http404
+    order = get_object_or_404(Order, reference=reference)
+    current = order.payment_attempts.filter(status="initiated").order_by("-created_at").first()
+    if current and cache.add("padiki-payment-check:" + current.reference, True, timeout=30):
+        reconcile_attempt(current.reference)
+        order.refresh_from_db()
+    response = render(request, "gallery/order_complete.html", {
+        "order":order,"hubtel_ready":is_ready(),"payment_started":current is not None and order.status != "paid",
+        "secure_token":token,
+    })
+    response["Cache-Control"]="private, no-store, max-age=0"
+    response["X-Robots-Tag"]="noindex, nofollow"
+    return response
+
+@require_POST
+def customer_refund_enquiry(request, reference, token):
+    from .order_access import validate_link_token
+    if not validate_link_token(reference, token):
+        raise Http404
+    order = get_object_or_404(Order, reference=reference)
+    if order.status not in ("paid", "fulfilled"):
+        messages.error(request, "Refund enquiries can only be submitted for paid orders.")
+        return redirect("secure_order", reference=reference, token=token)
+    reason = (request.POST.get("reason") or "").strip()
+    if len(reason) < 10 or len(reason) > 1500:
+        messages.error(request, "Please provide a refund reason between 10 and 1,500 characters.")
+        return redirect("secure_order", reference=reference, token=token)
+    subject = "Refund enquiry for " + order.reference
+    already = Enquiry.objects.filter(subject=subject,email=order.email).exists()
+    if not already:
+        Enquiry.objects.create(name=order.customer_name,email=order.email,phone=order.phone,
+                               subject=subject,message=reason)
+    messages.success(request, "Your request has been sent to the gallery for review. This is not confirmation of a refund.")
+    return redirect("secure_order", reference=reference, token=token)
+
 def contact(request):
     if request.method == "POST":
         form = ContactForm(request.POST)
@@ -197,4 +236,4 @@ def contact(request):
     return render(request, "gallery/contact.html", {"form": form})
 
 def robots(request):
-    return HttpResponse("User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /django-admin/\nDisallow: /checkout/\nDisallow: /cart/\nSitemap: https://padikiartgallery.com/sitemap.xml\n", content_type="text/plain")
+    return HttpResponse("User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /django-admin/\nDisallow: /checkout/\nDisallow: /cart/\nDisallow: /ops/\nDisallow: /payments/\nSitemap: https://padikiartgallery.com/sitemap.xml\n", content_type="text/plain")

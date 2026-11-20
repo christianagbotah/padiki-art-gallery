@@ -9,8 +9,13 @@
 <p><strong>Subtotal: ₵{{ order.subtotal|floatformat:2|intcomma }}</strong></p>
 <p>{% if order.status == 'paid' %}Your payment has been independently verified. The gallery will contact you about collection.{% elif order.status == 'confirmed' %}The gallery has confirmed your artwork. {% if payment_started %}Your payment is not yet verified. If you completed a payment, please allow a moment for confirmation.{% else %}Please follow the payment arrangements below.{% endif %}{% else %}Our gallery will contact you to confirm availability and payment, delivery or collection arrangements. <strong>This is not a payment receipt.</strong>{% endif %}</p>
 {% if order.status == 'confirmed' and order.fulfilment == 'pickup' and hubtel_ready %}
-<form method="post" action="{% url 'start_hubtel' order.reference %}" style="margin-top:27px">{% csrf_token %}<button class="button" type="submit">Pay securely with Hubtel ↗</button></form>
+<form method="post" action="{% if secure_token %}{% url 'start_hubtel_token' order.reference secure_token %}{% else %}{% url 'start_hubtel' order.reference %}{% endif %}" style="margin-top:27px">{% csrf_token %}<button class="button" type="submit">Pay securely with Hubtel ↗</button></form>
 {% elif order.status == 'confirmed' and not hubtel_ready %}<p class="note">Our team will provide the approved payment arrangements directly.</p>{% endif %}
+{% if secure_token and order.status == "paid" or secure_token and order.status == "fulfilled" %}
+<details class="customer-refund-details"><summary>Need to request a refund?</summary>
+  <p>Refund requests are reviewed by the gallery. Approval, payment-method eligibility and applicable Hubtel conditions will be checked before processing.</p>
+  <form method="post" action="{% url 'customer_refund_enquiry' order.reference secure_token %}">{% csrf_token %}<label for="refund-reason">Your reason</label><textarea id="refund-reason" name="reason" minlength="10" maxlength="1500" rows="4" required placeholder="Describe your refund request"></textarea><button class="button" type="submit">Submit refund enquiry ↗</button></form>
+</details>{% endif %}
 <div style="margin-top:30px"><a href="/shop/" class="button button-outline">Continue exploring the gallery ↗</a></div>
 </div></div></section>
 {% endblock %}

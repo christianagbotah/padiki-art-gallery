@@ -57,13 +57,59 @@ To roll back safely, first inspect current domain config and take an up-to-date 
 - `PADIKI_SECRET_KEY=isolated-testing DJANGO_SETTINGS_MODULE=padiki.settings.production .venv/bin/python manage.py test gallery.tests --noinput`
 - Smoke check `/ `, `/shop/`, `/journal/`, `/events/`, `/admin/login/`, `/sitemap.xml`, image files and mobile widths.
 
-## Image ownership and reproduction protection (20 November 2026)
+## Artwork-only copyright protection (updated 20 November 2026)
 
-- All newly uploaded Wagtail images and imported artwork/photo assets are exposed **only** through `/art-preview/images/…`. This is a Django image gateway that produces server-baked, repeating Padiki watermarks plus ownership attribution, compresses JPEG at quality 75 and never serves more than 1,200 × 1,200 pixels.
-- The Nginx `/media/` filesystem URL is closed. Anonymous visitors requesting `/art-preview/original_images/…` receive HTTP 403. Only authenticated CMS staff can inspect originals. Private originals are never embedded on the public site.
-- Legacy `/wp-content/uploads/…` image URLs are now rendered through the same protected image gateway; all non-image and unsafe filename requests fail.
-- Cached watermarked previews live under `media/_watermarked_public/`. Only an internal Nginx X-Accel location can return the transformed bytes; URLs do not expose original Wagtail or WordPress image bytes. The daily backup job removes protected cache files older than 30 days while preserving original media.
-- The interface discourages right-click saving, dragging and browser print/save shortcuts on artwork; print CSS suppresses images. **No website can technically guarantee a block on operating-system screenshots, third-party screenshot software, cameras, developer tools or a person's intentional copying of displayed pixels.** The actual security barrier is that pixels publicly delivered are already watermarked and downscaled.
-- Important CDN caveat: **Cloudflare may retain old, previously unwatermarked WordPress images in its edge cache** until they expire. This cannot be purged at the VPS origin. The site's Cloudflare zone must be purged once using Cloudflare dashboard > Caching > Configuration > Purge Everything, or with `scripts/purge_cloudflare_cache.py` using a zone-scoped token supplied through private server environment variables. Do not declare the legacy URLs completely protected until Cloudflare HITs have been verified as refreshed.
-- After deployment, verify /art-preview/... returns HTTP 200 with changed, visibly branded pixels, /media/original_images/... returns HTTP 404, unauthenticated /art-preview/original_images/... returns HTTP 403, and /wp-content/uploads/... returns transformed JPEG content.
-- Always run `collectstatic` before tests or deploy because production uses hashed static manifests.
+- Wagtail gallery artworks and detail images, plus recognized legacy WordPress artwork files, receive **server-embedded repeating watermarks** and a copyright strip. Art previews are downscaled to no more than 1,200 × 1,200 and compressed.
+- **People, the founder Sharon Dede Padi's portrait, gallery interior, news, article and event photographs do not get watermarked** (unless an image is also linked as a catalogued original artwork). Clean editorial previews are displayed up to 1,600 × 1,600. The currently published homepage section “Art with roots. Stories without borders.” displays the founder portrait cleanly.
+- New Wagtail preview URLs use `/art-preview-v2/images/...`; old `/media` direct static access is denied, anonymous original Wagtail images are forbidden, and private original files remain available only to authenticated CMS staff. Legacy WordPress image URLs now use the classification gateway too.
+- Print CSS and JS only restrict artwork captures, not people/journal/event photographs; no browser can reliably prevent operating system screenshots or photography of a screen. The critical copyright control is the watermarked public artwork pixels.
+- Protected derived cache under `media/_watermarked_public` is disposable; do not delete Wagtail originals. Only an internal Nginx X-Accel endpoint can serve this cache.
+- **Cloudflare old CDN HITs remain a blocker:** One old WordPress artwork URL still serves a previously unwatermarked cached image (`/wp-content/uploads/2023/06/BATAKARI.jpg`) as of 20 November 2026. In Padiki's Cloudflare dashboard, choose **Caching > Configuration > Purge Everything** to invalidate old edge caches; or configure a scoped cache purge token and run `scripts/purge_cloudflare_cache.py`. Afterward, run `scripts/verify_public_image_security.sh` and ensure it passes. Never claim old CDN URLs fully protected until this is resolved.
+
+## Hubtel hosted checkout and refunds (merchant activation required)
+
+The following implementation follows the owner-provided Hubtel documentation dated 12 October 2026. **Never reuse Variety Groceries merchant credentials** for Padiki. Transactions, refunds, SMS and notification email must use Padiki-approved credentials.
+
+### Hosted sales
+
+1. Buyer selects painting, adds it to the collection bag and submits a purchase request (no charge).
+2. Gallery staff sign into Wagtail and open `/ops/finance/` to confirm available artwork; payment links are only offered after explicit confirmation.
+3. Once activated and configured, Hubtel hosted checkout initiates at `https://payproxyapi.hubtel.com/items/initiate`, returns hosted `https://pay.hubtel.com/...` destination, using `clientReference`, `checkoutUrl`, `checkoutId`, `callbackUrl`, `returnUrl`, `cancellationUrl`, etc.
+4. Neither callbacks nor browser success URLs mark an order paid. The app independently queries `https://api-txnstatus.hubtel.com/transactions/{Collection_Account_Number}/status?clientReference=...` and verifies amount, currency, reference and status before marking paid or changing stock, idempotently. Five-minute reconciliation timer exists. The collection account's status-check API must whitelist the VPS public IP first.
+5. Signed, expiring customer payment links allow confirmed customers to reach their order and payment button without sharing user accounts; page prevents public indexing and caching. Email dispatch requires Padiki SMTP configuration.
+
+### Refunds
+
+- Restricted authenticated staff finance desk: `/ops/finance/`. One full Mobile Money refund only, tied to the verified payment and original Hubtel **OrderId**. CheckoutId, TransactionId and OrderId are different fields; don't invent a substitute OrderId. The verified status payload may not include `orderId`: in that case staff must enter the exact merchant OrderId after verifying it in Hubtel.
+- Automatically block refunds below ₵1, after the documented 45-day MoMo refund period, for unverified payments, or for non-Mobile Money payment methods. Card refunds require merchant/provider manual handling.
+- Initiation uses `POST https://refund-api.hubtel.com/refund/{Collection_Account_Number}/order/{orderId}` with a Padiki-specific callback URL. Hubtel may respond `0001` pending (not refunded yet), `4515` already processing, or error codes. Unknown outcomes are never blindly retried.
+- The refund is only marked verified once the authenticated Hubtel status API confirms `Refunded` for the original payment and amount. Audit events and state changes are idempotent. Art stock is **never automatically restocked** until the gallery inspects a returned original.
+- Customers submit refund enquiries from their signed order page; the gallery reviews them, and the enquiry itself does not move money.
+
+### Credentials and activation
+
+Set **only in the secured VPS `var/production.env`** (never in source control):
+
+- `PADIKI_HUBTEL_API_ID` — merchant-specific sales API ID
+- `PADIKI_HUBTEL_API_KEY` — merchant-specific API key
+- `PADIKI_HUBTEL_COLLECTION_ACCOUNT` — Padiki collection account
+- `PADIKI_HUBTEL_LIVE_ENABLED=1` — explicit opt-in **after a real charge and status-check validation**
+- `PADIKI_HUBTEL_REFUND_ENABLED=1` — separate opt-in **after validating refund permissions, original Hubtel OrderId and provider callbacks**
+
+**The flags remain off by default, and neither live charge nor refund is activated.** Hubtel status and refund endpoints require a whitelisted VPS IP. Confirm payment account ownership and obtain merchant approval before allowing the money-moving operations. Use a small, expressly authorised live payment and refund test. Online payment pages must never expose merchant API keys.
+
+## Premium responsive experience, mobile install and SEO
+
+- Full mobile-responsive homepage, shop, category browsing, individual artwork pages, artist bio, journal/events, contact, cart and status. Touch-friendly fixed bottom dock on phones and sticky main nav; smooth image/section transitions respect `prefers-reduced-motion`.
+- Installable PWA manifest and offline information page; service worker does **not** cache checkout, cart, account, payment, order, CMS or images. This is an **app-like installable website**, not a compiled Android/iOS native mobile package.
+- SEO covers editorial metadata, canonicals, OG/social images, sitemap with artwork pages, ArtGallery/LocalBusiness identity, Product and BreadcrumbList schema, plus BlogPosting/event schema where factual data exists. Existing published articles have migrated descriptions improved in the Wagtail CMS.
+- Static files use hashed Django ManifestStaticFilesStorage and require `manage.py collectstatic` **before running tests**; 15 isolated tests passed for order requests, payments, refunds, client links and differentiated image delivery.
+
+## Production maintenance
+
+- VPS: `systemctl is-active padiki-wagtail.service padiki-wagtail-pg.service`
+- Code: `/home/lightworld/webapps/padiki-wagtail`
+- Wagtail admin: `https://padikiartgallery.com/admin/login/`
+- Finance desk: `https://padikiartgallery.com/ops/finance/` (staff with `gallery.change_order` permission)
+- Run `PADIKI_DB_NAME='' PADIKI_SECRET_KEY='temporary-testing-key' DJANGO_SETTINGS_MODULE=padiki.settings.production .venv/bin/python manage.py test gallery.tests gallery.test_protection gallery.test_hubtel_refunds --noinput` from repo root; tests operate on isolated SQLite test database.
+- `nginx -t` and `systemctl restart padiki-wagtail.service` after deployment. Do not alter unrelated VPS hosted applications or WordPress backups.
