@@ -4,7 +4,8 @@ A visitor's chosen date/time is a *preference*, not guaranteed availability.
 Only gallery staff can confirm it. A single lock row serializes approvals so
 two gallery sessions cannot approve overlapping private viewings.
 """
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone as utc_timezone
+from zoneinfo import ZoneInfo
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
@@ -13,15 +14,17 @@ from django.core.mail import send_mail
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.db import transaction
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 from .models import (
     Artwork, GalleryViewingRequest, GalleryViewingEvent, GalleryViewingCalendarLock,
 )
 from .rate_controls import allow_request
 from .viewing_forms import GalleryViewingForm
+from .viewing_schedule import (evaluate_viewing_window, configured_weekly_windows,
+                               upcoming_closures)
 
 HOLD_GAP_MINUTES = 90
 VIEWING_STATES = {
@@ -115,7 +118,11 @@ def request_viewing(request):
                 initial["artwork"]=artwork
         form=GalleryViewingForm(initial=initial)
     hero_artwork=Artwork.objects.filter(image__isnull=False).order_by("-featured","-created_at").first()
-    response=render(request, "gallery/viewing_request.html", {"form":form,"hero_artwork":hero_artwork})
+    windows=configured_weekly_windows()
+    response=render(request, "gallery/viewing_request.html", {
+        "form":form, "hero_artwork":hero_artwork,
+        "weekly_windows":windows, "has_hours":bool(windows),
+    })
     response["Cache-Control"]="private, no-store"
     return response
 
@@ -140,6 +147,50 @@ def viewing_status(request, reference):
         "can_cancel":booking.status in ("requested", "confirmed"),
     })
     response["Cache-Control"]="private, no-store"
+    response["X-Robots-Tag"]="noindex, nofollow"
+    return response
+
+
+def _ics_escape(value):
+    return str(value).replace("\\", "\\\\").replace("\n", "\\n").replace(",", "\\,").replace(";", "\\;")
+
+
+@require_GET
+def confirmed_calendar(request, reference):
+    """Private one-off calendar file, never an externally accessible ICS feed."""
+    booking=get_object_or_404(GalleryViewingRequest,reference=reference)
+    if not _viewer_can_access(request, booking):
+        raise Http404
+    if booking.status not in ("confirmed", "completed"):
+        raise Http404
+    local=datetime.combine(booking.preferred_date,booking.preferred_time).replace(
+        tzinfo=ZoneInfo("Africa/Accra")
+    )
+    start=local.astimezone(utc_timezone.utc)
+    end=(local+timedelta(minutes=HOLD_GAP_MINUTES)).astimezone(utc_timezone.utc)
+    issued=timezone.now().astimezone(utc_timezone.utc)
+    status_url="https://padikiartgallery.com/viewing/request/"+booking.reference+"/"
+    summary="Padiki Art Gallery - Private Viewing"
+    description=("Open your private request page for confirmed details: " +status_url)
+    location=("Virtual art viewing (join link in private booking)"
+              if booking.mode=="virtual" else "Padiki Art Gallery, Accra, Ghana")
+    # This calendar entry intentionally excludes the private virtual meeting URL,
+    # phone, email and visitor name so forwarding a file cannot reveal them.
+    lines=[
+        "BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Padiki Art Gallery//Private Viewing//EN",
+        "CALSCALE:GREGORIAN","METHOD:PUBLISH","BEGIN:VEVENT",
+        "UID:"+booking.reference+"@padikiartgallery.com",
+        "DTSTAMP:"+issued.strftime("%Y%m%dT%H%M%SZ"),
+        "DTSTART:"+start.strftime("%Y%m%dT%H%M%SZ"),
+        "DTEND:"+end.strftime("%Y%m%dT%H%M%SZ"),
+        "SUMMARY:"+_ics_escape(summary),
+        "DESCRIPTION:"+_ics_escape(description),
+        "LOCATION:"+_ics_escape(location),
+        "STATUS:CONFIRMED", "END:VEVENT", "END:VCALENDAR","",
+    ]
+    response=HttpResponse("\r\n".join(lines),content_type="text/calendar; charset=utf-8")
+    response["Content-Disposition"]='attachment; filename="padiki-private-viewing.ics"'
+    response["Cache-Control"]="private, no-store, max-age=0"
     response["X-Robots-Tag"]="noindex, nofollow"
     return response
 
@@ -207,6 +258,8 @@ def viewing_ops(request):
         "bookings":results,"status_filter":status_filter,
         "date_filter":date_filter,"status_options":GalleryViewingRequest.STATUS,
         "summary":summary,"today":today,
+        "weekly_windows":configured_weekly_windows(),
+        "upcoming_closures":upcoming_closures(today),
     })
     response["Cache-Control"]="private, no-store"
     response["X-Robots-Tag"]="noindex, nofollow"
@@ -236,6 +289,12 @@ def viewing_decision(request, reference):
             messages.error(request,"This viewing state cannot change in that direction.")
             return redirect("viewing_ops")
         if target == "confirmed":
+            allowed, reason = evaluate_viewing_window(
+                booking.mode, booking.preferred_date, booking.preferred_time
+            )
+            if not allowed:
+                messages.error(request, "This viewing conflicts with the gallery schedule: " + reason)
+                return redirect("viewing_ops")
             if booking.mode == "virtual":
                 if not meeting_url or len(meeting_url) > 400:
                     messages.error(request,"Supply the secure HTTPS virtual meeting link before confirming.")

@@ -515,3 +515,66 @@ class GalleryViewingCalendarLock(models.Model):
     name = models.CharField(max_length=24, primary_key=True, default="padiki", editable=False)
     class Meta:
         verbose_name = "Internal gallery viewing calendar lock"
+
+
+@register_snippet
+class GalleryViewingWindow(models.Model):
+    """Optional per-mode weekly request windows, in Ghana local time.
+
+    Zero active rows for a mode means the gallery has not configured
+    public request hours for that mode; requests stay tentative.
+    """
+    WEEKDAYS = [(0, "Monday"), (1, "Tuesday"), (2, "Wednesday"),
+                (3, "Thursday"), (4, "Friday"), (5, "Saturday"),
+                (6, "Sunday")]
+    mode = models.CharField(max_length=12, choices=GalleryViewingRequest.MODES)
+    weekday = models.PositiveSmallIntegerField(choices=WEEKDAYS)
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+    enabled = models.BooleanField(default=True)
+    note = models.CharField(max_length=120, blank=True)
+    panels = [FieldPanel("mode"), FieldPanel("weekday"),
+              FieldPanel("start_time"), FieldPanel("end_time"),
+              FieldPanel("enabled"), FieldPanel("note")]
+    class Meta:
+        ordering = ["mode", "weekday", "start_time"]
+        verbose_name = "Viewing weekly window"
+        verbose_name_plural = "Viewing weekly windows"
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        super().clean()
+        if self.start_time and self.end_time and self.start_time >= self.end_time:
+            raise ValidationError({"end_time": "End time must be later than start time."})
+    def __str__(self):
+        return f"{self.get_mode_display()} · {self.get_weekday_display()} {self.start_time:%H:%M}–{self.end_time:%H:%M}"
+
+
+@register_snippet
+class GalleryViewingBlackout(models.Model):
+    """An exceptional closure for a full date or a local interval."""
+    MODES = [("all", "Both viewing formats")] + GalleryViewingRequest.MODES
+    date = models.DateField(db_index=True)
+    mode = models.CharField(max_length=12, choices=MODES, default="all")
+    start_time = models.TimeField(null=True, blank=True, help_text="Leave both times empty to close the entire day.")
+    end_time = models.TimeField(null=True, blank=True)
+    reason = models.CharField(max_length=160, blank=True, help_text="Internal note, not shown to visitors.")
+    active = models.BooleanField(default=True)
+    panels = [FieldPanel("date"), FieldPanel("mode"),
+              FieldPanel("start_time"), FieldPanel("end_time"),
+              FieldPanel("reason"), FieldPanel("active")]
+    class Meta:
+        ordering = ["-date", "start_time"]
+        verbose_name = "Viewing closure"
+        verbose_name_plural = "Viewing closures"
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        super().clean()
+        if bool(self.start_time) != bool(self.end_time):
+            raise ValidationError("Enter both start and end times, or leave both blank for a full-day closure.")
+        if self.start_time and self.end_time and self.start_time >= self.end_time:
+            raise ValidationError({"end_time": "Closure end time must be later than its start."})
+    def __str__(self):
+        return f"{self.date:%d %b %Y} · {self.get_mode_display()}" + (
+            f" {self.start_time:%H:%M}–{self.end_time:%H:%M}"
+            if self.start_time and self.end_time else " · All day"
+        )

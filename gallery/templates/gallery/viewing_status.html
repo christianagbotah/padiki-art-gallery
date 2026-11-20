@@ -32,6 +32,9 @@
       {% if booking.visit_instructions %}<div class="viewing-private-note"><p class="eyebrow">Details from the gallery</p><p>{{ booking.visit_instructions }}</p></div>{% endif %}
     {% endif %}
     {% if booking.message %}<div class="viewing-private-note"><p class="eyebrow">Your message</p><p>{{ booking.message|linebreaksbr }}</p></div>{% endif %}
+    {% if booking.status == 'confirmed' or booking.status == 'completed' %}
+      <p class="viewing-calendar-download"><a class="text-link" href="{% url 'viewing_ics' booking.reference %}">Add your confirmed viewing to calendar (.ics) ↗</a></p>
+    {% endif %}
     <div class="viewing-status-actions">
       {% if can_cancel %}
       <details class="viewing-cancel-confirm"><summary>Cancel this request</summary><p class="note">Cancellation is immediate. To reschedule, submit a new request.</p>

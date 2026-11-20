@@ -45,6 +45,7 @@ urlpatterns = [
     path("viewing/received/", viewing.viewing_received, name="viewing_received"),
     path("viewing/request/<str:reference>/", viewing.viewing_status, name="viewing_status"),
     path("viewing/request/<str:reference>/cancel/", viewing.viewing_cancel, name="viewing_cancel"),
+    path("viewing/request/<str:reference>/calendar.ics", viewing.confirmed_calendar, name="viewing_ics"),
     path("ops/viewings/", viewing.viewing_ops, name="viewing_ops"),
     path("ops/viewings/<str:reference>/decision/", viewing.viewing_decision, name="viewing_decision"),
     path("shop/", views.shop, name="shop"),

@@ -17,6 +17,20 @@
     <div><span>UPCOMING CONFIRMED</span><strong>{{ summary.confirmed }}</strong><small>Future booked appointments</small></div>
     <div><span>COMPLETED VIEWINGS</span><strong>{{ summary.past }}</strong><small>Recorded visits</small></div>
   </div>
+  <section class="viewing-schedule-ops">
+    <div class="viewing-schedule-ops-head"><div><p class="eyebrow">Gallery hours &amp; closures</p><h3>Manage your viewing calendar.</h3></div>
+      <div class="viewing-ops-links">
+        {% if perms.gallery.change_galleryviewingwindow or perms.gallery.add_galleryviewingwindow %}<a class="text-link" href="/admin/snippets/gallery/galleryviewingwindow/">Edit weekly windows ↗</a>{% endif %}
+        {% if perms.gallery.change_galleryviewingblackout or perms.gallery.add_galleryviewingblackout %}<a class="text-link" href="/admin/snippets/gallery/galleryviewingblackout/">Set gallery closures ↗</a>{% endif %}
+      </div>
+    </div>
+    {% if weekly_windows %}<div class="viewing-schedule-ops-grid">
+      {% for window in weekly_windows %}<div><span>{{ window.get_mode_display }} · {{ window.get_weekday_display }}</span><strong>{{ window.start_time|time:"H:i" }} – {{ window.end_time|time:"H:i" }}</strong></div>{% endfor %}
+    </div>{% else %}<p class="note">No weekly viewing windows have been configured yet. Guests may propose any valid future time; it remains unconfirmed until staff review and approval. Add weekly windows to restrict the request hours.</p>{% endif %}
+    {% if upcoming_closures %}<p class="eyebrow">Upcoming closures</p><div class="viewing-schedule-ops-grid">
+      {% for closure in upcoming_closures %}<div><span>{{ closure.date|date:"j M Y" }} · {{ closure.get_mode_display }}</span><strong>{% if closure.start_time %}{{ closure.start_time|time:"H:i" }} – {{ closure.end_time|time:"H:i" }}{% else %}Full day{% endif %}</strong></div>{% endfor %}
+    </div>{% endif %}
+  </section>
   <form method="get" class="viewing-ops-filter">
     <label for="filter-visit-date">Preferred date</label><input type="date" id="filter-visit-date" name="date" value="{{ date_filter }}">
     <label for="filter-visit-status">Request stage</label>

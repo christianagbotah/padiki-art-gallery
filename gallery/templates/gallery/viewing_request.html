@@ -31,6 +31,18 @@
         <article><span>02</span><h3>Virtual encounter</h3><p>Speak with the gallery remotely about paintings of interest. Details are arranged privately after confirmation.</p></article>
         <article><span>03</span><h3>Made for collectors</h3><p>Bring questions about authenticity, commissions, framing, shipping or your desired collection.</p></article>
       </div>
+      {% if has_hours %}
+      <section class="gallery-viewing-windows" aria-label="Published viewing request windows">
+        <p class="eyebrow">Gallery-request windows</p>
+        <h3>Times the gallery can consider.</h3>
+        <p class="note">These are staff-managed request windows, not a guarantee of availability or approval. All times are Ghana local time (GMT).</p>
+        <div class="gallery-viewing-hours">
+          {% for window in weekly_windows %}
+          <div><span>{{ window.get_mode_display }} · {{ window.get_weekday_display }}</span><strong>{{ window.start_time|time:"H:i" }} – {{ window.end_time|time:"H:i" }}</strong></div>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
       <div class="private-viewing-note">
         <strong>Visits are by confirmation only.</strong>
         <p>Choose a preferred date and time. The gallery will review availability and contact you before your appointment is confirmed. Please do not travel solely on the basis of submitting this form. Your request carries no payment obligation.</p>

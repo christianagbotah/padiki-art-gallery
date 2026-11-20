@@ -5,6 +5,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 from .models import GalleryViewingRequest, Artwork
+from .viewing_schedule import evaluate_viewing_window
 
 
 class GalleryViewingForm(forms.Form):
@@ -72,4 +73,11 @@ class GalleryViewingForm(forms.Form):
         values = super().clean()
         if values.get("website"):
             raise ValidationError("Please check the form and try again.")
+        mode, date, clock = (values.get(name) for name in (
+            "mode", "preferred_date", "preferred_time"
+        ))
+        if mode and date and clock and "preferred_date" not in self.errors:
+            allowed, reason = evaluate_viewing_window(mode, date, clock)
+            if not allowed:
+                self.add_error("preferred_time", reason)
         return values
