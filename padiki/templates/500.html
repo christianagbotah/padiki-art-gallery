@@ -1,13 +1,10 @@
-<!DOCTYPE html>
-<html lang="en" dir="ltr">
-    <head>
-        <meta charset="utf-8" />
-        <title>Internal server error</title>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-    </head>
-    <body>
-        <h1>Internal server error</h1>
-
-        <h2>Sorry, there seems to be an error. Please try again soon.</h2>
-    </body>
-</html>
+{% extends "base.html" %}
+{% block title %}Gallery Temporarily Unavailable | Padiki Art Gallery{% endblock %}
+{% block content %}
+<section class="section"><div class="container" style="max-width:750px;text-align:center;padding:45px 0 75px">
+  <p class="eyebrow">Something went wrong</p>
+  <h1 style="font:500 clamp(54px,8vw,95px)/.93 var(--serif);margin:25px 0">Our apologies.</h1>
+  <p class="section-subtitle" style="margin:0 auto 34px">We were unable to display this page. Please return to the gallery or contact us if you need assistance.</p>
+  <div style="display:flex;gap:13px;justify-content:center;flex-wrap:wrap"><a class="button" href="/">Return to home ↗</a><a class="button button-outline" href="/contact/">Contact the gallery ↗</a></div>
+</div></section>
+{% endblock %}

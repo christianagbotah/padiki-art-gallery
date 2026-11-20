@@ -4,7 +4,7 @@
 {% block title %}{{ artwork.title }} | Original Art | Padiki Art Gallery{% endblock %}
 {% block meta_description %}Explore {{ artwork.title }}, an artwork from the {{ artwork.get_category_display }} collection at Padiki Art Gallery in Accra.{% endblock %}
 {% block extra_meta %}
-{% if artwork.image %}<meta property="og:image" content="https://padikiartgallery.com{{ artwork.image.file.url }}">{% endif %}
+{% if artwork.image %}{% image artwork.image width-950 as share_image %}<meta property="og:image" content="https://padikiartgallery.com{{ share_image.url }}">{% endif %}
 <meta property="og:type" content="product">
 <script type="application/ld+json">{
 "@context":"https://schema.org",
@@ -14,7 +14,7 @@
 "sku":"{{ artwork.sku|escapejs }}",
 "brand":{"@type":"Brand","name":"Padiki Art Gallery"},
 "url":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"{% if artwork.image %},
-"image":"https://padikiartgallery.com{{ artwork.image.file.url }}"{% endif %}
+"image":"https://padikiartgallery.com{{ share_image.url }}"{% endif %}
 {% if artwork.selling_price and artwork.for_sale %},"offers":{"@type":"Offer","priceCurrency":"GHS","price":"{{ artwork.selling_price|floatformat:2|intcomma }}","availability":"https://schema.org/{% if artwork.can_buy %}InStock{% else %}OutOfStock{% endif %}","url":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"}{% endif %}
 }</script>
 {% endblock %}
@@ -22,10 +22,11 @@
 <div class="container" style="padding-top:30px"><p class="breadcrumb"><a href="/">Home</a> / <a href="/shop/">Artworks</a> / {{ artwork.title|title }}</p></div>
 <section class="section" style="padding-top:35px"><div class="container detail-layout">
   <div>
-    <div class="detail-main-image">
-      {% if artwork.image %}{% image artwork.image width-1200 as main_image %}<img src="{{ main_image.url }}" alt="{{ artwork.title }}" width="{{ main_image.width }}" height="{{ main_image.height }}">{% else %}<div class="art-card-placeholder" style="min-height:500px">Padiki Art</div>{% endif %}
+    <div class="detail-main-image protected-preview">
+      {% if artwork.image %}{% image artwork.image width-1100 as main_image %}<button class="detail-main-trigger" type="button" data-art-preview="{{ main_image.url }}" data-art-title="{{ artwork.title }}" aria-label="Inspect watermarked {{ artwork.title }} preview"><img src="{{ main_image.url }}" alt="{{ artwork.title }}" width="{{ main_image.width }}" height="{{ main_image.height }}" draggable="false"></button>{% else %}<div class="art-card-placeholder" style="min-height:500px">Padiki Art</div>{% endif %}
     </div>
-    {% if artwork.detail_images.all %}<div class="detail-thumbnails">{% for detail in artwork.detail_images.all %}{% image detail.image fill-400x400 as photo %}<a href="{{ detail.image.file.url }}" target="_blank" rel="noopener" aria-label="View additional image {{ forloop.counter }}"><img src="{{ photo.url }}" alt="{{ detail.caption|default:artwork.title }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
+    <p class="protected-art-label"><span aria-hidden="true">◈</span> WATERMARKED DIGITAL PREVIEW · ORIGINAL ARTWORK IS PROTECTED</p>
+    {% if artwork.detail_images.all %}<div class="detail-thumbnails">{% for detail in artwork.detail_images.all %}{% image detail.image fill-220x220 as photo %}{% image detail.image width-1100 as large_photo %}<button type="button" class="detail-thumb" data-art-preview="{{ large_photo.url }}" data-art-title="{{ detail.caption|default:artwork.title }}" aria-label="View additional image {{ forloop.counter }}"><img src="{{ photo.url }}" alt="{{ detail.caption|default:artwork.title }}" loading="lazy"></button>{% endfor %}</div>{% endif %}
   </div>
   <div class="detail-sidebar">
     <p class="eyebrow">{{ artwork.get_category_display }}</p>
@@ -51,6 +52,13 @@
     <p style="margin-top:28px"><a class="text-link" href="/shop/">← Back to all artworks</a></p>
   </div>
 </div></section>
+<dialog id="artwork-lightbox" class="artwork-lightbox" aria-label="Watermarked artwork preview">
+  <div class="lightbox-shell">
+    <div class="lightbox-toolbar"><span class="lightbox-brand">PADIKI ART GALLERY · PROTECTED PREVIEW</span><button type="button" data-lightbox-close class="lightbox-close" aria-label="Close artwork preview">✕</button></div>
+    <div class="lightbox-stage"><button type="button" class="lightbox-arrow" data-lightbox-prev aria-label="Previous artwork photograph">‹</button><img class="lightbox-image" alt="Watermarked artwork preview" draggable="false"><button type="button" class="lightbox-arrow" data-lightbox-next aria-label="Next artwork photograph">›</button></div>
+    <p class="lightbox-caption"></p><p class="lightbox-disclaimer">These digital previews are watermarked. Reproduction without permission is prohibited.</p>
+  </div>
+</dialog>
 {% if related %}<section class="section collections-band"><div class="container">
   <div class="section-head"><div><p class="eyebrow">The same collection</p><h2>You might also love.</h2></div></div>
   <div class="art-grid">{% for artwork in related %}{% include "gallery/partials/art_card.html" %}{% endfor %}</div>

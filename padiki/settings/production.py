@@ -9,6 +9,7 @@ ALLOWED_HOSTS = [h.strip() for h in os.environ.get("PADIKI_ALLOWED_HOSTS", "127.
 CSRF_TRUSTED_ORIGINS = ["https://padikiartgallery.com", "https://www.padikiartgallery.com"]
 INSTALLED_APPS = ["wagtail.contrib.settings", "gallery"] + INSTALLED_APPS
 MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+MIDDLEWARE.insert(2, "gallery.middleware.ArtworkProtectionHeadersMiddleware")
 TEMPLATES[0]["OPTIONS"]["context_processors"].append("wagtail.contrib.settings.context_processors.settings")
 WAGTAIL_SITE_NAME = "Padiki Art Gallery"
 WAGTAILADMIN_BASE_URL = os.environ.get("PADIKI_PUBLIC_URL", "https://padikiartgallery.com")
@@ -32,6 +33,7 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 5 * 1024 * 1024
 WAGTAILDOCS_MAX_UPLOAD_SIZE = 15 * 1024 * 1024
 STATIC_ROOT = BASE_DIR / "static_collected"
 MEDIA_ROOT = BASE_DIR / "media"
+MEDIA_URL = "/art-preview/"
 STORAGES["staticfiles"] = {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"}
 DB_NAME = os.environ.get("PADIKI_DB_NAME", "")
 if DB_NAME:

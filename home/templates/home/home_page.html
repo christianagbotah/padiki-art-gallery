@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load wagtailimages_tags wagtailcore_tags %}
+{% block extra_meta %}{% if gallery_settings.hero_image %}{% image gallery_settings.hero_image width-1000 as social_image %}<meta property="og:image" content="https://padikiartgallery.com{{ social_image.url }}">{% elif featured_artworks.0.image %}{% image featured_artworks.0.image width-1000 as social_image %}<meta property="og:image" content="https://padikiartgallery.com{{ social_image.url }}">{% endif %}{% endblock %}
 {% block content %}
 <section class="hero">
   <div class="hero-layout">
@@ -32,6 +33,7 @@
     </div>
     {% if featured_artworks %}<div class="art-grid">{% for artwork in featured_artworks %}{% include "gallery/partials/art_card.html" %}{% endfor %}</div>
     {% else %}<div class="empty-state"><h2>Our collection is being curated.</h2><p>Discover new works from the gallery soon.</p></div>{% endif %}
+    <div class="rights-note"><span class="rights-mark">©</span><p>All artwork previews on this site are visibly watermarked to protect the artist’s rights. Originals and reproduction rights are not available as downloadable website files. <a href="/contact/" style="text-decoration:underline">Contact the gallery</a> for enquiries or licensing.</p></div>
   </div>
 </section>
 <section class="section collections-band">
@@ -66,9 +68,9 @@
     <div class="section-head"><div><p class="eyebrow">From the journal</p><h2>Stories beyond the frame.</h2></div><a class="text-link" href="/journal/">Read all stories <span>↗</span></a></div>
     <div class="journal-grid">
       {% for story in latest_stories %}
-        <article class="journal-card"><a href="{% pageurl story %}" class="journal-image">{% if story.featured_image %}{% image story.featured_image fill-780x540 as photo %}<img src="{{ photo.url }}" alt="{{ story.title }}" loading="lazy">{% endif %}</a>
+        <article class="journal-card"><a href="{% pageurl story %}" class="journal-image">{% if story.featured_image %}{% image story.featured_image fill-780x540 as photo %}<img src="{{ photo.url }}" alt="{{ story.title }}" loading="lazy">{% else %}<span class="journal-fallback"><strong>PADIKI JOURNAL</strong><small>Art · Culture · Stories</small></span>{% endif %}</a>
         <small>{% if story.published_on %}{{ story.published_on|date:"j F Y" }}{% else %}Journal{% endif %}</small>
-        <h3><a href="{% pageurl story %}">{{ story.title }}</a></h3><p>{{ story.summary|truncatewords:22 }}</p><a class="text-link" href="{% pageurl story %}">Read story ↗</a></article>
+        <h3><a href="{% pageurl story %}">{{ story.title }}</a></h3><p>{{ story.display_summary|truncatewords:22 }}</p><a class="text-link" href="{% pageurl story %}">Read story ↗</a></article>
       {% endfor %}
     </div>
   </div>

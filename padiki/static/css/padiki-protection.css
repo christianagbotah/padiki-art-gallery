@@ -1,0 +1,79 @@
+
+/* Refined art previews, galleries and responsive editorial sections */
+.detail-main-trigger{display:block;width:100%;padding:0;margin:0;background:#e6e0d7;border:0;text-align:center;cursor:zoom-in;line-height:0}
+.detail-main-trigger img{margin:auto;width:100%;height:auto;max-height:860px;object-fit:contain}
+.protected-art-label{margin:13px 0 22px;color:#86765b;font-size:10px;letter-spacing:.12em;line-height:1.6;text-transform:uppercase;display:flex;gap:9px;align-items:center}
+.protected-art-label span{font-size:18px}
+.detail-thumbnails{grid-template-columns:repeat(auto-fill,minmax(85px,1fr));gap:10px}
+.detail-thumb{padding:0;border:2px solid transparent;background:#eae5dc;display:block;width:100%;transition:border-color .2s,transform .2s}
+.detail-thumb:hover,.detail-thumb:focus-visible{border-color:#b1976c}
+.detail-thumb img{width:100%;height:100%;aspect-ratio:1;object-fit:cover}
+.artwork-lightbox{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:0;padding:0;margin:auto;background:#141711;color:#f4f0e6;overscroll-behavior:contain}
+.artwork-lightbox::backdrop{background:#000e}
+.lightbox-shell{width:100%;height:100%;display:flex;flex-direction:column;padding:15px clamp(12px,3vw,42px)}
+.lightbox-toolbar{display:flex;align-items:center;justify-content:space-between;gap:25px;padding:5px 0 12px}
+.lightbox-brand{font-size:10px;letter-spacing:.22em;color:#c5ae85}
+.lightbox-close,.lightbox-arrow{color:#fff;background:none;border:1px solid #6b6a5e;width:40px;height:40px;display:grid;place-items:center;font-size:21px}
+.lightbox-close:hover,.lightbox-arrow:hover{background:#fff2}
+.lightbox-stage{flex:1;min-height:0;display:flex;justify-content:center;align-items:center;gap:clamp(5px,2vw,25px)}
+.lightbox-stage .lightbox-image{display:block;width:auto;max-width:calc(100% - 92px);max-height:calc(100dvh - 135px);object-fit:contain;background:#272924;box-shadow:0 25px 65px #0008;user-select:none;-webkit-user-drag:none}
+.lightbox-arrow{flex:none;border:0;font:500 36px var(--serif)}
+.lightbox-caption{text-align:center;margin:8px 0 0;font:500 20px/1.2 var(--serif)}
+.lightbox-disclaimer{text-align:center;margin:3px 0 1px;color:#a8a59c;font-size:10px;letter-spacing:.035em}
+.art-card-image img,.hero-image img,.collection-tile img,.journal-image img,.story-image img,
+.detail-main-image img,.detail-thumbnails img,.event-card img,.article-cover,.bag-image,.lightbox-image{
+  -webkit-user-drag:none;user-select:none;-webkit-touch-callout:none
+}
+.art-card-image::after{content:"PADIKI · PROTECTED PREVIEW";position:absolute;right:10px;bottom:10px;background:#141714bf;color:#fff;font-size:7px;letter-spacing:.14em;padding:5px 7px;pointer-events:none}
+.art-card-image:hover::after{background:#141714f2}
+.rights-note{display:flex;align-items:start;gap:14px;border:1px solid var(--line);padding:16px 18px;margin-top:30px;color:#666357;background:#f0ece3}
+.rights-note .rights-mark{font:500 27px var(--serif);color:#9a8051}
+.rights-note p{margin:0;font-size:12px;line-height:1.75}
+.info-strip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:18px 0;margin:24px 0 34px;color:#766b59}
+.info-strip span{font-size:11px;letter-spacing:.13em;text-transform:uppercase}
+.editorial-grid{display:grid;grid-template-columns:minmax(0,.96fr) minmax(0,1.04fr);gap:clamp(28px,6vw,105px);align-items:start}
+.editorial-portrait{position:relative}
+.editorial-photo{background:#e9e3d8;aspect-ratio:5/5.4;overflow:hidden}
+.editorial-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.editorial-photo-label{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#806d4e;margin-top:15px}
+.editorial-copy{font-size:16px}
+.editorial-copy p{line-height:1.9}
+.editorial-quote{font:italic 500 clamp(30px,3vw,52px)/1.12 var(--serif);color:#544837;border-left:2px solid var(--gold);padding-left:28px;margin:50px 0}
+.editorial-value-section{padding:65px 0;background:#e7e2d8}
+.editorial-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
+.editorial-value{padding:25px 25px 22px;border-top:2px solid #bda77d;background:#f5f2eb;min-width:0}
+.editorial-value span{color:#a58d62;font-size:12px}
+.editorial-value h3{font:500 31px/1.06 var(--serif);margin:15px 0}
+.editorial-value p{font-size:13px;color:#6e6b60;line-height:1.8}
+.editorial-small{max-width:840px;margin-inline:auto}
+.editorial-small .content-rich{font-size:16px}
+@media(max-width:850px){.editorial-grid{grid-template-columns:1fr}.editorial-photo{aspect-ratio:5/3.8}.editorial-values{gap:14px}.editorial-value{padding:20px 18px}}
+@media(max-width:650px){
+  .editorial-values{grid-template-columns:1fr}
+  .editorial-grid{gap:35px}
+  .editorial-photo{aspect-ratio:5/4.4}
+  .editorial-quote{font-size:36px;padding-left:19px;margin:30px 0}
+  .rights-note{padding:13px;margin-top:20px}
+  .protected-art-label{font-size:9px}
+  .lightbox-shell{padding:10px 7px}
+  .lightbox-toolbar{padding:3px 9px 10px}
+  .lightbox-stage .lightbox-image{max-width:calc(100% - 58px)}
+  .lightbox-arrow{width:26px}
+  .lightbox-caption{font-size:17px}
+  .lightbox-disclaimer{font-size:9px}
+  .site-footer{padding-top:55px}
+}
+@media print{
+  .art-card-image img,.hero-image img,.collection-tile img,.story-image img,.journal-image img,
+  .detail-main-image img,.detail-thumbnails img,.article-cover,.event-card img,.bag-image{
+    visibility:hidden!important
+  }
+  .art-card-image,.hero-image,.collection-tile,.story-image,.journal-image,
+  .detail-main-image,.detail-thumbnails,.event-card{background:#dedbd2!important}
+  .art-card-image::before,.detail-main-image::before,.hero-image::before{
+    content:"© PADIKI ART GALLERY · IMAGE NOT LICENSED FOR REPRODUCTION";
+    color:#32352d;position:absolute;inset:0;display:grid;place-items:center;
+    padding:15px;font-size:17px;font-weight:700;letter-spacing:.1em;text-align:center;z-index:3
+  }
+  .site-nav,.cart-link,.mobile-menu-toggle,.footer-contact,.button,.lightbox-shell{display:none!important}
+}

@@ -15,4 +15,6 @@ if [ "$(date +%u)" -eq 7 ]; then
 fi
 find "$TARGET" -maxdepth 1 -name 'pg-*.dump' -mtime +14 -delete
 find "$TARGET" -maxdepth 1 -name 'media-*.tar.gz' -mtime +35 -delete
+# Only derived, watermarked previews are disposable. Preserve Wagtail originals.
+find "$APP/media/_watermarked_public" -maxdepth 1 -type f -name '*.jpg' -mtime +30 -delete 2>/dev/null || true
 echo "Padiki backup: $(basename "$DB")"

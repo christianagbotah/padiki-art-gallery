@@ -56,3 +56,14 @@ To roll back safely, first inspect current domain config and take an up-to-date 
 - `set -a; . var/production.env; set +a; DJANGO_SETTINGS_MODULE=padiki.settings.production .venv/bin/python manage.py check`
 - `PADIKI_SECRET_KEY=isolated-testing DJANGO_SETTINGS_MODULE=padiki.settings.production .venv/bin/python manage.py test gallery.tests --noinput`
 - Smoke check `/ `, `/shop/`, `/journal/`, `/events/`, `/admin/login/`, `/sitemap.xml`, image files and mobile widths.
+
+## Image ownership and reproduction protection (20 November 2026)
+
+- All newly uploaded Wagtail images and imported artwork/photo assets are exposed **only** through `/art-preview/images/…`. This is a Django image gateway that produces server-baked, repeating Padiki watermarks plus ownership attribution, compresses JPEG at quality 75 and never serves more than 1,200 × 1,200 pixels.
+- The Nginx `/media/` filesystem URL is closed. Anonymous visitors requesting `/art-preview/original_images/…` receive HTTP 403. Only authenticated CMS staff can inspect originals. Private originals are never embedded on the public site.
+- Legacy `/wp-content/uploads/…` image URLs are now rendered through the same protected image gateway; all non-image and unsafe filename requests fail.
+- Cached watermarked previews live under `media/_watermarked_public/`. Only an internal Nginx X-Accel location can return the transformed bytes; URLs do not expose original Wagtail or WordPress image bytes. The daily backup job removes protected cache files older than 30 days while preserving original media.
+- The interface discourages right-click saving, dragging and browser print/save shortcuts on artwork; print CSS suppresses images. **No website can technically guarantee a block on operating-system screenshots, third-party screenshot software, cameras, developer tools or a person's intentional copying of displayed pixels.** The actual security barrier is that pixels publicly delivered are already watermarked and downscaled.
+- Important CDN caveat: **Cloudflare may retain old, previously unwatermarked WordPress images in its edge cache** until they expire. This cannot be purged at the VPS origin. The site's Cloudflare zone must be purged once using Cloudflare dashboard > Caching > Configuration > Purge Everything, or with `scripts/purge_cloudflare_cache.py` using a zone-scoped token supplied through private server environment variables. Do not declare the legacy URLs completely protected until Cloudflare HITs have been verified as refreshed.
+- After deployment, verify /art-preview/... returns HTTP 200 with changed, visibly branded pixels, /media/original_images/... returns HTTP 404, unauthenticated /art-preview/original_images/... returns HTTP 403, and /wp-content/uploads/... returns transformed JPEG content.
+- Always run `collectstatic` before tests or deploy because production uses hashed static manifests.

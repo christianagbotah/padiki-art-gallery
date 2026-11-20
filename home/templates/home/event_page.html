@@ -1,4 +1,5 @@
 {% extends "base.html" %}{% load wagtailimages_tags wagtailcore_tags %}
+{% block extra_meta %}{% if page.featured_image %}{% image page.featured_image width-1000 as social_image %}<meta property="og:image" content="https://padikiartgallery.com{{ social_image.url }}">{% endif %}{% endblock %}
 {% block content %}
 <section class="page-hero"><div class="container"><p class="eyebrow">Experience Padiki</p><h1>{{ page.title }}</h1><p>{% if page.event_date %}{{ page.event_date|date:"l, j F Y" }}{% endif %}{% if page.venue %} · {{ page.venue }}{% endif %}</p></div></section>
 <section class="section"><div class="container story-page-layout">

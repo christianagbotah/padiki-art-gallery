@@ -3,7 +3,7 @@
 {% block title %}Shop Original African Art | Padiki Art Gallery{% endblock %}
 {% block content %}
 <section class="page-hero"><div class="container"><p class="eyebrow">The Padiki collection</p><h1>Find your forever piece.</h1><p>Original paintings with something to say. Explore artwork inspired by culture, identity, freedom and the natural world.</p></div></section>
-<section class="section"><div class="container catalog-layout">
+<section class="section"><div class="container"><div class="info-strip"><span>✦ Curated original paintings</span><span>✦ Watermarked online previews</span><span>✦ Enquire to acquire</span></div></div><div class="container catalog-layout">
   <aside class="filter-side"><h3>Explore themes</h3><nav class="filter-links" aria-label="Filter by collection"><a class="{% if not current_category %}active{% endif %}" href="{% url 'shop' %}">All Artworks</a>{% for key,name in categories %}<a class="{% if current_category == key %}active{% endif %}" href="/shop/?category={{ key }}">{{ name }}</a>{% endfor %}</nav></aside>
   <div>
     <div class="catalog-topbar"><p>{{ artworks.paginator.count }} artwork{{ artworks.paginator.count|pluralize }} discovered</p>

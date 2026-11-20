@@ -191,7 +191,9 @@ def contact(request):
                 messages.success(request, "Thank you. Your message has been received.")
                 return redirect("contact")
     else:
-        form = ContactForm()
+        artwork_slug = request.GET.get("artwork", "")[:260]
+        artwork = Artwork.objects.filter(slug=artwork_slug).first() if artwork_slug else None
+        form = ContactForm(initial={"subject": "Artwork enquiry: " + artwork.title} if artwork else None)
     return render(request, "gallery/contact.html", {"form": form})
 
 def robots(request):

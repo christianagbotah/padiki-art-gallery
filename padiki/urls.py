@@ -6,12 +6,14 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from gallery.sitemaps import gallery_sitemap
-from gallery import views, payment_views
+from gallery import views, payment_views, protected_media
 
 urlpatterns = [
     path("account/set-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="registration/padiki_password_set.html", success_url="/admin/login/?password_set=1"), name="padiki_set_password"),
     path("admin/", include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
+    path("art-preview/<str:kind>/<path:rel>", protected_media.wagtail_media, name="protected_media"),
+    path("wp-content/uploads/<path:rel>", protected_media.legacy_image, name="protected_legacy_media"),
     path("shop/", views.shop, name="shop"),
     path("collections/", views.collections, name="collections"),
     path("artwork/<slug:slug>/", views.artwork_detail, name="artwork_detail"),

@@ -41,6 +41,29 @@ class ArticlePage(Page):
     content_panels = Page.content_panels + [FieldPanel("published_on"), FieldPanel("summary"),
                                             FieldPanel("featured_image"), FieldPanel("body")]
     search_fields = Page.search_fields + [index.SearchField("summary"), index.SearchField("body")]
+
+    @property
+    def display_summary(self):
+        from django.utils.html import strip_tags
+        summary = strip_tags(self.summary or "").strip()
+        if summary.startswith(("http://", "https://")) and " " not in summary:
+            return "Discover the latest creative update from Padiki Art Gallery."
+        return summary or "Art, culture and creative stories from Padiki Art Gallery."
+
+    @property
+    def external_link(self):
+        """Only expose a known external video/social destination, not arbitrary HTML."""
+        from urllib.parse import urlsplit
+        from django.utils.html import strip_tags
+        candidate = strip_tags(self.body or "").strip()
+        if not candidate.startswith("https://") or len(candidate) > 2000 or any(c.isspace() or c in "<>" for c in candidate):
+            return ""
+        host = (urlsplit(candidate).hostname or "").lower()
+        allowed = ("youtube.com", "youtu.be", "tiktok.com", "instagram.com")
+        if host not in allowed and not any(host.endswith("." + domain) for domain in allowed):
+            return ""
+        return candidate
+
     def get_context(self, request):
         ctx = super().get_context(request)
         ctx["more_stories"] = ArticlePage.objects.live().public().exclude(pk=self.pk).order_by("-first_published_at")[:3]

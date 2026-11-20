@@ -1,11 +1,10 @@
 {% extends "base.html" %}
-
-{% block title %}Page not found{% endblock %}
-
-{% block body_class %}template-404{% endblock %}
-
+{% block title %}Page Not Found | Padiki Art Gallery{% endblock %}
 {% block content %}
-<h1>Page not found</h1>
-
-<h2>Sorry, this page could not be found.</h2>
+<section class="section"><div class="container" style="max-width:780px;text-align:center;padding:45px 0 75px">
+  <p class="eyebrow">404 · Lost in the gallery?</p>
+  <h1 style="font:500 clamp(58px,8vw,105px)/.93 var(--serif);margin:25px 0">Every story has its place.</h1>
+  <p class="section-subtitle" style="margin:0 auto 34px">The page you requested could not be found. There are still many beautiful works and stories to discover.</p>
+  <div style="display:flex;gap:13px;justify-content:center;flex-wrap:wrap"><a class="button" href="/shop/">Explore artworks ↗</a><a class="button button-outline" href="/journal/">Read the journal ↗</a></div>
+</div></section>
 {% endblock %}
