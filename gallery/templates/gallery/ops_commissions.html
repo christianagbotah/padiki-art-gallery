@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Commission Management | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark"><div class="container"><p class="eyebrow light">Gallery operations · Restricted</p><h1>Commission enquiries.</h1><p>Review private artwork requests, secure reference photographs and documented status changes.</p></div></section>
+<section class="section"><div class="container">
+  <div class="section-head"><div><p class="eyebrow">Private commissions</p><h2>The creative pipeline.</h2></div><a class="text-link" href="{% url 'sales_insights' %}">Sales insights ↗</a></div>
+  <form class="commission-filter" method="get"><label for="commission-status">Filter by status</label><select id="commission-status" name="status"><option value="">All commissions</option>{% for key,label in status_options %}<option value="{{ key }}" {% if key == current_status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="button button-outline" type="submit">Apply</button></form>
+  <div class="commission-admin-list">{% for row in records %}
+  <article class="commission-admin-card">
+    <div class="commission-admin-top"><div><p class="eyebrow">{{ row.request.reference }} · {{ row.request.created_at|date:"d M Y" }}</p><h3>{{ row.request.subject }}</h3></div><span class="collector-state">{{ row.request.get_status_display }}</span></div>
+    <div class="commission-admin-meta"><p><strong>From:</strong> {{ row.request.full_name }} · {{ row.request.email }} · {{ row.request.phone }}</p><p><strong>Project:</strong> {{ row.request.get_project_type_display }} {% if row.request.preferred_dimensions %}· {{ row.request.preferred_dimensions }}{% endif %}</p><p><strong>Budget:</strong> {% if row.request.budget_min %}From ₵{{ row.request.budget_min|floatformat:2|intcomma }}{% else %}Not specified{% endif %}{% if row.request.budget_max %} to ₵{{ row.request.budget_max|floatformat:2|intcomma }}{% endif %}</p>
+    {% if row.request.destination_country %}<p><strong>Destination:</strong> {{ row.request.destination_country }}</p>{% endif %}
+    {% if row.request.desired_date %}<p><strong>Preferred date:</strong> {{ row.request.desired_date|date:"d M Y" }}</p>{% endif %}
+    {% if row.request.reference_url %}<p><strong>Reference:</strong> <a href="{{ row.request.reference_url }}" target="_blank" rel="noopener noreferrer">External inspiration ↗</a></p>{% endif %}
+    </div>
+    <div class="commission-admin-body"><div><h4>The creative brief</h4><p>{{ row.request.brief|linebreaksbr }}</p>{% if row.request.preferred_palette %}<p><strong>Style / colours:</strong> {{ row.request.preferred_palette }}</p>{% endif %}
+    {% if row.request.private_photo_filename %}<a class="text-link" href="{% url 'commission_reference_photo' row.request.reference %}" target="_blank" rel="noopener noreferrer">Inspect private inspiration photo ↗</a>{% endif %}
+    </div><div><h4>Gallery workflow</h4>{% if row.next_states %}<form method="post" action="{% url 'commission_status' row.request.reference %}" class="gallery-form">{% csrf_token %}
+    <label for="next-{{ row.request.pk }}">Next stage</label><select name="status" id="next-{{ row.request.pk }}" required>{% for step in row.next_states %}<option value="{{ step }}">{{ step|title }}</option>{% endfor %}</select>
+    <label for="notes-{{ row.request.pk }}">Internal note (not sent to customer)</label><textarea id="notes-{{ row.request.pk }}" name="gallery_notes" maxlength="4000" rows="3" placeholder="Gallery-only review notes"></textarea>
+    <label for="confirm-{{ row.request.pk }}">Confirm enquiry reference</label><input id="confirm-{{ row.request.pk }}" name="confirm" required placeholder="{{ row.request.reference }}">
+    <button class="button button-outline" type="submit">Update case ↗</button></form>{% else %}<p class="note">This commission is in a terminal status.</p>{% endif %}
+    {% if row.request.gallery_notes %}<p class="note"><strong>Private notes:</strong> {{ row.request.gallery_notes }}</p>{% endif %}
+    </div></div>
+    {% if row.events %}<details class="commission-audit"><summary>View status history</summary>{% for event in row.events %}<p>{{ event.created_at|date:"d M Y H:i" }} · {{ event.from_status|title }} → {{ event.to_status|title }} · {{ event.actor.username|default:"Former staff" }}</p>{% endfor %}</details>{% endif %}
+  </article>
+  {% empty %}<div class="collector-empty"><h3>No commissions match this filter.</h3><p>New customer requests will appear here after they are submitted.</p></div>{% endfor %}</div>
+</div></section>
+{% endblock %}

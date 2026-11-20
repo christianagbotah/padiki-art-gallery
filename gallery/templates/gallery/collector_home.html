@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load humanize wagtailimages_tags %}
+{% block title %}Your Private Collection | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark"><div class="container"><p class="eyebrow light">The Padiki collector's circle</p><h1>Your private collection.</h1><p>Welcome, {{ request.user.first_name|default:"collector" }}. A personal home for your chosen art and the stories behind it.</p></div></section>
+<section class="section"><div class="container collector-hub">
+  <div class="collector-hub-header">
+    <div><p class="eyebrow">Collector's dashboard</p><h2>Art that stays with you.</h2></div>
+    <form method="post" action="{% url 'collector_logout' %}">{% csrf_token %}<button type="submit" class="text-link">Sign out ↗</button></form>
+  </div>
+  <div class="collector-stats">
+    <a href="{% url 'collector_saved' %}"><span>01 / SAVED ART</span><strong>{{ saved_total }}</strong><small>View favourites ↗</small></a>
+    <a href="#collector-orders"><span>02 / YOUR ORDERS</span><strong>{{ order_rows|length }}</strong><small>Private purchase records ↗</small></a>
+    <a href="#collector-commissions"><span>03 / COMMISSIONS</span><strong>{{ commissions|length }}</strong><small>Projects and enquiries ↗</small></a>
+  </div>
+  <section class="collector-hub-section">
+    <div class="section-head"><div><p class="eyebrow">Saved for later</p><h2>Art you love.</h2></div><a class="text-link" href="{% url 'collector_saved' %}">View your complete collection ↗</a></div>
+    {% if saved %}<div class="art-grid">{% for wish in saved %}{% with artwork=wish.artwork %}{% include "gallery/partials/art_card.html" %}{% endwith %}{% endfor %}</div>{% else %}<div class="collector-empty"><h3>Your collection begins with a discovery.</h3><p>Explore the gallery and tap Save to keep a painting in your personal favourites.</p><a class="button" href="{% url 'shop' %}">Discover artworks ↗</a></div>{% endif %}
+  </section>
+  <section class="collector-hub-section" id="collector-orders">
+    <div class="section-head"><div><p class="eyebrow">Documented acquisitions</p><h2>Your artwork orders.</h2></div></div>
+    {% if order_rows %}<div class="collector-order-list">
+    {% for item in order_rows %}<a href="{{ item.link }}" class="collector-order-row"><div><strong>{{ item.order.reference }}</strong><small>{{ item.order.created_at|date:"d M Y" }} · {{ item.order.get_status_display }}</small></div><div class="collector-order-amount">₵{{ item.order.subtotal|floatformat:2|intcomma }} <span>↗</span></div></a>{% endfor %}
+    </div>{% else %}<div class="collector-empty"><h3>No recorded purchases yet.</h3><p>When you request artwork while signed in, its order updates and certificates appear here.</p><a class="text-link" href="{% url 'shop' %}">Browse original paintings ↗</a></div>{% endif %}
+  </section>
+  <section class="collector-hub-section" id="collector-commissions">
+    <div class="section-head"><div><p class="eyebrow">Made especially for you</p><h2>Private commissions.</h2></div><a class="text-link" href="{% url 'commission_request' %}">Request a new commission ↗</a></div>
+    {% if commissions %}<div class="collector-order-list">{% for project in commissions %}<div class="collector-order-row"><div><strong>{{ project.subject }}</strong><small>{{ project.reference }} · {{ project.created_at|date:"d M Y" }}</small></div><span class="collector-state">{{ project.get_status_display }}</span></div>{% endfor %}</div>
+    {% else %}<div class="collector-empty"><h3>Imagine something one of a kind.</h3><p>Tell the gallery about the painting, portrait or custom artwork you would love to bring to life.</p><a class="button button-outline" href="{% url 'commission_request' %}">Commission original art ↗</a></div>{% endif %}
+  </section>
+</div></section>{% endblock %}

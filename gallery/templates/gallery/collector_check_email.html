@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}Check Your Email | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}<section class="section"><div class="container account-result"><p class="eyebrow">Your next step</p><h1>Check your email.</h1><p>If an account can be created or recovered using those details, you'll receive an email with instructions. Check spam and junk folders as well.</p><p>For a new account, the verification link is valid for one day.</p><a class="button" href="{% url 'collector_login' %}">Return to sign in ↗</a><p><a href="{% url 'collector_resend' %}" class="text-link">Need a new verification email? Request another ↗</a></p></div></section>{% endblock %}

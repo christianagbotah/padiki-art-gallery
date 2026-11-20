@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Commission Enquiry Received | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}<section class="section"><div class="container account-result">
+<p class="eyebrow">Your creative journey begins here</p><h1>Thank you for your vision.</h1>
+<p>Your original-artwork commission enquiry has been safely recorded. The Padiki team will review the information and contact you using the details provided.</p>
+<div class="commission-reference"><span>Your enquiry reference</span><strong>{{ reference }}</strong></div>
+<p class="note">No commission contract, fee or artistic commitment is created by submitting an enquiry. The gallery will separately confirm feasibility, quotation and next steps.</p>
+<a href="{% url 'shop' %}" class="button">Explore original artworks ↗</a></div></section>{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Join Padiki Collectors | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}<section class="collector-entry"><div class="container account-grid">
+<div class="collector-entry-image"><p class="eyebrow light">For people who love art</p><h1>Build your own art story.</h1><p>Keep favourite artworks, enquire about commissions and manage collector requests in one place.</p></div>
+<div class="collector-entry-form"><p class="eyebrow">Collectors' circle</p><h2>Join the gallery.</h2>
+{% if registration_ready %}
+<p>Create your account, then verify your email using the private link we send you.</p>
+<form method="post" class="gallery-form">{% csrf_token %}
+{% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
+{% for field in form %}{% if field.is_hidden %}{{ field }}{% elif field.name == 'consent' %}<div class="gallery-consent"><label>{{ field }} <span>I agree to the <a href="/privacy-policy/" target="_blank" rel="noopener noreferrer">Privacy Policy</a> and essential account verification messages.</span></label>{% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</div>{% else %}<div class="gallery-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</div>{% endif %}{% endfor %}
+<button class="button" type="submit">Create my collector account ↗</button></form>
+{% else %}
+<div class="account-unavailable"><h3>Membership registration is being prepared.</h3><p>We are configuring secure email verification. You can still browse and save favourites on this device, or contact the gallery for private acquisitions.</p><a href="{% url 'collector_saved' %}" class="button button-outline">Explore saved artworks ↗</a></div>
+{% endif %}
+<p class="account-extras">Already a collector? <a href="{% url 'collector_login' %}">Sign in ↗</a></p>
+</div></div></section>{% endblock %}

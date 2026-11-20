@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Collector Sign In | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}<section class="collector-entry"><div class="container account-grid">
+<div class="collector-entry-image"><p class="eyebrow light">The Padiki circle</p><h1>A home for your collection.</h1><p>Discover works, keep the art you love and follow your journey with Padiki.</p></div>
+<div class="collector-entry-form"><p class="eyebrow">Your private collection</p><h2>Welcome back.</h2><p>Sign in with your verified email to see your saved works, purchases and commissioned-art projects.</p>
+<form method="post" class="gallery-form">{% csrf_token %}
+{% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
+{% for field in form %}<div class="gallery-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</div>{% endfor %}
+<input type="hidden" name="next" value="{{ request.GET.next|default:'' }}">
+<button class="button" type="submit">Sign in to your collection ↗</button></form>
+<p class="account-extras"><a href="{% url 'collector_reset' %}">Forgot your password?</a><a href="{% url 'collector_join' %}">Become a collector ↗</a></p>
+<p class="account-fine">Your private records are not visible to other visitors.</p>
+</div></div></section>{% endblock %}

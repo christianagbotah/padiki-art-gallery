@@ -25,7 +25,7 @@ class PublicSectionsSitemap(Sitemap):
     changefreq = "weekly"
 
     def items(self):
-        return ["shop", "collections", "contact"]
+        return ["shop", "collections", "contact", "commission_request"]
 
     def location(self, item):
         return reverse(item)

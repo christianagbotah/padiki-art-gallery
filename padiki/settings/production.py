@@ -59,6 +59,7 @@ DEFAULT_FROM_EMAIL = os.environ.get("PADIKI_FROM_EMAIL", "Padiki Art Gallery <no
 SHOP_NOTIFICATION_EMAIL = os.environ.get("PADIKI_SHOP_EMAIL", "padikiartgallery@gmail.com")
 
 TEMPLATES[0]["OPTIONS"]["context_processors"].append("gallery.context_processors.cart_context")
+TEMPLATES[0]["OPTIONS"]["context_processors"].append("gallery.context_processors.saved_context")
 INSTALLED_APPS.insert(0, "wagtail.contrib.sitemaps")
 HUBTEL_API_ID = os.environ.get('PADIKI_HUBTEL_API_ID', '')
 HUBTEL_API_KEY = os.environ.get('PADIKI_HUBTEL_API_KEY', '')

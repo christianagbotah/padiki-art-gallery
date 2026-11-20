@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Commission Original Art | Padiki Art Gallery{% endblock %}
+{% block meta_description %}Commission a custom painting, personal portrait, mural or original artwork with Padiki Art Gallery in Accra, Ghana. Share your creative vision.{% endblock %}
+{% block extra_meta %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"Original artwork commissions","serviceType":"Commissioned paintings, portraits, murals and original art","provider":{"@id":"https://padikiartgallery.com/#gallery"},"areaServed":{"@type":"Country","name":"Ghana"},"url":"https://padikiartgallery.com/commission/","description":"Enquire about custom original painting, personal portraits and bespoke artwork. All commission pricing and terms are quoted individually."}</script>{% endblock %}
+{% block content %}
+<section class="page-hero dark commission-hero"><div class="container"><p class="eyebrow light">A personal expression</p><h1>Art made for you.</h1><p>Collaborate with the gallery to create a work inspired by your story, space or imagination.</p></div></section>
+<section class="section"><div class="container commission-grid">
+  <div class="commission-intro">
+    <p class="eyebrow">An invitation to imagine</p><h2>Begin with a conversation.</h2>
+    <p>Whether you are searching for a bespoke painting, personal portrait, art for a hotel or an exceptional piece for your home, tell us what matters most.</p>
+    <div class="commission-steps">
+      <article><span>01</span><h3>Share your vision</h3><p>Describe your inspiration, preferred size, colour palette and timing.</p></article>
+      <article><span>02</span><h3>Gallery consultation</h3><p>We review feasibility, materials and pricing, then discuss a custom quotation.</p></article>
+      <article><span>03</span><h3>Creation &amp; delivery</h3><p>A commission only begins after mutually agreed terms and payment arrangements.</p></article>
+    </div>
+    <p class="note">Submitting this form does not require payment or guarantee that a commission will be accepted. Your inspiration photographs are private to authorised gallery staff.</p>
+  </div>
+  <div class="commission-form-card"><p class="eyebrow">Request a bespoke artwork</p><h2>Tell us your idea.</h2><p>Share as much detail as you can. Fields marked * are required.</p>
+  <form method="post" enctype="multipart/form-data" class="gallery-form">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
+  {% for field in form %}{% if field.is_hidden %}{{ field }}{% elif field.name == "consent" %}<label class="gallery-consent">{{ field }} <span>{{ field.label }} * · <a href="/privacy-policy/" target="_blank" rel="noopener noreferrer">Privacy Policy</a></span></label>{% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}{% else %}
+  <div class="gallery-field"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}
+  {% if field.name == "reference_photo" %}<small>Optional one-photo reference, JPEG/PNG/WebP up to 5 MB. Visible only to gallery staff.</small>{% endif %}
+  {% if field.name == "budget_min" %}<small>Indicative budget only. We will confirm pricing individually.</small>{% endif %}
+  {% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</div>{% endif %}{% endfor %}
+  <button type="submit" class="button">Send my commission enquiry ↗</button>
+  </form></div>
+</div></section>{% endblock %}

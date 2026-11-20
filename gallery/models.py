@@ -88,6 +88,7 @@ class Order(models.Model):
     STATUS = [("pending", "Awaiting confirmation"), ("confirmed", "Confirmed – awaiting payment"),
               ("paid", "Paid / verified"), ("fulfilled", "Fulfilled"), ("refund_pending", "Refund pending"), ("refunded", "Refund verified"), ("cancelled", "Cancelled")]
     reference = models.CharField(max_length=40, unique=True, editable=False)
+    collector = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL, related_name="padiki_orders")
     customer_name = models.CharField(max_length=200)
     email = models.EmailField()
     phone = models.CharField(max_length=40)
@@ -320,3 +321,96 @@ class AuthenticityCertificate(models.Model):
     def valid(self):
         from .certificates import verify_signature
         return self.revoked_at is None and verify_signature(self)
+
+class CollectorProfile(models.Model):
+    """Limited customer profile. Staff/admin users do not use this storefront profile."""
+    user = models.OneToOneField('auth.User', related_name='padiki_collector', on_delete=models.CASCADE)
+    email_normalized = models.EmailField(max_length=254, unique=True, null=True, blank=True)
+    phone = models.CharField(max_length=40, blank=True)
+    country = models.CharField(max_length=80, blank=True)
+    email_verified_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.user.email
+
+
+class CollectorWishlist(models.Model):
+    user = models.ForeignKey('auth.User', related_name='padiki_wishlist', on_delete=models.CASCADE)
+    artwork = models.ForeignKey(Artwork, related_name='collector_wishes', on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user','artwork'], name='padiki_unique_collector_wish')]
+        ordering = ['-created_at']
+
+
+@register_snippet
+class CommissionRequest(models.Model):
+    STATUS = [
+        ('new', 'New enquiry'), ('reviewing','Under review'),
+        ('quoted','Quotation prepared'), ('accepted','Commission accepted'),
+        ('declined','Declined'), ('completed','Completed'),
+    ]
+    reference = models.CharField(max_length=32, unique=True, editable=False)
+    customer = models.ForeignKey('auth.User', null=True, blank=True, on_delete=models.SET_NULL, related_name='padiki_commissions')
+    full_name = models.CharField(max_length=180)
+    email = models.EmailField()
+    phone = models.CharField(max_length=40)
+    project_type = models.CharField(max_length=30, choices=[
+        ('painting','Original painting'), ('portrait','Portrait'),
+        ('mural','Wall or mural'), ('corporate','Corporate / hospitality art'),
+        ('other','Other custom artwork'),
+    ])
+    subject = models.CharField(max_length=180)
+    brief = models.TextField()
+    preferred_dimensions = models.CharField(max_length=120, blank=True)
+    preferred_palette = models.CharField(max_length=160, blank=True)
+    budget_min = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    budget_max = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    desired_date = models.DateField(null=True, blank=True)
+    destination_country = models.CharField(max_length=100, blank=True)
+    reference_url = models.URLField(blank=True)
+    private_photo_filename = models.CharField(max_length=80, blank=True, editable=False)
+    status = models.CharField(max_length=20, choices=STATUS, default='new', db_index=True)
+    gallery_notes = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    panels = [
+        MultiFieldPanel([FieldPanel('full_name', read_only=True), FieldPanel('email', read_only=True),
+                         FieldPanel('phone', read_only=True), FieldPanel('subject', read_only=True),
+                         FieldPanel('brief', read_only=True)], heading='Submitted details'),
+        MultiFieldPanel([FieldPanel('project_type', read_only=True), FieldPanel('preferred_dimensions', read_only=True),
+                         FieldPanel('preferred_palette', read_only=True),FieldPanel('budget_min', read_only=True),
+                         FieldPanel('budget_max', read_only=True), FieldPanel('desired_date', read_only=True),
+                         FieldPanel('destination_country', read_only=True),
+                         FieldPanel('reference_url', read_only=True)], heading='Commission preferences'),
+        MultiFieldPanel([FieldPanel('status', read_only=True), FieldPanel('gallery_notes')], heading='Gallery workflow — update status in Commission Operations to preserve audit history'),
+    ]
+    class Meta:
+        ordering = ['-created_at']
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = 'PAD-COM-' + timezone.now().strftime('%y%m%d') + '-' + uuid.uuid4().hex[:7].upper()
+        super().save(*args, **kwargs)
+    def __str__(self):
+        return f'{self.reference} · {self.subject}'
+
+
+class PublicFormRateLimit(models.Model):
+    """Per-client counters without storing IP addresses or raw email addresses."""
+    scope = models.CharField(max_length=32)
+    fingerprint = models.CharField(max_length=64)
+    window_started = models.DateTimeField(default=timezone.now)
+    attempts = models.PositiveIntegerField(default=0)
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["scope", "fingerprint"], name="padiki_unique_rate_gate")]
+
+class CommissionEvent(models.Model):
+    request = models.ForeignKey(CommissionRequest, on_delete=models.CASCADE, related_name='audit_events')
+    from_status = models.CharField(max_length=20)
+    to_status = models.CharField(max_length=20)
+    actor = models.ForeignKey('auth.User', null=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering = ['-created_at']

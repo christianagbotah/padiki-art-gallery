@@ -3,7 +3,7 @@ from django.shortcuts import render
 
 WORKER = r"""
 "use strict";
-const VERSION = "padiki-offline-shell-20261120-v1";
+const VERSION = "padiki-offline-shell-20261120-v2";
 const OFFLINE = "/offline/";
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.add(OFFLINE))
@@ -20,7 +20,7 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET" || req.mode !== "navigate") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (/^\/(admin|ops|payments|checkout|cart|order|account|art-preview|media|wp-content|static|sw\.js)(\/|\b)/.test(url.pathname)) return;
+  if (/^\/(admin|ops|collector|commission|payments|checkout|cart|order|account|art-preview|media|wp-content|static|sw\.js)(\/|\b)/.test(url.pathname)) return;
   event.respondWith(fetch(req).catch(() =>
       caches.match(OFFLINE).then(result => result || Response.error())
   ));

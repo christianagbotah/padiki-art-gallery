@@ -1,0 +1,5 @@
+{% extends "base.html" %}{% block title %}Choose New Password | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}<section class="section"><div class="container account-result"><p class="eyebrow">Secure account recovery</p><h1>Choose your new password.</h1>{% if validlink %}
+<form method="post" class="gallery-form">{% csrf_token %}{% for field in form %}<div class="gallery-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}</div>{% endfor %}<button class="button" type="submit">Save new password ↗</button></form>
+{% else %}<p>This link has expired or has already been used. Please request a new password reset.</p><a class="button" href="{% url 'collector_reset' %}">Request another link ↗</a>{% endif %}</div></section>{% endblock %}

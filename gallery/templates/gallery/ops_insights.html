@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Gallery Sales Insights | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark"><div class="container"><p class="eyebrow light">Gallery intelligence · Restricted</p><h1>Understand the art of business.</h1><p>Real gallery activity, acquisition enquiries, verified payments and artworks collectors love.</p></div></section>
+<section class="section"><div class="container">
+  <div class="ops-insights-toolbar">
+    <div><p class="eyebrow">Live operations</p><h2>The gallery at a glance.</h2><p class="note">As of {{ as_of|date:"j M Y, H:i" }} (Ghana time). Financial metrics distinguish verified payments from unconfirmed order requests.</p></div>
+    <div class="ops-insights-filters"><form method="get"><label for="insights-days">Review period</label><select id="insights-days" name="days"><option value="7" {% if days == 7 %}selected{% endif %}>Last 7 days</option><option value="30" {% if days == 30 %}selected{% endif %}>Last 30 days</option><option value="90" {% if days == 90 %}selected{% endif %}>Last 90 days</option><option value="365" {% if days == 365 %}selected{% endif %}>Last 12 months</option></select><button class="button button-outline" type="submit">Apply</button></form><a class="text-link" href="{% url 'sales_csv' %}?days={{ days }}">Export verified sales CSV ↗</a></div>
+  </div>
+  <div class="ops-insights-metrics">
+    <div><span>VERIFIED PAYMENT VALUE</span><strong>₵{{ verified_sales|floatformat:2|intcomma }}</strong><small>Paid or fulfilled, excluding completed refunds</small></div>
+    <div><span>VERIFIED ORDERS</span><strong>{{ verified_orders }}</strong><small>Successfully settled customer orders</small></div>
+    <div><span>VERIFIED REFUNDS</span><strong>₵{{ verified_refunds|floatformat:2|intcomma }}</strong><small>Confirmed refunded amount during period</small></div>
+    <div><span>ORDER REQUESTS</span><strong>{{ order_total }}</strong><small>Includes pending and unverified enquiries</small></div>
+  </div>
+  <div class="ops-insights-panels">
+    <section class="ops-insights-panel">
+      <div class="ops-panel-head"><div><p class="eyebrow">Verified only</p><h3>Acquisition activity.</h3></div><span>Last 14 days</span></div>
+      <div class="ops-revenue-chart" aria-label="Daily value of independently verified artwork orders over the last 14 days">
+        {% for point in bars %}<div class="ops-chart-bar" title="{{ point.label }} · ₵{{ point.value|floatformat:2|intcomma }}"><div style="height:{{ point.height }}%" {% if point.value == 0 %}class="ops-empty-bar"{% endif %}></div><span>{% if forloop.counter|divisibleby:2 %}{{ point.label|slice:":2" }}{% else %}&nbsp;{% endif %}</span></div>{% endfor %}
+      </div>
+      {% if not has_sales %}<p class="note">No verified artwork sales in this chart period. No simulated revenue is displayed.</p>{% endif %}
+    </section>
+    <section class="ops-insights-panel">
+      <p class="eyebrow">Collector pipeline</p><h3>Beyond the sale.</h3>
+      <div class="ops-pipeline-line"><span>Custom art enquiries</span><strong>{{ commissions_total }}</strong></div>
+      <div class="ops-pipeline-line"><span>Awaiting commission review</span><strong>{{ commissions_pending }}</strong></div>
+      <div class="ops-pipeline-line"><span>Verified collector accounts</span><strong>{{ collector_accounts }}</strong></div>
+      <div class="ops-pipeline-line"><span>Artwork saves (all time)</span><strong>{{ wishlist_saves }}</strong></div>
+      <div class="ops-pipeline-line"><span>Catalogue works with stock</span><strong>{{ artwork_stock }}</strong></div>
+      <div class="ops-pipeline-actions"><a class="text-link" href="{% url 'commission_ops' %}">Review commissions ↗</a><a class="text-link" href="{% url 'finance_ops' %}">Finance desk ↗</a></div>
+    </section>
+  </div>
+  <div class="ops-insights-panels">
+    <section class="ops-insights-panel"><p class="eyebrow">Actual paid acquisitions</p><h3>Paintings collected.</h3>
+      {% for item in top_sales %}<div class="ops-pipeline-line"><span>{{ item.artwork_title }}</span><strong>{{ item.qty }}</strong></div>
+      {% empty %}<p class="note">Artwork acquisition rankings will appear after verified payments.</p>{% endfor %}
+    </section>
+    <section class="ops-insights-panel"><p class="eyebrow">The collector's eye</p><h3>Most saved works.</h3>
+      {% for item in top_saved %}<div class="ops-pipeline-line"><span><a href="{% url 'artwork_detail' item.slug %}" target="_blank" rel="noopener">{{ item.title }}</a></span><strong>{{ item.saves }}</strong></div>
+      {% empty %}<p class="note">Favourite artworks will appear as visitors save them.</p>{% endfor %}
+    </section>
+  </div>
+  <p class="note" style="margin-top:32px">This dashboard is restricted to staff with financial management permission. Pending orders are not revenue. Refund and payment claims are recognised only after authenticated provider status verification. No visitor-level tracking is required.</p>
+</div></section>
+{% endblock %}

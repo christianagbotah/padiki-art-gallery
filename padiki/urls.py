@@ -2,11 +2,12 @@ from django.conf import settings
 from django.urls import include, path
 from django.contrib.auth.views import PasswordResetConfirmView
 from django.shortcuts import redirect
+from django.views.generic import TemplateView
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from gallery.sitemaps import gallery_sitemap
-from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views
+from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff
 
 urlpatterns = [
     path("account/set-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="registration/padiki_password_set.html", success_url="/admin/login/?password_set=1"), name="padiki_set_password"),
@@ -17,6 +18,24 @@ urlpatterns = [
     path("art-preview-v2/<str:kind>/<path:rel>", protected_media.wagtail_media, name="protected_media_v2"),
     path("art-preview/<str:kind>/<path:rel>", protected_media.wagtail_media, name="protected_media"),
     path("wp-content/uploads/<path:rel>", protected_media.legacy_image, name="protected_legacy_media"),
+    path("collector/", collector_accounts.account_home, name="collector_home"),
+    path("collector/join/", collector_accounts.account_join, name="collector_join"),
+    path("collector/check-email/", TemplateView.as_view(template_name="gallery/collector_check_email.html"), name="collector_check_email"),
+    path("collector/activate/<uidb64>/<token>/", collector_accounts.account_activate, name="collector_activate"),
+    path("collector/resend-verification/", collector_accounts.resend_verification, name="collector_resend"),
+    path("collector/sign-in/", collector_accounts.account_login, name="collector_login"),
+    path("collector/sign-out/", collector_accounts.account_logout, name="collector_logout"),
+    path("collector/reset-password/", collector_accounts.SecureCollectorPasswordReset.view, name="collector_reset"),
+    path("collector/reset-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="gallery/collector_reset_confirm.html", success_url="/collector/sign-in/?reset=1"), name="collector_password_reset_confirm"),
+    path("collector/saved/", collector_accounts.saved_artworks, name="collector_saved"),
+    path("collector/save/<slug:slug>/", collector_accounts.toggle_saved, name="toggle_saved"),
+    path("commission/", commissions.commission_request, name="commission_request"),
+    path("commission/received/", commissions.commission_received, name="commission_received"),
+    path("ops/commissions/", commission_staff.commission_ops, name="commission_ops"),
+    path("ops/commissions/<str:reference>/status/", commission_staff.commission_status, name="commission_status"),
+    path("ops/commission-photo/<str:reference>/", commissions.commission_reference_photo, name="commission_reference_photo"),
+    path("ops/insights/", ops_insights.sales_insights, name="sales_insights"),
+    path("ops/insights/export/", ops_insights.export_sales_csv, name="sales_csv"),
     path("shop/", views.shop, name="shop"),
     path("collections/", views.collections, name="collections"),
     path("artwork/<slug:slug>/", views.artwork_detail, name="artwork_detail"),

@@ -30,7 +30,7 @@ def _cart_items(request):
             qty = 0
         if not artwork.can_buy or qty <= 0:
             continue
-        qty = min(qty, artwork.inventory, 20)
+        qty = min(qty, artwork.available_quantity, 20)
         total = artwork.selling_price * qty
         items.append({"artwork": artwork, "quantity": qty, "total": total})
         subtotal += total
@@ -92,7 +92,7 @@ def add_to_cart(request, pk):
     if not isinstance(cart, dict):
         cart = {}
     current = int(cart.get(str(pk), 0))
-    cart[str(pk)] = min(artwork.inventory, current + quantity, 20)
+    cart[str(pk)] = min(artwork.available_quantity, current + quantity, 20)
     request.session["padiki_cart"] = cart
     request.session.modified = True
     messages.success(request, f"{artwork.title} was added to your collection bag.")
@@ -118,6 +118,8 @@ def checkout(request):
         return redirect("shop")
     if request.method == "POST":
         form = CheckoutForm(request.POST)
+        if form.is_valid() and request.user.is_authenticated and form.cleaned_data["email"].strip().lower() != request.user.email.strip().lower():
+            form.add_error("email", "Please use your verified collector email address while signed in.")
         if form.is_valid():
             if not cache.add("padiki-checkout:" + request.session.session_key, "1", timeout=8):
                 messages.error(request, "Your order is being processed. Please avoid submitting twice.")
@@ -125,10 +127,12 @@ def checkout(request):
             with transaction.atomic():
                 for entry in items:
                     artwork = Artwork.objects.select_for_update().get(pk=entry["artwork"].pk)
-                    if not artwork.can_buy or artwork.inventory < entry["quantity"]:
+                    if not artwork.can_buy or artwork.available_quantity < entry["quantity"]:
                         messages.error(request, "An artwork is no longer available in the requested quantity.")
                         return redirect("cart")
-                order = Order.objects.create(customer_name=form.cleaned_data["customer_name"],
+                order = Order.objects.create(
+                    collector=request.user if request.user.is_authenticated else None,
+                    customer_name=form.cleaned_data["customer_name"],
                     email=form.cleaned_data["email"], phone=form.cleaned_data["phone"],
                     fulfilment=form.cleaned_data["fulfilment"],
                     delivery_address=form.cleaned_data["delivery_address"],
@@ -245,4 +249,4 @@ def contact(request):
     return render(request, "gallery/contact.html", {"form": form})
 
 def robots(request):
-    return HttpResponse("User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /django-admin/\nDisallow: /checkout/\nDisallow: /cart/\nDisallow: /ops/\nDisallow: /payments/\nSitemap: https://padikiartgallery.com/sitemap.xml\n", content_type="text/plain")
+    return HttpResponse("User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /django-admin/\nDisallow: /checkout/\nDisallow: /cart/\nDisallow: /ops/\nDisallow: /collector/\nDisallow: /commission/received/\nDisallow: /payments/\nSitemap: https://padikiartgallery.com/sitemap.xml\n", content_type="text/plain")

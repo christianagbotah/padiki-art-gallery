@@ -10,7 +10,10 @@ DB="$TARGET/pg-$STAMP.dump"
 "$PG/pg_dump" -h "$APP/var/pgsocket" -p 55452 -Fc padiki_gallery -f "$DB"
 chmod 600 "$DB"
 if [ "$(date +%u)" -eq 7 ]; then
-  tar -C "$APP" -czf "$TARGET/media-$STAMP.tar.gz" media
+  # Include uploaded private commission references, never publish them under /media.
+  PATHS=(media)
+  if [ -d "$APP/var/private_commissions" ]; then PATHS+=(var/private_commissions); fi
+  tar -C "$APP" -czf "$TARGET/media-$STAMP.tar.gz" "${PATHS[@]}"
   chmod 600 "$TARGET/media-$STAMP.tar.gz"
 fi
 find "$TARGET" -maxdepth 1 -name 'pg-*.dump' -mtime +14 -delete

@@ -148,3 +148,17 @@ Set **only in the secured VPS `var/production.env`** (never in source control):
 - Production migration `gallery/migrations/0004_*.py` adds four related models without deleting existing records.
 - Always run the dedicated Padiki PostgreSQL backup before migrating. Collect static files BEFORE Gunicorn reload because `CompressedManifestStaticFilesStorage` uses hashed manifests.
 - Public image CDN verification is currently passing for all 11 known legacy artwork images (20 November 2026). Recheck after any CDN changes; purge the Padiki zone if mismatches appear.
+
+## Collector membership, commissions and insights — 20 November 2026
+
+- Public **My Gallery** and mobile **Saved** navigation; save or remove paintings using secure POST + CSRF. Anonymous favourites remain in session (50 max); logged-in favourites are stored uniquely per collector.
+- Private collector dashboard: /collector/ with saved works, account-owned artwork orders, signed order-status links, commission history and status. Logged-in checkout must use the registered email.
+- Registration /collector/join/, sign in /collector/sign-in/, verification /collector/activate/..., resend /collector/resend-verification/ and password reset /collector/reset-password/. Passwords are validated and email verification is mandatory. New accounts stay inactive until verified. Authentication is rate-limited by hashed visitor identifiers.
+- **SMTP is currently not configured. Registration, resend and recovery fail closed**, rather than creating unusable accounts or logging live verification tokens. Configure Padiki's own SMTP in production.env, test real delivery, then verify the onboarding sequence. Never use another client's email credentials.
+- Public /commission/ includes original paintings, portraits, murals and corporate/hospitality art, dimensions, colours, budgets, completion date, brief, secure reference URL and one optional image. Validated reference photos are resized and re-encoded to remove metadata; saved outside the public media directory at var/private_commissions with 0700 directory and 0600 file permissions.
+- Staff use restricted /ops/commissions/ for review, stage approvals and recorded status transitions; /ops/commission-photo/... is staff-only. Wagtail direct status editing is read-only to preserve transition history. Enquiries do not initiate charges or guarantees. Submission attempts are rate-limited.
+- Weekly secure media backups also include the private commission reference-photo directory when present. No uploads are served from public /media.
+- Restricted /ops/insights/ financial dashboard: 7, 30, 90 or 365 days; verified payment value, verified refunds, order requests, collector accounts, custom commissions and popular saved or purchased works. Unpaid or pending orders are not recognised as revenue. Staff CSV export is available at /ops/insights/export/.
+- Public /commission/ appears in sitemap with factual Service structured data. Private collector, finance, checkout and commission management URLs are noindex and bypass offline service-worker caching.
+- Full isolated regression suite: **34/34 tests passed** across pre-existing checkout, Hubtel refund, image security, certificates, reservations and the new collector, commission and analytics features.
+- Live Hubtel charging and refunds are still disabled pending Padiki merchant credentials, whitelisted VPS IP and explicitly authorised real-money acceptance testing. The mobile experience is an installable PWA, not a native app store binary.
