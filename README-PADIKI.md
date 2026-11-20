@@ -64,7 +64,7 @@ To roll back safely, first inspect current domain config and take an up-to-date 
 - New Wagtail preview URLs use `/art-preview-v2/images/...`; old `/media` direct static access is denied, anonymous original Wagtail images are forbidden, and private original files remain available only to authenticated CMS staff. Legacy WordPress image URLs now use the classification gateway too.
 - Print CSS and JS only restrict artwork captures, not people/journal/event photographs; no browser can reliably prevent operating system screenshots or photography of a screen. The critical copyright control is the watermarked public artwork pixels.
 - Protected derived cache under `media/_watermarked_public` is disposable; do not delete Wagtail originals. Only an internal Nginx X-Accel endpoint can serve this cache.
-- **Cloudflare old CDN HITs remain a blocker:** One old WordPress artwork URL still serves a previously unwatermarked cached image (`/wp-content/uploads/2023/06/BATAKARI.jpg`) as of 20 November 2026. In Padiki's Cloudflare dashboard, choose **Caching > Configuration > Purge Everything** to invalidate old edge caches; or configure a scoped cache purge token and run `scripts/purge_cloudflare_cache.py`. Afterward, run `scripts/verify_public_image_security.sh` and ensure it passes. Never claim old CDN URLs fully protected until this is resolved.
+- **Cloudflare edge validation (20 November 2026):** The former stale image was refreshed. `scripts/verify_public_image_security.sh` now passes. A follow-up `scripts/audit_legacy_art_cdn.py` compared all 11 recognised historical painting-image files: 11 matched VPS-origin watermarked bytes, 0 stale. If an old unwatermarked edge copy reappears, purge Padiki's Cloudflare zone cache and rerun both checks; do not assume older cache assets are permanently eliminated.
 
 ## Hubtel hosted checkout and refunds (merchant activation required)
 
@@ -103,7 +103,7 @@ Set **only in the secured VPS `var/production.env`** (never in source control):
 - Full mobile-responsive homepage, shop, category browsing, individual artwork pages, artist bio, journal/events, contact, cart and status. Touch-friendly fixed bottom dock on phones and sticky main nav; smooth image/section transitions respect `prefers-reduced-motion`.
 - Installable PWA manifest and offline information page; service worker does **not** cache checkout, cart, account, payment, order, CMS or images. This is an **app-like installable website**, not a compiled Android/iOS native mobile package.
 - SEO covers editorial metadata, canonicals, OG/social images, sitemap with artwork pages, ArtGallery/LocalBusiness identity, Product and BreadcrumbList schema, plus BlogPosting/event schema where factual data exists. Existing published articles have migrated descriptions improved in the Wagtail CMS.
-- Static files use hashed Django ManifestStaticFilesStorage and require `manage.py collectstatic` **before running tests**; 15 isolated tests passed for order requests, payments, refunds, client links and differentiated image delivery.
+- Static files use hashed Django ManifestStaticFilesStorage and require `manage.py collectstatic` **before running tests**; 23 isolated tests passed across orders, checkout verification, refunds, signed links, image protection and collector services.
 
 ## Production maintenance
 
@@ -147,4 +147,4 @@ Set **only in the secured VPS `var/production.env`** (never in source control):
 - New tests: `gallery.test_collector`. Existing security, checkout, Hubtel and refund tests continue in the full suite.
 - Production migration `gallery/migrations/0004_*.py` adds four related models without deleting existing records.
 - Always run the dedicated Padiki PostgreSQL backup before migrating. Collect static files BEFORE Gunicorn reload because `CompressedManifestStaticFilesStorage` uses hashed manifests.
-- Public image CDN historical issue remains: the Cloudflare cached WordPress painting still needs purging by the zone owner to invalidate previously exposed unwatermarked versions.
+- Public image CDN verification is currently passing for all 11 known legacy artwork images (20 November 2026). Recheck after any CDN changes; purge the Padiki zone if mismatches appear.
