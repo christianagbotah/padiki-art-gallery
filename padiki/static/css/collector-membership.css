@@ -121,3 +121,7 @@
 @media(max-width:530px){.collector-stats{grid-template-columns:1fr}.collector-stats a{display:flex;justify-content:space-between;align-items:center}.collector-stats strong{font-size:37px}.collector-hub-header h2{font-size:49px}.ops-insights-metrics{grid-template-columns:1fr 1fr;gap:8px}.ops-insights-metrics>div{padding:17px 12px}.ops-insights-metrics strong{font-size:30px}.ops-revenue-chart{gap:5px}.collector-order-row{padding:18px 0}.account-result{padding:20px 0 60px}}
 
 .art-card{position:relative}.art-card-saved{position:absolute;z-index:6;top:12px;right:12px}.art-card-saved button{min-width:39px;min-height:39px}.collector-entry-form .gallery-field input{font-size:16px}
+
+.commission-hero-cta{margin-top:20px!important;display:inline-flex!important;min-height:47px;align-items:center}
+#commission-form{scroll-margin-top:100px}
+@media(max-width:650px){.commission-hero-cta{margin-top:13px!important}.collector-entry-form .account-unavailable p:last-child{margin-top:20px}.commission-form-card{scroll-margin-top:120px}}

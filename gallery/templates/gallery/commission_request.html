@@ -3,7 +3,7 @@
 {% block meta_description %}Commission a custom painting, personal portrait, mural or original artwork with Padiki Art Gallery in Accra, Ghana. Share your creative vision.{% endblock %}
 {% block extra_meta %}<script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"Original artwork commissions","serviceType":"Commissioned paintings, portraits, murals and original art","provider":{"@id":"https://padikiartgallery.com/#gallery"},"areaServed":{"@type":"Country","name":"Ghana"},"url":"https://padikiartgallery.com/commission/","description":"Enquire about custom original painting, personal portraits and bespoke artwork. All commission pricing and terms are quoted individually."}</script>{% endblock %}
 {% block content %}
-<section class="page-hero dark commission-hero"><div class="container"><p class="eyebrow light">A personal expression</p><h1>Art made for you.</h1><p>Collaborate with the gallery to create a work inspired by your story, space or imagination.</p></div></section>
+<section class="page-hero dark commission-hero"><div class="container"><p class="eyebrow light">A personal expression</p><h1>Art made for you.</h1><p>Collaborate with the gallery to create a work inspired by your story, space or imagination.</p><a class="button button-light commission-hero-cta" href="#commission-form">Share your vision ↗</a></div></section>
 <section class="section"><div class="container commission-grid">
   <div class="commission-intro">
     <p class="eyebrow">An invitation to imagine</p><h2>Begin with a conversation.</h2>
@@ -15,7 +15,7 @@
     </div>
     <p class="note">Submitting this form does not require payment or guarantee that a commission will be accepted. Your inspiration photographs are private to authorised gallery staff.</p>
   </div>
-  <div class="commission-form-card"><p class="eyebrow">Request a bespoke artwork</p><h2>Tell us your idea.</h2><p>Share as much detail as you can. Fields marked * are required.</p>
+  <div class="commission-form-card" id="commission-form"><p class="eyebrow">Request a bespoke artwork</p><h2>Tell us your idea.</h2><p>Share as much detail as you can. Fields marked * are required.</p>
   <form method="post" enctype="multipart/form-data" class="gallery-form">{% csrf_token %}
   {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
   {% for field in form %}{% if field.is_hidden %}{{ field }}{% elif field.name == "consent" %}<label class="gallery-consent">{{ field }} <span>{{ field.label }} * · <a href="/privacy-policy/" target="_blank" rel="noopener noreferrer">Privacy Policy</a></span></label>{% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}{% else %}
