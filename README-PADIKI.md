@@ -197,3 +197,8 @@ Set **only in the secured VPS `var/production.env`** (never in source control):
 - Art remains watermarked; people, gallery interiors and ordinary journal images remain unwatermarked. Artwork copyright protection is not bypassed by the viewing feature.
 - Isolated test module `gallery.test_viewing` covers requests, anonymous and account access, invalid dates, rate limits, CSRF, calendar conflicts, approvals, cancellation, visit completion and virtual join URLs. The existing checkout, refunds, art security, collector and commission tests remain part of the full regression suite.
 - Production changes introduce additive Django migrations `gallery.0010` and `gallery.0011`; preserve existing artworks, orders, stories and customer data. Take a fresh Padiki PostgreSQL backup BEFORE deploying.
+
+### Cloudflare robots cache note — November 20, 2026
+- Origin `/robots.txt` now sends `Cache-Control: no-store, max-age=0, must-revalidate` and includes `Disallow: /viewing/request/` and `Disallow: /viewing/received/`.
+- Cloudflare edge was still serving an earlier cache HIT of `/robots.txt` with `max-age=14400`, so the newest disallow rules may not appear immediately on the unmodified public URL. A cache-busting query showed the updated origin content. **Purge specifically `/robots.txt` in Padiki's Cloudflare cache**, or let the earlier TTL expire. Only Padiki's Cloudflare zone should be affected, not other sites.
+- This edge-cache mismatch does not change the actual Django authentication controls, private noindex and no-store page headers, or physical blocking of original artwork files.
