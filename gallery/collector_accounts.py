@@ -51,6 +51,16 @@ def _merge_saved(request, user):
             email__iexact=user.email,
         ).update(customer=user)
         request.session.pop("padiki_commission_refs",None)
+    # Claim earlier appointment enquiries from this browser only when the
+    # visitor email matches the verified collector account.
+    refs=request.session.get("padiki_viewing_refs",[])
+    if isinstance(refs,list) and refs:
+        from .models import GalleryViewingRequest
+        GalleryViewingRequest.objects.filter(
+            reference__in=refs[:10],customer__isnull=True,
+            email__iexact=user.email,
+        ).update(customer=user)
+        request.session.pop("padiki_viewing_refs",None)
     for artwork_id in _session_saved(request):
         if Artwork.objects.filter(pk=artwork_id).exists():
             CollectorWishlist.objects.get_or_create(user=user, artwork_id=artwork_id)
@@ -205,8 +215,10 @@ def account_home(request):
     commissions = CommissionRequest.objects.filter(customer=request.user)[:20]
     from .order_access import link_for_order
     order_rows=[{"order":order,"link":link_for_order(order)} for order in orders]
+    from .models import GalleryViewingRequest
+    viewings=GalleryViewingRequest.objects.filter(customer=request.user).select_related("artwork").order_by("-created_at")[:20]
     response = render(request, "gallery/collector_home.html",
-                      {"saved":saved,"saved_total":saved_total, "order_rows":order_rows, "commissions":commissions})
+                      {"saved":saved,"saved_total":saved_total, "order_rows":order_rows, "commissions":commissions,"viewings":viewings})
     response["Cache-Control"] = "private, no-store"
     response["X-Robots-Tag"] = "noindex, nofollow"
     return response

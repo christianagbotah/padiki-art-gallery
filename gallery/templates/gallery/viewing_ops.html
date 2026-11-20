@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Gallery Viewing Desk | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark viewing-ops-hero"><div class="container">
+  <p class="eyebrow light">Restricted gallery operations</p>
+  <h1>Viewing appointments.</h1>
+  <p>Private appointments deserve personal attention. Review requests, prevent booking conflicts and confirm with collectors.</p>
+</div></section>
+<section class="section"><div class="container">
+  <div class="viewing-ops-head">
+    <div><p class="eyebrow">The viewing calendar</p><h2>Welcome your collectors.</h2></div>
+    <div class="viewing-ops-links"><a class="text-link" href="{% url 'commission_ops' %}">Commission enquiries ↗</a><a class="text-link" href="{% url 'finance_ops' %}">Finance desk ↗</a><a class="text-link" href="{% url 'sales_insights' %}">Gallery insights ↗</a></div>
+  </div>
+  <div class="viewing-ops-stats">
+    <div><span>AWAITING REVIEW</span><strong>{{ summary.awaiting }}</strong><small>Unconfirmed visitor enquiries</small></div>
+    <div><span>UPCOMING CONFIRMED</span><strong>{{ summary.confirmed }}</strong><small>Future booked appointments</small></div>
+    <div><span>COMPLETED VIEWINGS</span><strong>{{ summary.past }}</strong><small>Recorded visits</small></div>
+  </div>
+  <form method="get" class="viewing-ops-filter">
+    <label for="filter-visit-date">Preferred date</label><input type="date" id="filter-visit-date" name="date" value="{{ date_filter }}">
+    <label for="filter-visit-status">Request stage</label>
+    <select name="status" id="filter-visit-status"><option value="">All statuses</option>{% for value,label in status_options %}<option value="{{ value }}" {% if value == status_filter %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <button class="button button-outline" type="submit">Apply filters</button><a class="text-link" href="{% url 'viewing_ops' %}">Clear</a>
+  </form>
+  <p class="note">All times use Ghana local time (GMT). Requests are tentative until a member of staff approves them. To avoid simultaneous appointments, confirmation checks a 90-minute exclusive calendar window, even across virtual and in-person visits.</p>
+  <div class="viewing-ops-list">
+    {% for booking in bookings %}
+    <article class="viewing-ops-card">
+      <div class="viewing-ops-card-header">
+        <div><p class="eyebrow">{{ booking.reference }} · {{ booking.created_at|date:"d M Y H:i" }}</p><h3>{{ booking.preferred_date|date:"D, j M Y" }} · {{ booking.preferred_time|time:"H:i" }}</h3></div>
+        <span class="collector-state">{{ booking.get_status_display }}</span>
+      </div>
+      <div class="viewing-ops-card-grid">
+        <div>
+          <p><strong>Visitor:</strong> {{ booking.name }}</p>
+          <p><strong>Contact:</strong> <a href="mailto:{{ booking.email }}">{{ booking.email }}</a> · {{ booking.phone }}</p>
+          <p><strong>Mode:</strong> {{ booking.get_mode_display }}</p>
+          <p><strong>Guests:</strong> {{ booking.number_of_guests }}</p>
+          {% if booking.artwork %}<p><strong>Artwork:</strong> <a class="text-link" href="{% url 'artwork_detail' booking.artwork.slug %}" target="_blank" rel="noopener noreferrer">{{ booking.artwork.title }} ↗</a></p>{% endif %}
+          {% if booking.message %}<div class="viewing-ops-visitor-note"><h4>Visitor's message</h4><p>{{ booking.message|linebreaksbr }}</p></div>{% endif %}
+          {% if booking.staff_note %}<div class="viewing-ops-staff-note"><h4>Staff note</h4><p>{{ booking.staff_note }}</p></div>{% endif %}
+        </div>
+        <div class="viewing-ops-actions">
+          <h4>Gallery decision</h4>
+          {% if booking.status == "requested" %}
+          <form method="post" action="{% url 'viewing_decision' booking.reference %}" class="gallery-form">{% csrf_token %}
+            <label for="decision-{{ booking.pk }}">Decision</label>
+            <select id="decision-{{ booking.pk }}" name="status"><option value="confirmed">Confirm appointment</option><option value="declined">Decline proposed time</option></select>
+            {% if booking.mode == 'virtual' %}<label for="meeting-{{ booking.pk }}">Private virtual meeting link (HTTPS; required to confirm)</label><input id="meeting-{{ booking.pk }}" type="url" name="meeting_url" placeholder="https://meet.google.com/..." maxlength="400">{% endif %}
+            <label for="instructions-{{ booking.pk }}">Visitor instructions (shown only after confirmation)</label><textarea id="instructions-{{ booking.pk }}" name="visit_instructions" maxlength="500" rows="2" placeholder="Location notes, accessibility or how to join"></textarea>
+            <label for="note-{{ booking.pk }}">Internal note (not shown publicly)</label>
+            <textarea id="note-{{ booking.pk }}" name="staff_note" maxlength="500" rows="2"></textarea>
+            <label for="confirm-{{ booking.pk }}">Confirm request number</label>
+            <input id="confirm-{{ booking.pk }}" name="confirm" required placeholder="{{ booking.reference }}">
+            <button class="button button-outline" type="submit">Record decision ↗</button>
+          </form>
+          {% elif booking.status == "confirmed" %}
+          <form method="post" action="{% url 'viewing_decision' booking.reference %}" class="gallery-form">{% csrf_token %}
+            <label for="complete-{{ booking.pk }}">Update appointment</label><select id="complete-{{ booking.pk }}" name="status"><option value="completed">Mark viewing completed</option><option value="cancelled">Cancel appointment</option></select>
+            <label for="end-note-{{ booking.pk }}">Internal note</label><textarea id="end-note-{{ booking.pk }}" name="staff_note" maxlength="500" rows="2"></textarea>
+            <label for="end-confirm-{{ booking.pk }}">Confirm request number</label><input id="end-confirm-{{ booking.pk }}" name="confirm" placeholder="{{ booking.reference }}" required>
+            <button class="button button-outline" type="submit">Update appointment ↗</button>
+          </form>
+          {% else %}<p class="note">This appointment is closed. Status changes are preserved in the audit history.</p>{% endif %}
+          {% if booking.audit_events.exists %}
+          <details class="viewing-audit"><summary>View decision history</summary>
+          {% for event in booking.audit_events.all %}
+            <p>{{ event.created_at|date:"d M Y H:i" }} · {{ event.from_status|title }} → {{ event.to_status|title }} · {{ event.actor.username|default:"Visitor" }}{% if event.note %} · {{ event.note }}{% endif %}</p>
+          {% endfor %}</details>{% endif %}
+        </div>
+      </div>
+    </article>
+    {% empty %}
+      <div class="collector-empty"><h3>No viewing requests to show.</h3><p>New visitor preferences will appear here. Adjust your date or status filter to see other requests.</p></div>
+    {% endfor %}
+  </div>
+</div></section>
+{% endblock %}

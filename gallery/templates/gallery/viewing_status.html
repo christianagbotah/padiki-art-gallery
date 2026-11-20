@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% load wagtailimages_tags %}
+{% block title %}Private Viewing {{ booking.reference }} | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark viewing-status-hero"><div class="container">
+  <p class="eyebrow light">Your private gallery experience</p>
+  <h1>Make space for art.</h1>
+  <p>Viewing request {{ booking.reference }}</p>
+</div></section>
+<section class="section"><div class="container viewing-status-grid">
+  <div class="viewing-status-main">
+    <p class="eyebrow">Appointment journey</p>
+    <h2>{{ booking.get_status_display }}</h2>
+    {% if booking.status == 'requested' %}<p>Your preference is recorded. The gallery must approve availability before this becomes an appointment.</p>
+    {% elif booking.status == 'confirmed' %}<p>The gallery has confirmed this appointment. Please contact the team for exact directions or your private virtual viewing instructions.</p>
+    {% elif booking.status == 'declined' %}<p>The proposed appointment could not be accommodated. You can send a new request for another day or time.</p>
+    {% elif booking.status == 'cancelled' %}<p>This request has been cancelled. You're welcome to request another viewing when you're ready.</p>
+    {% elif booking.status == 'completed' %}<p>Thank you for visiting Padiki Art Gallery. We look forward to seeing you again.</p>{% endif %}
+    <dl class="viewing-status-facts">
+      <div><dt>Reference</dt><dd>{{ booking.reference }}</dd></div>
+      <div><dt>Format</dt><dd>{{ booking.get_mode_display }}</dd></div>
+      <div><dt>Preferred date</dt><dd>{{ booking.preferred_date|date:"l, j F Y" }}</dd></div>
+      <div><dt>Preferred time</dt><dd>{{ booking.preferred_time|time:"H:i" }} GMT (Accra)</dd></div>
+      <div><dt>Visitors</dt><dd>{{ booking.number_of_guests }}</dd></div>
+      {% if booking.artwork %}<div><dt>Artwork</dt><dd><a class="text-link" href="{% url 'artwork_detail' booking.artwork.slug %}">{{ booking.artwork.title }} ↗</a></dd></div>{% endif %}
+    </dl>
+    {% if booking.status == 'confirmed' %}
+      {% if booking.mode == 'virtual' and booking.meeting_url %}
+        <div class="viewing-private-meeting"><p class="eyebrow">Your private virtual viewing</p><h3>Your gallery meeting is ready.</h3><a href="{{ booking.meeting_url }}" class="button" target="_blank" rel="noopener noreferrer">Join your secure viewing ↗</a><p class="note">Keep this appointment link private and join at the confirmed Ghana time.</p></div>
+      {% elif booking.mode == 'gallery' %}<div class="viewing-private-note"><p class="eyebrow">Meeting at Padiki</p><p>{{ gallery_settings.address|default:"Accra, Ghana" }}. Please contact the gallery if you need exact directions.</p></div>{% endif %}
+      {% if booking.visit_instructions %}<div class="viewing-private-note"><p class="eyebrow">Details from the gallery</p><p>{{ booking.visit_instructions }}</p></div>{% endif %}
+    {% endif %}
+    {% if booking.message %}<div class="viewing-private-note"><p class="eyebrow">Your message</p><p>{{ booking.message|linebreaksbr }}</p></div>{% endif %}
+    <div class="viewing-status-actions">
+      {% if can_cancel %}
+      <details class="viewing-cancel-confirm"><summary>Cancel this request</summary><p class="note">Cancellation is immediate. To reschedule, submit a new request.</p>
+        <form action="{% url 'viewing_cancel' booking.reference %}" method="post">{% csrf_token %}
+          <button class="button button-outline" type="submit">Confirm cancellation</button>
+        </form>
+      </details>
+      {% endif %}
+      <a class="button" href="{% url 'viewing_request' %}">Request another viewing ↗</a>
+    </div>
+    <p class="note">This page belongs to your private booking request. Guest access remains in the browser session that submitted it. Don't share private request information publicly.</p>
+  </div>
+  <aside class="viewing-status-aside"><p class="eyebrow light">Meet the art, not just the image</p>
+    <h2>The next conversation begins here.</h2>
+    <p>Questions about artwork, directions, accessibility or virtual meeting details? The gallery will be happy to assist.</p>
+    <a class="button button-light" href="{% url 'contact' %}">Contact the gallery ↗</a>
+    {% if booking.artwork and booking.artwork.image %}
+      {% image booking.artwork.image width-650 as art %}
+      <img src="{{ art.url }}" alt="Watermarked gallery artwork: {{ booking.artwork.title }}" loading="lazy" width="{{ art.width }}" height="{{ art.height }}">
+    {% endif %}
+  </aside>
+</div></section>
+{% endblock %}

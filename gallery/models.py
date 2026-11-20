@@ -433,3 +433,85 @@ class CommissionMessage(models.Model):
         ordering = ['created_at', 'pk']
     def __str__(self):
         return f'{self.request.reference} · {"Gallery" if self.from_gallery else "Collector"}'
+
+
+@register_snippet
+class GalleryViewingRequest(models.Model):
+    """An enquiry for a private visit. A preferred time is never a confirmed slot."""
+    STATUS = [
+        ("requested", "Awaiting gallery confirmation"),
+        ("confirmed", "Confirmed by gallery"),
+        ("declined", "Unavailable / declined"),
+        ("cancelled", "Cancelled"),
+        ("completed", "Visit completed"),
+    ]
+    MODES = [
+        ("gallery", "Visit the gallery in Accra"),
+        ("virtual", "Virtual artwork viewing"),
+    ]
+    reference = models.CharField(max_length=35, unique=True, editable=False)
+    customer = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name="padiki_viewing_requests")
+    artwork = models.ForeignKey(Artwork, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name="viewing_requests")
+    name = models.CharField(max_length=160)
+    email = models.EmailField()
+    phone = models.CharField(max_length=40)
+    mode = models.CharField(max_length=12, choices=MODES)
+    preferred_date = models.DateField(db_index=True)
+    preferred_time = models.TimeField()
+    number_of_guests = models.PositiveSmallIntegerField(default=1)
+    message = models.TextField(blank=True)
+    status = models.CharField(max_length=15, choices=STATUS, default="requested", db_index=True)
+    staff_note = models.TextField(blank=True)
+    meeting_url = models.URLField(max_length=400, blank=True, help_text="Private virtual appointment link; confirmed bookings only")
+    visit_instructions = models.CharField(max_length=500, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+    decided_by = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="padiki_viewing_decisions")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    panels = [
+        MultiFieldPanel([
+            FieldPanel("reference", read_only=True), FieldPanel("name", read_only=True),
+            FieldPanel("email", read_only=True), FieldPanel("phone", read_only=True),
+            FieldPanel("artwork", read_only=True),
+        ], heading="Visitor details"),
+        MultiFieldPanel([
+            FieldPanel("mode", read_only=True), FieldPanel("preferred_date", read_only=True),
+            FieldPanel("preferred_time", read_only=True), FieldPanel("number_of_guests", read_only=True),
+            FieldPanel("message", read_only=True),
+        ], heading="Requested visit"),
+        MultiFieldPanel([
+            FieldPanel("status", read_only=True), FieldPanel("staff_note", read_only=True),
+            FieldPanel("confirmed_at", read_only=True),FieldPanel("meeting_url", read_only=True),
+            FieldPanel("visit_instructions", read_only=True),
+        ], heading="Gallery operations — approve in Viewing Desk to preserve audit"),
+    ]
+    class Meta:
+        ordering = ["-created_at"]
+        indexes = [models.Index(fields=["preferred_date", "status"])]
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = "PAD-VIEW-" + timezone.now().strftime("%y%m%d") + "-" + uuid.uuid4().hex[:8].upper()
+        super().save(*args, **kwargs)
+    def __str__(self):
+        return self.reference + " · " + self.name
+
+
+class GalleryViewingEvent(models.Model):
+    request = models.ForeignKey(GalleryViewingRequest, on_delete=models.CASCADE, related_name="audit_events")
+    from_status = models.CharField(max_length=15)
+    to_status = models.CharField(max_length=15)
+    actor = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL)
+    note = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class GalleryViewingCalendarLock(models.Model):
+    """Single-row transaction lock serializes staff slot approvals across workers."""
+    name = models.CharField(max_length=24, primary_key=True, default="padiki", editable=False)
+    class Meta:
+        verbose_name = "Internal gallery viewing calendar lock"

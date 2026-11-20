@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="{% static 'css/order-collector.css' %}">
   <link rel="stylesheet" href="{% static 'css/collector-membership.css' %}">
   <link rel="stylesheet" href="{% static 'css/collector-services.css' %}">
+  <link rel="stylesheet" href="{% static 'css/viewing.css' %}">
   <link rel="manifest" href="{% static 'site.webmanifest' %}">
   <link rel="apple-touch-icon" href="{% static 'brand/padiki-icon-192.png' %}">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -50,6 +51,7 @@
         <a href="/about/">Our Story</a>
         <a href="/journal/">Journal</a>
         <a href="/events/">Events</a>
+        <a href="{% url 'viewing_request' %}" {% if request.path == '/viewing/' %}aria-current="page"{% endif %}>Viewings</a>
         <a href="/commission/">Commission</a>
         <a href="/contact/">Contact</a>
         <a href="{% if request.user.is_authenticated %}{% url 'collector_home' %}{% else %}{% url 'collector_saved' %}{% endif %}">My gallery</a>
@@ -63,7 +65,7 @@
   <section class="footer-contact">
     <div class="container footer-contact-inner">
       <div><p class="eyebrow light">COME SEE THE ART</p><h2>Something beautiful<br>begins with a visit.</h2></div>
-      <a class="button button-light" href="/contact/">Get in touch <span aria-hidden="true">↗</span></a>
+      <a class="button button-light" href="{% url 'viewing_request' %}">Arrange a private viewing <span aria-hidden="true">↗</span></a>
     </div>
   </section>
   <footer class="site-footer">
@@ -72,7 +74,7 @@
         <a class="footer-logo" href="/">PADIKI <span>ART GALLERY</span></a>
         <p>{{ gallery_settings.footer_message|default:"Art that preserves heritage, starts conversations and invites us to see the world differently." }}</p>
       </div>
-      <div><h3>Explore</h3><a href="/shop/">Shop Paintings</a><a href="/collections/">Collections</a><a href="/about/">About Padiki</a><a href="/journal/">Journal</a><a href="/events/">Events</a></div>
+      <div><h3>Explore</h3><a href="/shop/">Shop Paintings</a><a href="/collections/">Collections</a><a href="/about/">About Padiki</a><a href="/journal/">Journal</a><a href="/events/">Events</a><a href="{% url 'viewing_request' %}">Private viewings</a></div>
       <div><h3>Visit & Connect</h3><p>{{ gallery_settings.address|default:"Labadi Beach Road, near Jokers, Accra, Ghana" }}</p><a href="mailto:{{ gallery_settings.email|default:'padikiartgallery@gmail.com' }}">{{ gallery_settings.email|default:"padikiartgallery@gmail.com" }}</a><a href="tel:+233243634924">{{ gallery_settings.phone|default:"+233 243 634 924" }}</a></div>
       <div><h3>Follow the Journey</h3>
         {% if gallery_settings.instagram_url %}<a href="{{ gallery_settings.instagram_url }}" rel="noopener noreferrer" target="_blank">Instagram ↗</a>{% endif %}
@@ -93,6 +95,9 @@
     </a>
     <a href="/collector/saved/" class="dock-link" {% if request.path == '/collector/saved/' %}aria-current="page"{% endif %}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.5a5.3 5.3 0 0 0-7.5 0L12 5.8l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 20.8l8.8-8.8a5.3 5.3 0 0 0 0-7.5z"/></svg><span>Saved{% if saved_count %}<sup>{{ saved_count }}</sup>{% endif %}</span>
+    </a>
+    <a href="{% url 'viewing_request' %}" class="dock-link" {% if request.path == '/viewing/' %}aria-current="page"{% endif %}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h4"/></svg><span>Visit</span>
     </a>
     <a href="/cart/" class="dock-link" {% if request.path == '/cart/' %}aria-current="page"{% endif %}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1.3 12H5.3zM8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Bag{% if cart_count %}<sup>{{ cart_count }}</sup>{% endif %}</span>

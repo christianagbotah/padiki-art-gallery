@@ -20,7 +20,7 @@ self.addEventListener("fetch", event => {
   if (req.method !== "GET" || req.mode !== "navigate") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (/^\/(admin|ops|collector|commission|payments|checkout|cart|order|account|art-preview|media|wp-content|static|sw\.js)(\/|\b)/.test(url.pathname)) return;
+  if (/^\/(admin|ops|collector|commission|viewing|payments|checkout|cart|order|account|art-preview|media|wp-content|static|sw\.js)(\/|\b)/.test(url.pathname)) return;
   event.respondWith(fetch(req).catch(() =>
       caches.match(OFFLINE).then(result => result || Response.error())
   ));

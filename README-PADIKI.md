@@ -173,3 +173,27 @@ Set **only in the secured VPS `var/production.env`** (never in source control):
 - Gallery staff may publish a non-binding **quotation** when a case moves from reviewing to quoted. It must have a positive amount in ₵, detailed scope and a 1–90 day validity date; each status transition remains audited. Quotation figures are **never recognised as sales and no Hubtel payment is initiated**. Separate client agreement, insurance, logistics and payments remain manual until approved.
 - Commission update emails and new-message notifications are optional and sent only if Padiki SMTP is configured. They contain generic notices rather than the private message text. **SMTP is not configured at present, so customer email notifications, new account registration and recovery remain unavailable.** The client can still access a guest case from its original browser, or later from a verified collector account.
 - Private profiles, case conversations, authentication and finance URLs are not indexed by search engines and are excluded from offline service-worker caching. Staff roles and logged-in customer ownership are checked on the server.
+
+## Private gallery viewing appointments — 20 November 2026
+
+### Visitor experience
+- Public `/viewing/` offers **request-only** in-person appointments in Accra and private virtual artwork conversations. Visitors choose a preferred local Ghana date/time, optional artwork, 1–6 visitors and a short message. Minimum notice: from tomorrow; maximum: 120 days ahead. This is NOT a confirmed reservation or a declaration of gallery opening hours.
+- Artwork detail pages link to a preselected viewing request. The header has **Viewings**, the footer offers a private-visit CTA, and the responsive mobile dock adds a fifth **Visit** tab.
+- `/viewing/received/` displays a reference once in the submitting browser session and explicitly states the appointment awaits review. `/viewing/request/<reference>/` shows request status and permits session-authorised cancellation. No payments, deposits or stock reservations occur on viewing requests.
+- Private appointment status is accessible to the logged-in owner or to a guest only in the same browser session that submitted the request. Reference numbers alone are not proof of identity. Upon collector login, guest viewing requests are linked to the verified owner only when the submitted email matches the collector email.
+- A confirmed virtual viewing includes a staff-provided private HTTPS meeting URL; this is visible only to the authorised visitor and can also be included in an optional SMTP confirmation. In-person confirmations display the gallery address and any staff-provided visit instructions. Virtual viewings CANNOT be confirmed without a valid HTTPS meeting link.
+- Phone is required so the gallery can contact visitors while SMTP remains unconfigured. Account and payment secrets are never present in public booking pages.
+
+### Gallery operations
+- Restricted `/ops/viewings/` is staff-only and checks `gallery.change_galleryviewingrequest`. Sort/filter by requested date and status; view contact information and selected painting; confirm/decline, mark completed or cancel with a reason.
+- Appointments use independent audit event records. Approval changes the status only after a staff member confirms. A **single PostgreSQL row lock** serialises simultaneous approvals. A 90-minute exclusion window around already-confirmed starts prevents competing private appointments, including virtual vs in-person.
+- Staff cannot approve past dates, complete future visits, or reopen closed appointments. Wagtail snippet status, date, link and customer fields are read-only, preventing accidental edits that bypass the audited workflow.
+- The gallery controls actual availability; the public site does not invent or promise opening hours or immediate confirmation. Future improvements may add staff rota, room capacity and calendar integration with client approval.
+- Gallery finance and sales intelligence link to the viewing operations desk; insights count requested viewings and those awaiting review.
+
+### Privacy, notifications and testing
+- Browser GET viewing pages are excluded from service-worker caching and public status endpoints are noindex; search sitemap contains only the public enquiry page. POST endpoints use Django CSRF; public form submissions are rate-limited per hashed visitor identifier.
+- If SMTP is configured, the visitor and gallery may receive viewing notices. Without SMTP, staff must review the desk and contact the visitor using the provided phone number; appointments still work in the CMS.
+- Art remains watermarked; people, gallery interiors and ordinary journal images remain unwatermarked. Artwork copyright protection is not bypassed by the viewing feature.
+- Isolated test module `gallery.test_viewing` covers requests, anonymous and account access, invalid dates, rate limits, CSRF, calendar conflicts, approvals, cancellation, visit completion and virtual join URLs. The existing checkout, refunds, art security, collector and commission tests remain part of the full regression suite.
+- Production changes introduce additive Django migrations `gallery.0010` and `gallery.0011`; preserve existing artworks, orders, stories and customer data. Take a fresh Padiki PostgreSQL backup BEFORE deploying.

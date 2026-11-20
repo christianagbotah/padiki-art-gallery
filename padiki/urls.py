@@ -7,7 +7,7 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from gallery.sitemaps import gallery_sitemap
-from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services
+from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services, viewing
 
 urlpatterns = [
     path("account/set-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="registration/padiki_password_set.html", success_url="/admin/login/?password_set=1"), name="padiki_set_password"),
@@ -41,6 +41,12 @@ urlpatterns = [
     path("ops/commission-photo/<str:reference>/", commissions.commission_reference_photo, name="commission_reference_photo"),
     path("ops/insights/", ops_insights.sales_insights, name="sales_insights"),
     path("ops/insights/export/", ops_insights.export_sales_csv, name="sales_csv"),
+    path("viewing/", viewing.request_viewing, name="viewing_request"),
+    path("viewing/received/", viewing.viewing_received, name="viewing_received"),
+    path("viewing/request/<str:reference>/", viewing.viewing_status, name="viewing_status"),
+    path("viewing/request/<str:reference>/cancel/", viewing.viewing_cancel, name="viewing_cancel"),
+    path("ops/viewings/", viewing.viewing_ops, name="viewing_ops"),
+    path("ops/viewings/<str:reference>/decision/", viewing.viewing_decision, name="viewing_decision"),
     path("shop/", views.shop, name="shop"),
     path("collections/", views.collections, name="collections"),
     path("artwork/<slug:slug>/", views.artwork_detail, name="artwork_detail"),

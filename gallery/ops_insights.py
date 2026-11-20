@@ -9,7 +9,7 @@ from django.db.models.functions import TruncDate
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
-from .models import Artwork, Order, OrderLine, RefundRequest, CommissionRequest, CollectorWishlist, CollectorProfile
+from .models import Artwork, Order, OrderLine, RefundRequest, CommissionRequest, CollectorWishlist, CollectorProfile, GalleryViewingRequest
 
 PERIODS = {7:"7 days",30:"30 days",90:"90 days",365:"12 months"}
 FINANCIAL_STATES = ("paid","fulfilled","refund_pending")
@@ -61,6 +61,8 @@ def _metrics(since):
         "verified_refunds":refunds_total,
         "commissions_total":commissions.count(),
         "commissions_pending":commissions.filter(status__in=["new","reviewing"]).count(),
+        "viewing_requests":GalleryViewingRequest.objects.filter(created_at__gte=since).count(),
+        "viewings_awaiting":GalleryViewingRequest.objects.filter(status="requested").count(),
         "wishlist_saves":CollectorWishlist.objects.count(),
         "collector_accounts":CollectorProfile.objects.filter(
             email_verified_at__isnull=False).count(),

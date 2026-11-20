@@ -28,4 +28,13 @@
     {% if commissions %}<div class="collector-order-list">{% for project in commissions %}<a href="{% url 'commission_case' project.reference %}" class="collector-order-row"><div><strong>{{ project.subject }}</strong><small>{{ project.reference }} · {{ project.created_at|date:"d M Y" }}</small></div><span class="collector-state">{{ project.get_status_display }} ↗</span></a>{% endfor %}</div>
     {% else %}<div class="collector-empty"><h3>Imagine something one of a kind.</h3><p>Tell the gallery about the painting, portrait or custom artwork you would love to bring to life.</p><a class="button button-outline" href="{% url 'commission_request' %}">Commission original art ↗</a></div>{% endif %}
   </section>
+
+  <section class="collector-hub-section" id="collector-viewings">
+    <div class="section-head"><div><p class="eyebrow">A closer look</p><h2>Your gallery viewings.</h2></div><a class="text-link" href="{% url 'viewing_request' %}">Request a viewing ↗</a></div>
+    {% if viewings %}<div class="collector-order-list">
+      {% for booking in viewings %}<a class="collector-order-row" href="{% url 'viewing_status' booking.reference %}">
+        <div><strong>{{ booking.get_mode_display }}</strong><small>{{ booking.preferred_date|date:"d M Y" }} · {{ booking.preferred_time|time:"H:i" }} GMT · {% if booking.artwork %}{{ booking.artwork.title }}{% else %}Gallery collection{% endif %}</small></div>
+        <span class="collector-state">{{ booking.get_status_display }} ↗</span></a>{% endfor %}
+      </div>{% else %}<div class="collector-empty"><h3>See the artwork beyond the screen.</h3><p>Request an in-person or virtual appointment to explore the paintings with our team.</p><a class="button button-outline" href="{% url 'viewing_request' %}">Arrange a private viewing ↗</a></div>{% endif %}
+  </section>
 </div></section>{% endblock %}

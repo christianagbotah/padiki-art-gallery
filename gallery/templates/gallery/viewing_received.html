@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Your Gallery Viewing Request | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="section"><div class="container account-result">
+  <p class="eyebrow">A closer look begins here</p><h1>Thank you for your interest.</h1>
+  <p>Your private viewing preference has been recorded. A member of the Padiki team will review the proposed date and contact you to confirm, suggest an alternative or arrange the next steps.</p>
+  <div class="commission-reference"><span>Your request reference</span><strong>{{ reference }}</strong></div>
+  <p class="note">Please note that this is <strong>not yet a confirmed appointment</strong>. Do not make travel arrangements solely from this request. No payment has been taken.</p>
+  <a class="button" href="{% url 'viewing_status' reference %}">Follow my private request ↗</a>
+  <p><a class="text-link" href="{% url 'shop' %}">Continue exploring the art ↗</a></p>
+</div></section>
+{% endblock %}

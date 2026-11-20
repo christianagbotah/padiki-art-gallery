@@ -45,6 +45,7 @@
     {% if artwork.description %}<p class="detail-desc">{{ artwork.description }}</p>{% else %}<p class="detail-desc">A distinctive work from Padiki Art Gallery, celebrating visual storytelling through colour, tradition and expressive form.</p>{% endif %}
     <form class="saved-artwork-detail-form" method="post" action="{% url 'toggle_saved' artwork.slug %}">{% csrf_token %}<input type="hidden" name="return_to" value="{{ request.get_full_path }}"><button type="submit" aria-pressed="{% if artwork.pk in saved_artwork_ids %}true{% else %}false{% endif %}">{% if artwork.pk in saved_artwork_ids %}♥ Remove from saved collection{% else %}♡ Save to my collection{% endif %}</button></form>
     {% if artwork.image %}<p style="margin:22px 0"><a class="button button-outline button-wide" href="{% url 'wall_preview' artwork.slug %}">See this painting on your wall ↗</a></p>{% endif %}
+    <p style="margin:12px 0 22px"><a class="text-link" href="{% url 'viewing_request' %}?artwork={{ artwork.slug|urlencode }}">Request a private viewing of this artwork ↗</a></p>
     <dl class="detail-meta">
       {% if artwork.medium %}<div><dt>Medium</dt><dd>{{ artwork.medium }}</dd></div>{% endif %}
       {% if artwork.dimensions %}<div><dt>Dimensions</dt><dd>{{ artwork.dimensions }}</dd></div>{% endif %}

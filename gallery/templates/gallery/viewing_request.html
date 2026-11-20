@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load wagtailimages_tags %}
+{% block title %}Private Art Viewings | Padiki Art Gallery{% endblock %}
+{% block meta_description %}Request an intimate art viewing at Padiki Art Gallery in Accra, or arrange a virtual conversation about original African paintings. All appointments are subject to gallery confirmation.{% endblock %}
+{% block extra_meta %}
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"Private art viewing enquiries","description":"Request a private in-person or virtual viewing of original paintings, subject to confirmation by Padiki Art Gallery.","serviceType":"Gallery artwork viewing appointment requests","provider":{"@id":"https://padikiartgallery.com/#gallery"},"areaServed":{"@type":"Country","name":"Ghana"},"url":"https://padikiartgallery.com/viewing/"}</script>
+{% endblock %}
+{% block content %}
+<section class="page-hero dark gallery-viewing-hero">
+  <div class="container">
+    <p class="eyebrow light">Closer to the artwork</p>
+    <h1>The art of looking closer.</h1>
+    <p>Some paintings are best experienced in person. Arrange a private conversation around the works you love, in Accra or virtually from anywhere.</p>
+    <a class="button button-light" href="#request-a-viewing">Request a viewing <span aria-hidden="true">↗</span></a>
+  </div>
+</section>
+<section class="section private-viewing-section"><div class="container">
+  <div class="private-viewing-grid">
+    <div class="private-viewing-intro">
+      <p class="eyebrow">A private gallery experience</p>
+      <h2>Discover the story behind each canvas.</h2>
+      <p>Explore a work's colours, textures, meaning and provenance with the gallery. We can discuss artwork dimensions, placement, availability and collecting an original.</p>
+      <div class="private-viewing-features">
+        <article><span>01</span><h3>Gallery visit</h3><p>Request an in-person appointment in Accra to see original works in an intimate setting.</p></article>
+        <article><span>02</span><h3>Virtual encounter</h3><p>Speak with the gallery remotely about paintings of interest. Details are arranged privately after confirmation.</p></article>
+        <article><span>03</span><h3>Made for collectors</h3><p>Bring questions about authenticity, commissions, framing, shipping or your desired collection.</p></article>
+      </div>
+      <div class="private-viewing-note">
+        <strong>Visits are by confirmation only.</strong>
+        <p>Choose a preferred date and time. The gallery will review availability and contact you before your appointment is confirmed. Please do not travel solely on the basis of submitting this form. Your request carries no payment obligation.</p>
+      </div>
+    </div>
+    <div class="private-viewing-form-card" id="request-a-viewing">
+      <p class="eyebrow">Your time with Padiki</p>
+      <h2>Request a viewing.</h2>
+      <p>Tell us how you would like to discover the artwork. All times below are your proposed Ghana local time (GMT).</p>
+      <form method="post" class="gallery-form">{% csrf_token %}
+        {% if form.non_field_errors %}<div class="form-error">{{ form.non_field_errors }}</div>{% endif %}
+        {% for field in form %}
+          {% if field.is_hidden %}{{ field }}
+          {% elif field.name == 'consent' %}
+            <div class="gallery-consent"><label>{{ field }} <span>I agree to be contacted about this request and acknowledge the <a href="/privacy-policy/" target="_blank" rel="noopener noreferrer">privacy policy</a>.</span></label>
+            {% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}</div>
+          {% else %}
+          <div class="gallery-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+            {{ field }}
+            {% if field.name == 'preferred_date' %}<small>Choose from tomorrow up to 120 days ahead. Dates are not confirmed until approved by the gallery.</small>{% endif %}
+            {% if field.name == 'preferred_time' %}<small>Expressed in Ghana time (GMT / UTC+0). This is a preference, not a published opening hour.</small>{% endif %}
+            {% if field.name == 'artwork' %}<small>Optional. You may request a general viewing of the collections instead.</small>{% endif %}
+            {% for error in field.errors %}<small class="form-error">{{ error }}</small>{% endfor %}
+          </div>
+          {% endif %}
+        {% endfor %}
+        <button class="button" type="submit">Send my viewing request ↗</button>
+      </form>
+      <p class="note">No automatic bookings, payments or invitations are created. For same-day requests, please contact the gallery directly.</p>
+    </div>
+  </div>
+</div></section>
+{% endblock %}
