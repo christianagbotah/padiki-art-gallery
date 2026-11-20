@@ -114,7 +114,8 @@ def request_viewing(request):
             if artwork:
                 initial["artwork"]=artwork
         form=GalleryViewingForm(initial=initial)
-    response=render(request, "gallery/viewing_request.html", {"form":form})
+    hero_artwork=Artwork.objects.filter(image__isnull=False).order_by("-featured","-created_at").first()
+    response=render(request, "gallery/viewing_request.html", {"form":form,"hero_artwork":hero_artwork})
     response["Cache-Control"]="private, no-store"
     return response
 

@@ -7,6 +7,12 @@
 {% endblock %}
 {% block content %}
 <section class="page-hero dark gallery-viewing-hero">
+  {% if hero_artwork and hero_artwork.image %}
+  {% image hero_artwork.image width-950 as viewing_hero_art %}
+  <figure class="gallery-viewing-hero-piece">
+    <img src="{{ viewing_hero_art.url }}" width="{{ viewing_hero_art.width }}" height="{{ viewing_hero_art.height }}" alt="Watermarked preview of {{ hero_artwork.title }} by Padiki Art Gallery" loading="eager" fetchpriority="high" draggable="false">
+    <figcaption>{{ hero_artwork.title }} · Original artwork</figcaption>
+  </figure>{% endif %}
   <div class="container">
     <p class="eyebrow light">Closer to the artwork</p>
     <h1>The art of looking closer.</h1>

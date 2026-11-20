@@ -249,4 +249,6 @@ def contact(request):
     return render(request, "gallery/contact.html", {"form": form})
 
 def robots(request):
-    return HttpResponse("User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /django-admin/\nDisallow: /checkout/\nDisallow: /cart/\nDisallow: /ops/\nDisallow: /collector/\nDisallow: /commission/received/\nDisallow: /commission/case/\nDisallow: /viewing/request/\nDisallow: /viewing/received/\nDisallow: /payments/\nSitemap: https://padikiartgallery.com/sitemap.xml\n", content_type="text/plain")
+    response = HttpResponse("User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /django-admin/\nDisallow: /checkout/\nDisallow: /cart/\nDisallow: /ops/\nDisallow: /collector/\nDisallow: /commission/received/\nDisallow: /commission/case/\nDisallow: /viewing/request/\nDisallow: /viewing/received/\nDisallow: /payments/\nSitemap: https://padikiartgallery.com/sitemap.xml\n", content_type="text/plain")
+    response["Cache-Control"] = "no-store, max-age=0, must-revalidate"
+    return response

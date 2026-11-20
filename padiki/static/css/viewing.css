@@ -82,3 +82,13 @@
 .viewing-private-meeting{background:#e8e0d2;border-left:3px solid #b89b62;padding:26px;margin:28px 0}.viewing-private-meeting h3{font:500 32px/1.1 var(--serif);margin:13px 0}.viewing-private-meeting .button{display:inline-flex;margin:8px 0 14px}
 
 @media(max-width:860px){.mobile-dock{grid-template-columns:repeat(5,minmax(0,1fr))}.dock-link{min-width:0}.mobile-dock .dock-link span{white-space:nowrap}}
+
+/* Immersive original-work focal point for wide-screen visits */
+.gallery-viewing-hero-piece{position:absolute;right:5.4%;top:10%;width:29%;height:79%;margin:0;z-index:0;pointer-events:none;display:flex;flex-direction:column;justify-content:center;align-items:center;transform:rotate(2deg)}
+.gallery-viewing-hero-piece img{max-width:100%;max-height:88%;width:auto;height:auto;object-fit:contain;padding:12px;background:#b7a07a;border:3px ridge #8c724d;box-shadow:0 22px 58px #0009,0 0 0 12px #00000014}
+.gallery-viewing-hero-piece figcaption{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#dad0be;margin-top:18px;text-align:center}
+.gallery-viewing-hero>.container{z-index:2;position:relative}
+.gallery-viewing-hero>.container h1{max-width:830px}
+.gallery-viewing-hero>.container p:not(.eyebrow){max-width:600px}
+@media(max-width:1100px){.gallery-viewing-hero-piece{width:27%;right:4%;opacity:.72}.gallery-viewing-hero>.container h1{max-width:730px}}
+@media(max-width:900px){.gallery-viewing-hero-piece{display:none}}
