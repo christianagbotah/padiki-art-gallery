@@ -313,3 +313,28 @@ Padiki can offer a curated digital exhibition experience: visitors explore origi
 - Inventory filtering calls `gallery.catalogue.filtered_catalogue()` so prices, available stock and held items remain consistent with the actual shop.
 - Test module `gallery.test_art_finder` checks indexability, theme and price choices, discounted prices, sold-item inspiration, active holds/pending payment verification, invalid parameters, no personal-data storage and empty-match guidance.
 - Before production release: run focused tests and full gallery regression suite, back up Padiki's PostgreSQL instance, confirm Django checks, commit source, then restart only Padiki, verify public URLs, protected original images and responsive layout.
+
+## Artwork Catalogue Quality Desk — 21 November 2026
+
+### Purpose and current factual audit
+- Access: **https://padikiartgallery.com/ops/catalogue/**. Staff must be authenticated, active and permitted with **gallery.change_artwork**. The dashboard and its CSV export explicitly send `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow`.
+- At implementation, the eleven priced sellable original paintings had **zero missing main images, zero missing inventory codes, zero missing asking prices**, but **all eleven lacked published artwork descriptions, medium/materials, physical dimensions and creation year or period**. Do not fabricate these facts; the artist or authorised gallery must confirm them.
+- The dashboard shows counts across the **sellable catalogue only**, so category placeholders and non-selling gallery records do not distort the public sales content audit. The worklist offers filters across sale/galleries, missing fields, sale setup concerns, and all records; pagination and search are supported.
+- Each record has a **presence-only** score (seven recommended fields: primary image, story, materials, physical measurements, creation date, inventory code, artist attribution), explicit missing-field tags, transparent sale-setup warnings and a verified Wagtail edit URL. **Presence does not mean provenance, authenticity, quality or factual accuracy has been confirmed.**
+- A UTF-8 Excel-compatible CSV export supports the same staff filters, so the gallery can collect actual artist statements, dimensions and media and distribute work internally. CSV text is protected against common spreadsheet-formula injection patterns. The file contains no customer details.
+- Public artwork detail pages with missing descriptions now say that the artist's statement is being documented; missing material/size values are explicitly marked as awaiting gallery confirmation. They do not invent promotional descriptions or estimate painting dimensions from uploaded images.
+- The existing Wagtail **Snippets → Artworks** editor is the source of truth. Updating a record's description, medium, dimensions or year in Wagtail updates public artwork detail pages and the private content checklist without additional staff automation.
+- Sale setup warnings highlight missing original image, missing/nonpositive price, stock quantity zero, or an incorrect sale price. These are prompts for humans, not payment authorisations; the dashboard does **not** modify inventory, order states, refunds, certificate records or Hubtel configuration.
+
+### Recommended gallery intake workflow
+1. Open the Catalogue Quality Desk and filter **Missing information**. Download the checklist if coordinating content with the artist.
+2. For each painting, inspect the **physical original**, confirm the catalogue code/title and verify the painting's artist.
+3. Request artist-approved wording about the inspiration and background. Record actual technique/materials, measured **height × width × depth where relevant** with units, and an artist-confirmed creation year or documented period. If unknown, **leave blank**.
+4. Click **Edit artwork in Wagtail**, update the confirmed information, save and inspect the linked public artwork detail page. Do not paste unverifiable provenance, fake reviews or copyrighted outside biographies.
+5. Confirm actual inventory, current selling price, collection and licence restrictions. Do not mark an unavailable artwork as purchasable merely to improve its checklist score.
+
+### Engineering and testing
+- Implementation: `gallery/catalogue_quality.py`, `gallery/templates/gallery/catalogue_quality.html`, `padiki/static/css/catalogue-quality.css`; URLs `catalogue_quality` and `catalogue_quality_export`.
+- Dedicated tests: `gallery.test_catalogue_quality` for authorised-only operations, safe CSV export, accurate counts and filters, no fabricated quality assurance, Wagtail update reflection, public disclosure of missing details, HTML escaping and safe GET-only views.
+- This change does **not** add or modify database fields or require migrations; it audits existing catalogue records without modifying their content.
+- Keep cross-VPS operations limited to the Padiki service and its PostgreSQL backup. Collect static files using Padiki's production Python environment before the app restart.

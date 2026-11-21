@@ -42,7 +42,7 @@
     {% if artwork.subtitle %}<p class="section-subtitle">{{ artwork.subtitle }}</p>{% endif %}
     {% if artwork.for_sale and artwork.selling_price %}<p class="detail-price">{% if artwork.on_sale %}<span class="old-price">₵{{ artwork.price|floatformat:2|intcomma }}</span>{% endif %}₵{{ artwork.selling_price|floatformat:2|intcomma }}</p>{% endif %}
     {% if artwork.can_buy %}<span class="status">Available for acquisition</span>{% else %}<span class="status unavailable">{% if not artwork.for_sale %}Gallery collection / Enquire{% elif artwork.inventory > 0 and artwork.available %}Reserved for a collector{% else %}Currently unavailable{% endif %}</span>{% endif %}
-    {% if artwork.description %}<p class="detail-desc">{{ artwork.description }}</p>{% else %}<p class="detail-desc">A distinctive work from Padiki Art Gallery, celebrating visual storytelling through colour, tradition and expressive form.</p>{% endif %}
+    {% if artwork.description %}<p class="detail-desc">{{ artwork.description }}</p>{% else %}<p class="detail-desc">The artist's statement for this original artwork is being documented. Contact the gallery for verified details about the work.</p>{% endif %}
     <form class="saved-artwork-detail-form" method="post" action="{% url 'toggle_saved' artwork.slug %}">{% csrf_token %}<input type="hidden" name="return_to" value="{{ request.get_full_path }}"><button type="submit" aria-pressed="{% if artwork.pk in saved_artwork_ids %}true{% else %}false{% endif %}">{% if artwork.pk in saved_artwork_ids %}♥ Remove from saved collection{% else %}♡ Save to my collection{% endif %}</button></form>
     {% if artwork.image %}<p style="margin:22px 0"><a class="button button-outline button-wide" href="{% url 'wall_preview' artwork.slug %}">See this painting on your wall ↗</a></p>{% endif %}
     <p style="margin:12px 0 22px"><a class="text-link" href="{% url 'viewing_request' %}?artwork={{ artwork.slug|urlencode }}">Request a private viewing of this artwork ↗</a></p>
@@ -50,6 +50,7 @@
       {% if artwork.medium %}<div><dt>Medium</dt><dd>{{ artwork.medium }}</dd></div>{% endif %}
       {% if artwork.dimensions %}<div><dt>Dimensions</dt><dd>{{ artwork.dimensions }}</dd></div>{% endif %}
       {% if artwork.year %}<div><dt>Created</dt><dd>{{ artwork.year }}</dd></div>{% endif %}
+      {% if not artwork.medium or not artwork.dimensions %}<div><dt>More details</dt><dd>Physical medium and dimensions are being confirmed by the gallery.</dd></div>{% endif %}
       <div><dt>Collection</dt><dd>{{ artwork.get_category_display }}</dd></div>
       {% if artwork.sku %}<div><dt>Artwork code</dt><dd>{{ artwork.sku }}</dd></div>{% endif %}
     </dl>

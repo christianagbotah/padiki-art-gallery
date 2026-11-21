@@ -1,0 +1,64 @@
+/* Padiki catalogue quality desk: staff-only factual content governance */
+.quality-hero{background:#233127;color:#f8f1e5;padding:clamp(65px,8vw,115px) 0}
+.quality-hero h1{font:500 clamp(60px,8vw,116px)/.9 var(--serif);letter-spacing:-.035em;margin:18px 0 25px}
+.quality-hero h1 em{font-weight:400;color:#ceb789}
+.quality-hero p:not(.eyebrow){font-size:clamp(14px,1.5vw,18px);line-height:1.9;color:#d9d2c3;max-width:800px}
+.quality-hero-links{display:flex;align-items:center;flex-wrap:wrap;gap:23px;margin-top:30px}
+.quality-hero-links .text-link{color:#e0d4bd}
+.quality-desk-section{background:#f5f1e8}
+.quality-intro{display:flex;justify-content:space-between;align-items:end;gap:25px;flex-wrap:wrap}
+.quality-intro h2,.quality-worklist-head h2{font:500 clamp(48px,5.5vw,79px)/.98 var(--serif);margin:13px 0 21px}
+.quality-intro p:not(.eyebrow){max-width:800px;color:#736757;font-size:14px;line-height:1.8}
+.quality-intro .button{min-height:50px;max-width:350px}
+.quality-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:33px 0}
+.quality-summary>div{background:#e6ddcd;border-top:2px solid #b7a178;padding:25px;min-width:0}
+.quality-summary span{font-size:10px;letter-spacing:.13em;font-weight:700;line-height:1.7;display:block;color:#7d705e}
+.quality-summary strong{font:500 63px/1 var(--serif);display:block;margin:13px 0}
+.quality-summary small{font-size:11px;color:#776b5e;line-height:1.5}
+.quality-field-summary{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(30px,5vw,95px);border-block:1px solid #c8bca9;padding:49px 0;margin:52px 0}
+.quality-field-summary h3{font:500 clamp(42px,4vw,64px)/1 var(--serif);margin:14px 0 25px}
+.quality-field-summary>div>p:not(.eyebrow){color:#746a5c;font-size:14px;line-height:1.85}
+.quality-field-bars{display:grid;align-content:start}
+.quality-field-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px 0;border-bottom:1px solid #d9cebf;font-size:12px}
+.quality-field-row span{color:#524c43}
+.quality-field-row strong{white-space:nowrap;font-size:11px;text-transform:uppercase;letter-spacing:.07em}
+.quality-guidance{background:#e4dac9;padding:clamp(26px,4vw,51px);margin:40px 0 76px}
+.quality-guidance ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 35px;margin:20px 0 0;padding-left:23px}
+.quality-guidance li{font-size:13px;line-height:1.8;color:#5c5448;padding-left:6px}
+.quality-worklist-head{scroll-margin-top:30px}
+.quality-worklist-head p:not(.eyebrow){color:#7e705e;font-size:13px}
+.quality-filter-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(180px,1.1fr) auto auto;align-items:end;gap:13px;background:#ece4d8;border:1px solid #d5c6af;padding:22px;margin:24px 0 28px}
+.quality-filter-form>div{min-width:0;display:grid;gap:7px}
+.quality-filter-form label{font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.quality-filter-form input,.quality-filter-form select{min-height:45px;padding:11px 13px;border:1px solid #c6b7a1;background:#fdfaf4;color:#383a32;width:100%;min-width:0;font-size:13px}
+.quality-filter-form button{min-height:45px;white-space:nowrap}
+.quality-filter-form>.text-link{min-height:45px;display:flex;align-items:center}
+.quality-worklist{display:grid;gap:18px}
+.quality-work-card{border:1px solid #d2c3af;background:#fffcf6;padding:clamp(22px,3vw,38px);min-width:0}
+.quality-card-head{display:flex;justify-content:space-between;align-items:start;gap:15px;flex-wrap:wrap;border-bottom:1px solid #ded4c7;padding-bottom:22px}
+.quality-card-head h3{font:500 clamp(36px,4vw,53px)/1 var(--serif);margin:10px 0;overflow-wrap:anywhere}
+.quality-subline{font-size:12px;color:#7f7567}
+.quality-card-score{min-width:100px;text-align:right}
+.quality-card-score strong{font:500 44px/1 var(--serif);display:block}
+.quality-card-score strong small{font-size:18px;color:#988772}
+.quality-card-score>span{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#766b5d}
+.quality-card-details{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(170px,.8fr) minmax(180px,.85fr);gap:clamp(15px,3vw,40px);align-items:start;padding-top:22px}
+.quality-missing-tags{display:flex;gap:8px;flex-wrap:wrap}
+.quality-missing-tags span{border:1px solid #d6bd9d;color:#765e3e;padding:7px 11px;font-size:11px;background:#f2e6d5}
+.quality-all-filled{font-size:12px;color:#4c6c45;line-height:1.8}
+.quality-issue-box{margin-top:18px;border-left:3px solid #ba705f;padding:15px;background:#f6e1d9;font-size:12px;color:#704739}
+.quality-issue-box p{margin:7px 0}
+.quality-card-facts dl{margin:0}
+.quality-card-facts dl>div{display:grid;grid-template-columns:82px 1fr;gap:8px;border-bottom:1px solid #e1d8cb;padding:8px 0;font-size:11px}
+.quality-card-facts dt{color:#918271}
+.quality-card-facts dd{margin:0;color:#343a31;font-weight:600;overflow-wrap:anywhere}
+.quality-card-actions{display:grid;align-content:start;gap:20px}
+.quality-card-actions .button{line-height:1.6;font-size:10px;text-align:center;padding:13px}
+.quality-card-actions .text-link{font-size:10px}
+.quality-empty{padding:40px;background:#ebe1d4}
+.quality-empty h3{font:500 46px var(--serif);margin:8px 0}
+.quality-empty p{font-size:13px}
+.quality-privacy-note{padding:26px 0;color:#7d7366;font-size:11px;line-height:1.8}
+@media(max-width:1180px){.quality-card-details{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.quality-card-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center}}
+@media(max-width:900px){.quality-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.quality-field-summary{grid-template-columns:1fr}.quality-filter-form{grid-template-columns:repeat(2,minmax(0,1fr))}.quality-filter-form>.text-link{min-height:auto}}
+@media(max-width:600px){.quality-hero h1{font-size:62px}.quality-hero-links .button{width:100%}.quality-intro h2,.quality-worklist-head h2{font-size:56px}.quality-summary{gap:9px}.quality-summary>div{padding:17px}.quality-summary strong{font-size:50px}.quality-field-summary{padding:35px 0;margin:40px 0}.quality-guidance{margin:25px 0 56px}.quality-guidance ol{grid-template-columns:1fr}.quality-filter-form{grid-template-columns:1fr;padding:16px}.quality-card-head h3{font-size:39px}.quality-card-details{grid-template-columns:1fr;gap:18px}.quality-card-actions{grid-column:auto;display:grid}.quality-card-actions .button{width:100%}.quality-card-score strong{font-size:36px}}

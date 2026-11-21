@@ -35,7 +35,7 @@
       <div class="ops-pipeline-line"><span>Verified collector accounts</span><strong>{{ collector_accounts }}</strong></div>
       <div class="ops-pipeline-line"><span>Artwork saves (all time)</span><strong>{{ wishlist_saves }}</strong></div>
       <div class="ops-pipeline-line"><span>Catalogue works with stock</span><strong>{{ artwork_stock }}</strong></div>
-      <div class="ops-pipeline-actions"><a class="text-link" href="{% url 'commission_ops' %}">Review commissions ↗</a><a class="text-link" href="{% url 'finance_ops' %}">Finance desk ↗</a><a class="text-link" href="{% url 'viewing_ops' %}">Viewing desk ↗</a><a class="text-link" href="{% url 'enquiry_ops' %}">Collector enquiry desk ↗</a></div>
+      <div class="ops-pipeline-actions"><a class="text-link" href="{% url 'commission_ops' %}">Review commissions ↗</a><a class="text-link" href="{% url 'finance_ops' %}">Finance desk ↗</a><a class="text-link" href="{% url 'viewing_ops' %}">Viewing desk ↗</a><a class="text-link" href="{% url 'enquiry_ops' %}">Collector enquiry desk ↗</a>{% if perms.gallery.change_artwork %}<a class="text-link" href="{% url 'catalogue_quality' %}">Artwork content desk ↗</a>{% endif %}</div>
     </section>
   </div>
   <div class="ops-insights-panels">
