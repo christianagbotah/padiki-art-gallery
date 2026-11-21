@@ -1,22 +1,162 @@
 {% extends "base.html" %}
 {% load wagtailimages_tags %}
 {% block title %}Shop Original African Art | Padiki Art Gallery{% endblock %}
-{% block meta_description %}Discover and acquire original African paintings from Padiki Art Gallery in Accra. Browse by collection, style and price. Protected artwork previews.{% endblock %}
+{% block meta_description %}Explore original African paintings and discover artworks by theme, artist, medium, price and availability at Padiki Art Gallery, Accra. All public artwork previews are protected.{% endblock %}
+{% block extra_meta %}
+  {% if catalogue_filtered %}<meta name="robots" content="noindex, follow">{% else %}
+  <script type="application/ld+json">{
+    "@context":"https://schema.org",
+    "@type":"CollectionPage",
+    "@id":"https://padikiartgallery.com/shop/#collection",
+    "name":"Original African paintings at Padiki Art Gallery",
+    "description":"Discover original African artworks from Padiki Art Gallery in Accra, Ghana.",
+    "url":"https://padikiartgallery.com/shop/",
+    "isPartOf":{"@type":"WebSite","url":"https://padikiartgallery.com/"},
+    "mainEntity":{"@type":"ItemList","numberOfItems":{{ artworks.paginator.count }},
+      "itemListElement":[
+        {% for artwork in artworks %}{"@type":"ListItem","position":{{ forloop.counter }},"name":"{{ artwork.title|escapejs }}","url":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"}{% if not forloop.last %},{% endif %}{% endfor %}
+      ]}
+  }</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://padikiartgallery.com/"},{"@type":"ListItem","position":2,"name":"Shop original art","item":"https://padikiartgallery.com/shop/"}]}</script>
+  {% endif %}
+{% endblock %}
 {% block content %}
-<section class="page-hero"><div class="container"><p class="eyebrow">The Padiki collection</p><h1>Find your forever piece.</h1><p>Original paintings with something to say. Explore artwork inspired by culture, identity, freedom and the natural world.</p></div></section>
-<section class="section"><div class="container"><div class="info-strip"><span>✦ Curated original paintings</span><span>✦ Watermarked online previews</span><span>✦ Enquire to acquire</span></div></div><div class="container catalog-layout">
-  <aside class="filter-side"><h3>Explore themes</h3><nav class="filter-links" aria-label="Filter by collection"><a class="{% if not current_category %}active{% endif %}" href="{% url 'shop' %}">All Artworks</a>{% for key,name in categories %}<a class="{% if current_category == key %}active{% endif %}" href="/shop/?category={{ key }}">{{ name }}</a>{% endfor %}</nav></aside>
-  <div>
-    <div class="catalog-topbar"><p>{{ artworks.paginator.count }} artwork{{ artworks.paginator.count|pluralize }} discovered</p>
-      <form method="get" action="/shop/"><label for="catalog-q" class="sr-only">Search artworks</label><input class="search-field" id="catalog-q" type="search" name="q" value="{{ query }}" placeholder="Search artworks...">
-        {% if current_category %}<input type="hidden" name="category" value="{{ current_category }}">{% endif %}
-        <label for="sort" class="sr-only">Sort by</label><select class="sort-field" id="sort" name="sort"><option value="recent" {% if sort == "recent" %}selected{% endif %}>Featured / Recent</option><option value="price" {% if sort == "price" %}selected{% endif %}>Price: Low to High</option><option value="price-desc" {% if sort == "price-desc" %}selected{% endif %}>Price: High to Low</option><option value="title" {% if sort == "title" %}selected{% endif %}>Title A–Z</option></select>
-        <button class="filter-button" type="submit">Apply</button>
-      </form>
-    </div>
-    {% if artworks %}<div class="art-grid">{% for artwork in artworks %}{% include "gallery/partials/art_card.html" %}{% endfor %}</div>
-    {% else %}<div class="empty-state"><h2>Nothing matched your search.</h2><p>Try another name or collection.</p><a class="button" href="/shop/">See all artworks</a></div>{% endif %}
-    {% if artworks.has_other_pages %}<nav class="pagination" aria-label="Pagination">{% if artworks.has_previous %}<a href="?page={{ artworks.previous_page_number }}&category={{ current_category }}&q={{ query|urlencode }}&sort={{ sort }}" aria-label="Previous page">←</a>{% endif %}{% for n in artworks.paginator.page_range %}{% if n == artworks.number %}<span class="current" aria-current="page">{{ n }}</span>{% else %}<a href="?page={{ n }}&category={{ current_category }}&q={{ query|urlencode }}&sort={{ sort }}">{{ n }}</a>{% endif %}{% endfor %}{% if artworks.has_next %}<a href="?page={{ artworks.next_page_number }}&category={{ current_category }}&q={{ query|urlencode }}&sort={{ sort }}" aria-label="Next page">→</a>{% endif %}</nav>{% endif %}
-  </div>
+<section class="page-hero"><div class="container">
+  <p class="eyebrow">The Padiki collection</p>
+  <h1>Find your forever piece.</h1>
+  <p>Original paintings with something to say. Discover artworks by heritage, artist, colour, medium and the stories they preserve.</p>
 </div></section>
+<section class="section catalogue-discovery-section">
+  <div class="container">
+    <div class="info-strip" aria-label="Gallery values">
+      <span>✦ Curated original paintings</span>
+      <span>✦ Watermarked artwork previews</span>
+      <span>✦ Personal collector assistance</span>
+    </div>
+  </div>
+  <div class="container catalog-layout">
+    <aside class="filter-side">
+      <h3>Explore themes</h3>
+      <nav class="filter-links" aria-label="Filter by collection">
+      {% for entry in category_links %}
+        <a class="{% if current_category == entry.key %}active{% endif %}" href="{{ entry.url }}" {% if current_category == entry.key %}aria-current="page"{% endif %}>{{ entry.label }}</a>
+      {% endfor %}
+      </nav>
+      <div class="catalogue-curator-note">
+        <p class="eyebrow">Collector's note</p>
+        <p>Every work is an invitation to connect with its story. Need a closer look?</p>
+        <a class="text-link" href="{% url 'viewing_request' %}">Arrange a private viewing ↗</a>
+      </div>
+    </aside>
+    <div class="catalog-main">
+      <div class="catalog-topbar">
+        <div>
+          <p class="eyebrow">Discover your next original</p>
+          <h2>{{ artworks.paginator.count }} artwork{{ artworks.paginator.count|pluralize }}</h2>
+          {% if catalogue_filtered %}<p class="catalog-filter-context">Showing works matching your selection.</p>{% endif %}
+        </div>
+      </div>
+      <form method="get" action="{% url 'shop' %}" class="catalogue-refine-form" role="search">
+        {% if current_category %}<input type="hidden" name="category" value="{{ current_category }}">{% endif %}
+        <div class="catalogue-search-row">
+          <div class="catalogue-search-wrap">
+            <label for="catalog-q" class="sr-only">Search artwork titles, artist names, materials or gallery codes</label>
+            <input id="catalog-q" type="search" name="q" maxlength="100" value="{{ filter_form.q.value|default_if_none:'' }}" placeholder="Search artwork, artist, story…" autocomplete="off">
+          </div>
+          <div class="catalogue-sort-wrap">
+            <label for="catalog-sort" class="sr-only">Sort artworks</label>
+            <select id="catalog-sort" name="sort">
+              <option value="recent" {% if sort == 'recent' %}selected{% endif %}>Featured / recent</option>
+              <option value="price" {% if sort == 'price' %}selected{% endif %}>Price: low to high</option>
+              <option value="price-desc" {% if sort == 'price-desc' %}selected{% endif %}>Price: high to low</option>
+              <option value="title" {% if sort == 'title' %}selected{% endif %}>Artwork name</option>
+              <option value="oldest" {% if sort == 'oldest' %}selected{% endif %}>Oldest first</option>
+            </select>
+          </div>
+          <button class="button catalogue-search-submit" type="submit">Explore <span aria-hidden="true">↗</span></button>
+        </div>
+        <details class="catalogue-refinement-panel" {% if active_refinements or not catalogue_valid %}open{% endif %}>
+          <summary>
+            <span><span class="catalogue-filter-symbol" aria-hidden="true">✦</span> Refine your discovery</span>
+            <span class="catalogue-refinement-hint">{% if active_refinements %}Filters applied{% else %}Artist · Medium · Price · Availability{% endif %}</span>
+          </summary>
+          <div class="catalogue-refinement-grid">
+            <div class="catalogue-filter-field">
+              <label for="catalogue-artist">Artist</label>
+              <select id="catalogue-artist" name="artist">
+                <option value="">All artists</option>
+                {% for artist in artist_names %}<option value="{{ artist }}" {% if catalogue_filters.artist == artist %}selected{% endif %}>{{ artist }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="catalogue-filter-field">
+              <label for="catalogue-medium">Medium or materials</label>
+              <input id="catalogue-medium" type="search" name="medium" maxlength="100" placeholder="e.g. acrylic on canvas" value="{{ filter_form.medium.value|default_if_none:'' }}">
+            </div>
+            <div class="catalogue-filter-field">
+              <label for="catalogue-min-price">From (₵)</label>
+              <input id="catalogue-min-price" type="number" name="min_price" min="0" max="9999999999" step="0.01" inputmode="decimal" placeholder="No minimum" value="{{ filter_form.min_price.value|default_if_none:'' }}">
+            </div>
+            <div class="catalogue-filter-field">
+              <label for="catalogue-max-price">To (₵)</label>
+              <input id="catalogue-max-price" type="number" name="max_price" min="0" max="9999999999" step="0.01" inputmode="decimal" placeholder="No maximum" value="{{ filter_form.max_price.value|default_if_none:'' }}">
+            </div>
+            <div class="catalogue-filter-field catalogue-filter-availability">
+              <label for="catalogue-availability">Availability</label>
+              <select id="catalogue-availability" name="availability">
+                <option value="" {% if not catalogue_filters.availability %}selected{% endif %}>All gallery works</option>
+                <option value="ready" {% if catalogue_filters.availability == 'ready' %}selected{% endif %}>Available to acquire</option>
+              </select>
+            </div>
+          </div>
+          {% if filter_form.errors %}
+            <div class="catalogue-filter-errors" role="alert">Please check your filters:
+              {% for field in filter_form %}{% for error in field.errors %}<p>{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}
+              {% for error in filter_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+            </div>
+          {% endif %}
+          <p class="catalogue-refine-description">Prices are shown in Ghana cedis (₵). “Available to acquire” excludes original artworks currently held for another collector.</p>
+          <div class="catalogue-refine-actions">
+            <button class="button button-outline" type="submit">Apply refinements ↗</button>
+            <a class="text-link" href="{% url 'shop' %}">Clear all filters</a>
+          </div>
+        </details>
+      </form>
+
+      {% if catalogue_filtered %}
+      <div class="catalogue-active-state">
+        <span>Current selection</span>
+        {% if catalogue_filters.q %}<span class="catalogue-active-pill">Search: {{ catalogue_filters.q }}</span>{% endif %}
+        {% if catalogue_filters.category %}<span class="catalogue-active-pill">Collection: {{ current_category|title }}</span>{% endif %}
+        {% if catalogue_filters.artist %}<span class="catalogue-active-pill">Artist: {{ catalogue_filters.artist }}</span>{% endif %}
+        {% if catalogue_filters.medium %}<span class="catalogue-active-pill">Medium: {{ catalogue_filters.medium }}</span>{% endif %}
+        {% if catalogue_filters.min_price %}<span class="catalogue-active-pill">From ₵{{ catalogue_filters.min_price }}</span>{% endif %}
+        {% if catalogue_filters.max_price %}<span class="catalogue-active-pill">To ₵{{ catalogue_filters.max_price }}</span>{% endif %}
+        {% if catalogue_filters.availability %}<span class="catalogue-active-pill">Available now</span>{% endif %}
+        <a href="{% url 'shop' %}">Reset ↗</a>
+      </div>
+      {% endif %}
+
+      {% if artworks %}
+        <div class="art-grid">{% for artwork in artworks %}{% include "gallery/partials/art_card.html" %}{% endfor %}</div>
+      {% else %}
+        <div class="empty-state">
+          <h2>No paintings matched this selection.</h2>
+          <p>Try a different artist, search term, price or collection. Our team can also help you discover a work that speaks to you.</p>
+          <a class="button" href="{% url 'shop' %}">See every artwork ↗</a>
+          <a class="text-link" href="{% url 'contact' %}">Ask the gallery for recommendations ↗</a>
+        </div>
+      {% endif %}
+      {% if artworks.has_other_pages %}
+        <nav class="pagination" aria-label="Artworks pagination">
+          {% if artworks.has_previous %}<a href="?page={{ artworks.previous_page_number }}{% if paging_query %}&amp;{{ paging_query }}{% endif %}" rel="prev" aria-label="Previous artworks page">←</a>{% endif %}
+          {% for n in artworks.paginator.page_range %}
+            {% if n == artworks.number %}<span class="current" aria-current="page">{{ n }}</span>
+            {% else %}<a href="?page={{ n }}{% if paging_query %}&amp;{{ paging_query }}{% endif %}">{{ n }}</a>{% endif %}
+          {% endfor %}
+          {% if artworks.has_next %}<a href="?page={{ artworks.next_page_number }}{% if paging_query %}&amp;{{ paging_query }}{% endif %}" rel="next" aria-label="Next artworks page">→</a>{% endif %}
+        </nav>
+      {% endif %}
+    </div>
+  </div>
+</section>
 {% endblock %}

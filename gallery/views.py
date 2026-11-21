@@ -11,8 +11,10 @@ from django.db.models import Q
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from urllib.parse import urlencode
 from django.views.decorators.http import require_POST
 from .forms import CheckoutForm, ContactForm
+from .catalogue import filtered_catalogue
 from .models import Artwork, CATEGORY_CHOICES, Enquiry, Order, OrderLine
 
 logger = logging.getLogger(__name__)
@@ -37,25 +39,37 @@ def _cart_items(request):
     return items, subtotal
 
 def shop(request):
-    artworks = Artwork.objects.filter(for_sale=True).select_related("image")
-    category = request.GET.get("category", "")
-    if category and category in dict(CATEGORY_CHOICES):
-        artworks = artworks.filter(category=category)
-    q = request.GET.get("q", "").strip()[:100]
-    if q:
-        artworks = artworks.filter(Q(title__icontains=q) | Q(description__icontains=q))
-    sort = request.GET.get("sort", "recent")
-    if sort == "price":
-        artworks = artworks.order_by("price", "title")
-    elif sort == "price-desc":
-        artworks = artworks.order_by("-price", "title")
-    elif sort == "title":
-        artworks = artworks.order_by("title")
-    else:
-        artworks = artworks.order_by("-featured", "-created_at")
+    artworks, filter_form, chosen, paging_query, valid = filtered_catalogue(request.GET)
+    if not valid:
+        artworks = artworks.none()
+    page = Paginator(artworks, 12).get_page(request.GET.get("page"))
+    artist_names = list(
+        Artwork.objects.filter(for_sale=True).exclude(artist_name="")
+        .order_by("artist_name").values_list("artist_name", flat=True).distinct()[:100]
+    )
+    category_links = []
+    for key, label in [("", "All Artworks")] + CATEGORY_CHOICES:
+        target = {**chosen}
+        if key:
+            target["category"] = key
+        else:
+            target.pop("category", None)
+        category_links.append({
+            "key": key, "label": label,
+            "url": reverse("shop") + ("?" + urlencode(target) if target else ""),
+        })
     return render(request, "gallery/shop.html", {
-        "artworks": Paginator(artworks, 12).get_page(request.GET.get("page")),
-        "categories": CATEGORY_CHOICES, "current_category": category, "query": q, "sort": sort,
+        "artworks": page, "categories": CATEGORY_CHOICES,
+        "current_category": chosen.get("category", ""),
+        "query": chosen.get("q", ""), "sort": chosen.get("sort", "recent"),
+        "filter_form": filter_form, "catalogue_valid": valid,
+        "catalogue_filters": chosen,
+        "catalogue_filtered": bool(chosen) or not valid or page.number > 1,
+        "active_refinements": any(chosen.get(key) for key in (
+            "artist", "medium", "min_price", "max_price", "availability"
+        )),
+        "artist_names": artist_names, "category_links": category_links,
+        "paging_query": paging_query,
     })
 
 def collections(request):

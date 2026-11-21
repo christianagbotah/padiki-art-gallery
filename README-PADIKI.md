@@ -212,3 +212,25 @@ Set **only in the secured VPS `var/production.env`** (never in source control):
 - Staff use the same restricted `/ops/viewings/` dashboard to inspect published request windows and upcoming closures and to navigate directly to their Wagtail editors. Snippet editing requires the relevant Wagtail/Django model permissions.
 - Only visitors who own a **confirmed** appointment (via account identity or original guest browser session) can download its one-time `.ics` calendar file through `/viewing/request/<reference>/calendar.ics`. ICS dates are in Ghana time converted to UTC. No name, phone, email, private video-conference URL or access credential is embedded; the appointment status page holds join details after authenticating the visitor. No public or unauthenticated calendar feed is created.
 - All bookings still require gallery approval; no guessed opening hours, automatic confirmation, deposits or Hubtel charges. New models are added through additive migration `gallery.0012_galleryviewingblackout_galleryviewingwindow`, without changing existing reservations or orders.
+
+## Catalogue discovery & structured search — 21 November 2026
+
+### Collector-facing catalogue
+- The public shop remains a curated overview backed by the existing Wagtail artwork catalogue. Visitors can search titles, subtitles, descriptions, artist names, materials and gallery codes.
+- Refined filters include collection, artist, medium, a price range in ₵, effective availability and multiple ordering options.
+- Price ranges and sorting use the actual selling price, including valid discounted prices, not just the artwork list price.
+- Available-to-acquire checks inventory and active original-artwork reservations, including payment attempts still pending Hubtel verification after a hold expires. Never advertise a reserved unique original as available.
+- Mobile search uses a compact search row and collapsible advanced filters. Selections remain in pagination and collection links; resetting returns to the full curated catalogue.
+- Invalid categories, sorting and price ranges fail visibly. Django escapes all visitor-supplied content.
+- No change to live payment, stock mutation, original artwork files, watermarks or gallery content.
+
+### SEO
+- Curated main shop canonical: https://padikiartgallery.com/shop/
+- Indexable main catalogue includes factual schema.org CollectionPage and BreadcrumbList structured metadata with public artwork detail links.
+- Search, price, sort, filter and paginated results use noindex, follow to avoid duplicate URLs in search listings.
+- Product detail priceCurrency remains ISO GHS for external structured-data standards; customer-facing prices are still shown in ₵.
+- No fabricated ratings, reviews, sales, opening hours or availability claims.
+
+### Deployment and verification
+- Gallery catalogue filtering lives in gallery/catalogue.py, with isolated tests in gallery/test_catalogue.py covering search, effective pricing, reservation holds, in-flight payments, pagination and structured data.
+- Collect Padiki static files as the app owner before restarting Gunicorn due to the hashed static-file manifest; back up the standalone Padiki PostgreSQL database before any deployment.
