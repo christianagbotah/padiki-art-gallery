@@ -32,6 +32,7 @@
   <link rel="stylesheet" href="{% static 'css/catalogue-discovery.css' %}">
   <link rel="stylesheet" href="{% static 'css/enquiry-ops.css' %}">
   <link rel="stylesheet" href="{% static 'css/viewing-rooms.css' %}">
+  <link rel="stylesheet" href="{% static 'css/art-finder.css' %}">
   <link rel="manifest" href="{% static 'site.webmanifest' %}">
   <link rel="apple-touch-icon" href="{% static 'brand/padiki-icon-192.png' %}">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -78,7 +79,7 @@
         <a class="footer-logo" href="/">PADIKI <span>ART GALLERY</span></a>
         <p>{{ gallery_settings.footer_message|default:"Art that preserves heritage, starts conversations and invites us to see the world differently." }}</p>
       </div>
-      <div><h3>Explore</h3><a href="/shop/">Shop Paintings</a><a href="/collections/">Collections</a><a href="{% url 'exhibitions' %}">Viewing rooms</a><a href="/about/">About Padiki</a><a href="/journal/">Journal</a><a href="/events/">Events</a><a href="{% url 'viewing_request' %}">Private viewings</a></div>
+      <div><h3>Explore</h3><a href="/shop/">Shop Paintings</a><a href="{% url 'art_finder' %}">Find your art</a><a href="/collections/">Collections</a><a href="{% url 'exhibitions' %}">Viewing rooms</a><a href="/about/">About Padiki</a><a href="/journal/">Journal</a><a href="/events/">Events</a><a href="{% url 'viewing_request' %}">Private viewings</a></div>
       <div><h3>Visit & Connect</h3><p>{{ gallery_settings.address|default:"Labadi Beach Road, near Jokers, Accra, Ghana" }}</p><a href="mailto:{{ gallery_settings.email|default:'padikiartgallery@gmail.com' }}">{{ gallery_settings.email|default:"padikiartgallery@gmail.com" }}</a><a href="tel:+233243634924">{{ gallery_settings.phone|default:"+233 243 634 924" }}</a></div>
       <div><h3>Follow the Journey</h3>
         {% if gallery_settings.instagram_url %}<a href="{{ gallery_settings.instagram_url }}" rel="noopener noreferrer" target="_blank">Instagram ↗</a>{% endif %}

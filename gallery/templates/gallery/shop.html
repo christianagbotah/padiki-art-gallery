@@ -56,6 +56,7 @@
           {% if catalogue_filtered %}<p class="catalog-filter-context">Showing works matching your selection.</p>{% endif %}
         </div>
       </div>
+      <div class="finder-shop-cta"><p><strong>Not sure where to begin?</strong> Follow your interests and discover a shortlist of genuine Padiki paintings.</p><a class="text-link" href="{% url 'art_finder' %}">Try the Art Finder ↗</a></div>
       <form method="get" action="{% url 'shop' %}" class="catalogue-refine-form" role="search">
         {% if current_category %}<input type="hidden" name="category" value="{{ current_category }}">{% endif %}
         <div class="catalogue-search-row">

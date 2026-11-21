@@ -7,7 +7,7 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from gallery.sitemaps import gallery_sitemap
-from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services, viewing, enquiry_ops, exhibitions
+from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services, viewing, enquiry_ops, exhibitions, art_finder
 
 urlpatterns = [
     path("account/set-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="registration/padiki_password_set.html", success_url="/admin/login/?password_set=1"), name="padiki_set_password"),
@@ -52,6 +52,7 @@ urlpatterns = [
     path("ops/viewings/<str:reference>/decision/", viewing.viewing_decision, name="viewing_decision"),
     path("exhibitions/", exhibitions.exhibition_index, name="exhibitions"),
     path("exhibitions/<slug:slug>/", exhibitions.exhibition_detail, name="exhibition_detail"),
+    path("art-finder/", art_finder.art_finder, name="art_finder"),
     path("shop/", views.shop, name="shop"),
     path("collections/", views.collections, name="collections"),
     path("artwork/<slug:slug>/", views.artwork_detail, name="artwork_detail"),

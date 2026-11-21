@@ -1,0 +1,93 @@
+/* Padiki collector Art Finder — real-catalogue guided discovery */
+.finder-hero{position:relative;overflow:hidden;background:#202720;color:#f7efe1;padding:clamp(74px,9vw,146px) 0}
+.finder-hero-layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(230px,.65fr);align-items:center;gap:40px}
+.finder-hero h1{font:500 clamp(67px,8.2vw,124px)/.9 var(--serif);letter-spacing:-.04em;margin:20px 0 29px}
+.finder-hero h1 em{color:#d3bc96;font-weight:400}
+.finder-hero p:not(.eyebrow){color:#d5cebf;max-width:640px;font-size:clamp(15px,1.7vw,19px);line-height:1.85}
+.finder-hero .button{margin-top:22px}
+.finder-hero-graphic{height:370px;position:relative;display:grid;place-items:center}
+.finder-hero-graphic:before,.finder-hero-graphic:after{content:"";position:absolute;border:1px solid #d4b78655;width:310px;height:310px;border-radius:50%;transform:rotate(-18deg)}
+.finder-hero-graphic:after{height:255px;width:255px;border-color:#ffffff29}
+.finder-hero-orbit{font:500 74px var(--serif);color:#bda77e;letter-spacing:.04em;transform:rotate(-12deg)}
+.finder-hero-orbit span{color:#fff5d9}
+.finder-hero-caption{position:absolute;bottom:0;color:#c7c2ae;font-size:10px;letter-spacing:.16em;text-transform:uppercase;text-align:center}
+.finder-step-track{background:#bba477;color:#1c211a}
+.finder-step-track>.container{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:19px 0}
+.finder-step-track span{display:flex;gap:14px;align-items:center;font-size:11px;letter-spacing:.1em;text-transform:uppercase;min-width:0}
+.finder-step-track strong{font:500 29px var(--serif)}
+.finder-form-section{background:#f6f1e9;scroll-margin-top:18px}
+.finder-section-intro h2{font:500 clamp(54px,6vw,86px)/.95 var(--serif);max-width:1050px;margin:16px 0 24px}
+.finder-section-intro>p:not(.eyebrow){max-width:780px;color:#70675a;line-height:1.85;font-size:15px}
+.finder-guide-form{margin-top:35px}
+.finder-choice-fieldset{border:0;padding:0;margin:0;min-width:0}
+.finder-theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.finder-theme-card{position:relative;display:block;cursor:pointer;border:2px solid transparent;background:#e6ddcd;transition:border-color .2s,transform .2s;min-width:0;overflow:hidden}
+.finder-theme-card:hover{transform:translateY(-3px)}
+.finder-theme-card:has(input:checked),.finder-theme-card.is-selected{border-color:#a27e47}
+.finder-theme-card:focus-within{outline:2px solid #a27e47;outline-offset:3px}
+.finder-theme-card input,.finder-budget-choice input,.finder-all-option input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.finder-theme-image{height:260px;display:grid;place-items:center;background:#394339}
+.finder-theme-image img{width:100%;height:100%;object-fit:cover;filter:brightness(.83)}
+.finder-image-fallback{font:500 44px var(--serif);color:#c4b08c}
+.finder-theme-copy{display:grid;gap:7px;padding:23px 24px 27px}
+.finder-theme-copy small{color:#91744f;font-weight:700;font-size:10px;letter-spacing:.16em}
+.finder-theme-copy strong{font:500 clamp(33px,3.4vw,45px)/.98 var(--serif);margin:6px 0}
+.finder-theme-copy>span{font-size:12px;color:#756b5c;line-height:1.65}
+.finder-checkmark{position:absolute;right:15px;top:14px;width:29px;height:29px;border:1px solid #e9ddbd77;border-radius:50%;display:grid;place-items:center;color:#f4ebd8;background:#282d27;font-size:12px;opacity:.6}
+.finder-theme-card:has(input:checked) .finder-checkmark{background:#b49a6c;color:#141a16;opacity:1}
+.finder-all-option{display:flex;position:relative;cursor:pointer;align-items:center;justify-content:space-between;border:1px solid #ccbdab;padding:19px 24px;margin-top:13px;gap:20px;background:#f0e9df}
+.finder-all-option:has(input:checked){outline:2px solid #a27e47;outline-offset:-2px}
+.finder-all-option:focus-within{outline:2px solid #a27e47;outline-offset:3px}
+.finder-all-option>span:first-of-type{display:grid;gap:4px}
+.finder-all-option strong{font:500 29px/1 var(--serif)}
+.finder-all-option small{font-size:12px;color:#746a5a}
+.finder-all-choice{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#c6b9a0;color:#4b4438}
+.finder-all-option:has(input:checked) .finder-all-choice{background:#a27e47;color:white}
+.finder-second-step{margin:72px 0 36px;border-top:1px solid #d7cbb9;padding-top:65px}
+.finder-budget-heading h2{font-size:clamp(50px,5.5vw,76px)}
+.finder-budget-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-top:26px}
+.finder-budget-choice{position:relative;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:130px;padding:22px 18px;border:1px solid #ccbfaa;background:#ebe3d7;gap:10px}
+.finder-budget-choice:has(input:checked),.finder-budget-choice.is-selected{border-color:#967445;outline:2px solid #967445;outline-offset:-2px;background:#ddd0b9}
+.finder-budget-choice:focus-within{outline:2px solid #967445;outline-offset:2px}
+.finder-budget-choice>span:first-of-type{display:grid;gap:7px}
+.finder-budget-choice strong{font:500 clamp(25px,2.7vw,37px)/.97 var(--serif)}
+.finder-budget-choice small{font-size:11px;color:#6b6155;line-height:1.6}
+.finder-budget-check{color:#8b744e;font-size:19px;opacity:.3}
+.finder-budget-choice:has(input:checked) .finder-budget-check{opacity:1}
+.finder-preference-bar{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;background:#e4d9c7;padding:28px 33px}
+.finder-availability{display:flex;align-items:start;gap:16px;cursor:pointer;flex:1;min-width:200px}
+.finder-availability input{height:21px;width:21px;margin-top:3px;accent-color:#8c7048;flex:none}
+.finder-availability span{display:grid;gap:4px}
+.finder-availability strong{font-size:13px;line-height:1.5}
+.finder-availability small{font-size:11px;color:#766a5a;line-height:1.65;max-width:540px}
+.finder-results-button{min-height:55px;white-space:normal;text-align:center}
+.finder-input-error{background:#f2dcd4;border-left:3px solid #a04735;color:#854d39;padding:17px;margin-top:15px;font-size:12px}
+.finder-results-section{background:#faf7f1;scroll-margin-top:20px}
+.finder-results-head{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:25px;margin-bottom:38px}
+.finder-results-head h2{font:500 clamp(50px,5.6vw,80px)/.96 var(--serif);max-width:970px;margin:12px 0 23px}
+.finder-results-head>div>p:not(.eyebrow){max-width:750px;color:#706658;font-size:14px;line-height:1.8}
+.finder-results-grid{margin-top:25px}
+.finder-more-note{font-size:12px;color:#776e63;text-align:center}
+.finder-results-actions{display:flex;flex-wrap:wrap;align-items:center;gap:26px;margin-top:42px}
+.finder-empty-results{background:#eee7dc;border-left:3px solid #ab9067;padding:clamp(30px,5vw,65px);display:flex;align-items:start;flex-direction:column}
+.finder-empty-results h3{font:500 clamp(48px,5vw,73px)/.95 var(--serif);margin:15px 0;max-width:850px}
+.finder-empty-results>p:not(.eyebrow){font-size:14px;color:#6a6256;line-height:1.75;max-width:620px}
+.finder-empty-results .button{margin:17px 0}
+.finder-empty-results .text-link{margin-top:7px}
+.finder-final-cta{background:#26352b;text-align:center;color:#f5ead8;padding:clamp(75px,8vw,120px) 0}
+.finder-final-cta h2{font:500 clamp(63px,7vw,108px)/.91 var(--serif);max-width:900px;margin:22px auto 25px}
+.finder-final-cta p:not(.eyebrow){max-width:670px;margin:0 auto 30px;color:#d6cebc;line-height:1.8}
+.finder-home-promo{background:#e8dfd0}
+.finder-home-promo .container{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:30px;align-items:center}
+.finder-home-promo h2{font:500 clamp(43px,5.2vw,75px)/.97 var(--serif);max-width:860px;margin:12px 0 18px}
+.finder-home-promo p:not(.eyebrow){font-size:14px;color:#6d6255;max-width:640px;line-height:1.8}
+.finder-home-promo .button{white-space:normal;text-align:center}
+.finder-shop-cta{display:flex;flex-wrap:wrap;align-items:center;gap:15px;padding:18px 23px;margin:0 0 30px;background:#e6daca;border-left:3px solid #a58a5c}
+.finder-shop-cta p{flex:1;min-width:180px;font-size:12px;margin:0;color:#6d6152;line-height:1.7}
+.finder-shop-cta .text-link{white-space:normal;font-size:10px}
+@media(max-width:1080px){.finder-budget-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.finder-hero-layout{grid-template-columns:minmax(0,1fr) 250px}.finder-theme-grid{gap:11px}.finder-theme-image{height:215px}.finder-theme-copy{padding:19px}}
+@media(max-width:750px){.finder-hero-layout{display:block}.finder-hero-graphic{display:none}.finder-theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.finder-step-track span{font-size:9px}.finder-step-track strong{font-size:24px}.finder-home-promo .container{grid-template-columns:1fr}.finder-preference-bar{align-items:stretch}.finder-results-button{width:100%}}
+@media(max-width:560px){.finder-hero{padding:75px 0}.finder-hero h1{font-size:65px}.finder-step-track>.container{gap:6px}.finder-step-track span{display:grid;gap:3px;font-size:8px;line-height:1.5}.finder-step-track strong{font-size:25px}.finder-section-intro h2{font-size:59px}.finder-theme-grid{grid-template-columns:1fr;gap:14px}.finder-theme-card{display:grid;grid-template-columns:37% 1fr;min-height:158px}.finder-theme-image{height:100%;min-height:158px}.finder-theme-copy{padding:16px 22px;align-content:center}.finder-theme-copy strong{font-size:32px}.finder-theme-copy small{font-size:9px}.finder-checkmark{top:8px;right:8px;width:25px;height:25px}.finder-all-option{padding:17px}.finder-all-option strong{font-size:25px}.finder-budget-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.finder-budget-choice{padding:16px 12px;min-height:116px}.finder-budget-choice strong{font-size:26px}.finder-budget-check{font-size:15px}.finder-preference-bar{padding:22px}.finder-results-head h2{font-size:53px}.finder-final-cta h2{font-size:63px}.finder-second-step{margin-top:55px;padding-top:45px}.finder-results-actions{gap:20px}.finder-results-actions .button{width:100%}}
+@media(prefers-reduced-motion:reduce){.finder-theme-card,.finder-theme-image img{transition:none!important}}
+
+.finder-results-links{display:flex;align-items:center;flex-wrap:wrap;gap:20px}.finder-results-links .text-link{white-space:normal}@media(max-width:560px){.finder-results-links{gap:16px}}

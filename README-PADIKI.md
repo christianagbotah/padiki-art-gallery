@@ -293,3 +293,23 @@ Padiki can offer a curated digital exhibition experience: visitors explore origi
 - Migration: `gallery.0016_curatedexhibition_exhibitionartwork` (additive; does not modify catalogue content). All current curator rooms begin as drafts; the production deployment must not automatically publish fabricated exhibitions.
 - Tests: `gallery.test_exhibitions` confirms draft privacy, empty/scheduled hiding, actual category fallback, ordered art display, SEO metadata, safety of HTML/JSON rendering, publication validation and no sale creation. Run the entire existing commerce, protection, refund, collector, appointment and enquiry suite before deploying.
 - Production requires a Padiki-only PostgreSQL backup first; collect static CSS assets as the app owner before restarting Gunicorn. Other VPS apps and databases must remain untouched.
+
+## Collector Art Finder — 21 November 2026
+
+### Visitor-facing experience
+- `/art-finder/` is a privacy-friendly, guided discovery experience based only on actual Padiki artwork category, real selling prices and live reservation-aware availability. It does **not** claim to be artificial intelligence, a professional appraisal, colour recognition or personalised behavioural tracking.
+- Themes: Roots & Heritage (Culture & Heritage, Freedom & Heritage), Identity & Expression (Feminism, Abstract), Nature & Living Forms (Plants & Nature, Animal Abstracts), or Explore Everything.
+- Price selections: Any, up to ₵1,500, ₵1,500.01–₵2,500, and over ₵2,500. The guide uses the actual discounted price if that is below list price.
+- By default, only actual original paintings that can be acquired are shown, using the exact shop reservation hold and initiated-Hubtel-verification safeguards. Visitors may untick to explore unavailable original works for inspiration, which are always marked unavailable; unpublished/non-selling catalogue placeholders are excluded.
+- Search results do not create purchases, email campaigns, account records, visitor profiles, analytics cookies or background jobs. Preference selections exist only in the shareable URL, without personal information.
+- The mobile-first interface includes visual theme choices using only protected artwork previews, a compact price selection, transparent availability filter and links to actual artwork pages, saved works, commissioned art and private viewing requests.
+- The landing page, shop and footer connect to the Art Finder, as does the public sitemap. Unfiltered `/art-finder/` is indexable; parameterised selection URLs are `noindex, follow` to prevent duplicate SEO entries.
+- The artwork-only watermark policy remains intact; founder's portrait, blogs and editorial photos are not accidentally watermarked.
+- As Padiki has relatively few currently priced paintings, the experience makes no promises about finding an exact match. It offers meaningful no-match guidance and the option to enquire about commissions.
+
+### Engineering, QA and release
+- View: `gallery/art_finder.py` and responsive template `gallery/templates/gallery/art_finder.html`.
+- Styles: `padiki/static/css/art-finder.css`, collected into Django's hashed static manifest before restarting the Padiki server.
+- Inventory filtering calls `gallery.catalogue.filtered_catalogue()` so prices, available stock and held items remain consistent with the actual shop.
+- Test module `gallery.test_art_finder` checks indexability, theme and price choices, discounted prices, sold-item inspiration, active holds/pending payment verification, invalid parameters, no personal-data storage and empty-match guidance.
+- Before production release: run focused tests and full gallery regression suite, back up Padiki's PostgreSQL instance, confirm Django checks, commit source, then restart only Padiki, verify public URLs, protected original images and responsive layout.
