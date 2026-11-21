@@ -338,3 +338,32 @@ Padiki can offer a curated digital exhibition experience: visitors explore origi
 - Dedicated tests: `gallery.test_catalogue_quality` for authorised-only operations, safe CSV export, accurate counts and filters, no fabricated quality assurance, Wagtail update reflection, public disclosure of missing details, HTML escaping and safe GET-only views.
 - This change does **not** add or modify database fields or require migrations; it audits existing catalogue records without modifying their content.
 - Keep cross-VPS operations limited to the Padiki service and its PostgreSQL backup. Collect static files using Padiki's production Python environment before the app restart.
+
+## Verified artwork content bulk intake — 21 November 2026
+
+The private Catalogue Quality Desk now includes a **two-step, staff-attested CSV intake** for missing factual catalogue information.
+
+### How gallery staff use it
+1. Open **https://padikiartgallery.com/ops/catalogue/** and choose **Bulk update verified details**. Only an authenticated active staff member with `gallery.change_artwork` can enter.
+2. At the intake desk, download the **Verified artwork intake CSV**. It contains real artwork slugs, titles, inventory codes and a non-secret version marker. Do not rename any column or remove the version markers.
+3. Ask the artist or authorised gallery manager to verify the painting's statement, material/technique, **physically measured dimensions with cm/mm/inches**, and creation year or period. Enter those values only into the permitted four columns: `description`, `medium`, `dimensions`, `year`. Leave unknown fields blank. Files must be UTF-8 CSV and smaller than 180 KB, with at most 200 artwork rows.
+4. Upload for **Preview**, which does not write data. The preview lists precisely the previously blank fields that would be filled. If the record changed since the template was exported, upload fails safely and asks for a new CSV.
+5. Read the preview. Tick the factual-verification declaration, type **APPLY VERIFIED CONTENT** and confirm. Previews expire after 15 minutes and are bound to the initiating staff account.
+6. After applying, revisit the public artwork page, gallery catalogue completeness checklist and **View permanent change history**.
+
+### Protections and accuracy
+- **Only four content fields can be filled**: description, medium, dimensions, year. This process cannot overwrite existing nonblank values; correct existing values manually in Wagtail.
+- No updates to artwork image/source or protected originals; artist identity, title, pricing, discounts, sale status, inventory, provenance, certificates, order records, payments or refunds are in scope.
+- Whole-file validation happens before the preview. On final submission, all affected artwork records are revalidated under database row locks, and the changes plus audit entries are committed within one transaction. A stale row aborts the entire batch, without a partial update.
+- A signed, compressed, **15-minute** preview belongs to the staff account that created it. A unique batch UUID prevents replays and duplicate audit entries.
+- The database records the responsible staff user and time and a per-artwork, per-field before/after snapshot. Auditing a change documents that it was entered, **not** that authenticity, provenance or correctness have been independently certified.
+- Staff-only URLs send `Cache-Control: private, no-store` and `X-Robots-Tag: noindex, nofollow`, and every POST requires Django CSRF protection. The audit is not exposed in public website URLs.
+- CSV exports escape common spreadsheet-formula prefixes. No external AI, paid service, automated communications, new payment flow or user-profile tracking is involved.
+
+### Operational scope and QA
+- View/controller: `gallery/catalogue_intake.py`
+- Templates: `gallery/catalogue_intake.html`, `gallery/catalogue_intake_history.html`
+- CSS: `padiki/static/css/catalogue-intake.css`
+- Persistence: additive `gallery.ArtworkContentImport` and `gallery.ArtworkContentChange` models, migration `gallery.0017`. These logs must be retained in normal backup/restore procedures.
+- Dedicated regression: `gallery.test_catalogue_intake`; rerun the existing gallery commerce, image protection, refund, collector, appointment, enquiry, artwork quality and exhibition tests before release.
+- Before deploying: confirm recent Padiki-only PostgreSQL backup; apply migration as the Padiki service owner; collect static files; validate Nginx; restart only `padiki-wagtail.service`; confirm existing public URLs and artwork protection, plus anonymous redirects from the intake desk and audit-history pages.

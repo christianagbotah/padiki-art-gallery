@@ -699,3 +699,30 @@ class ExhibitionArtwork(Orderable):
         verbose_name_plural = "Selected artworks"
     def __str__(self):
         return f"{self.exhibition.title}: {self.artwork.title}"
+
+
+class ArtworkContentImport(models.Model):
+    """Permanent audit header for staff-attested content-only CSV updates."""
+    batch_uuid = models.UUIDField(unique=True, editable=False)
+    actor = models.ForeignKey("auth.User", null=True, on_delete=models.SET_NULL,
+                              related_name="padiki_artwork_content_imports")
+    record_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+
+class ArtworkContentChange(models.Model):
+    """Per-artwork before/after values; not editable in Wagtail snippets."""
+    batch = models.ForeignKey(ArtworkContentImport, on_delete=models.PROTECT,
+                              related_name="changes")
+    artwork = models.ForeignKey(Artwork, null=True, on_delete=models.SET_NULL,
+                                related_name="content_import_changes")
+    artwork_slug = models.SlugField(max_length=260)
+    before = models.JSONField(default=dict)
+    after = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]

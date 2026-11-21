@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Verified Artwork Content Intake | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark quality-hero"><div class="container">
+  <p class="eyebrow light">PADIKI / RESTRICTED CATALOGUE TEAM</p>
+  <h1>Art deserves<br><em>the right details.</em></h1>
+  <p>Collect verified artwork stories and specifications in a spreadsheet, then review exactly what will be saved before applying the updates.</p>
+  <div class="quality-hero-links">
+    <a class="button button-light" href="{% url 'catalogue_quality' %}">← Back to content checklist</a>
+    <a class="text-link" href="{% url 'intake_history' %}">View permanent change history ↗</a>
+  </div>
+</div></section>
+<section class="section quality-intake-section"><div class="container">
+  <div class="quality-intake-head">
+    <p class="eyebrow">Content intake / verified by a person</p>
+    <h2>A safer way to update the collection.</h2>
+    <p>This workflow only fills missing artwork descriptions, materials, measurements and creation dates. It never changes images, artists, prices, stock, editions, provenance, certificates or payments.</p>
+  </div>
+  <div class="quality-intake-steps">
+    <div><span>01</span><h3>Download the template</h3><p>The CSV contains each artwork's unique slug, current details and a version marker that prevents accidental overwrites.</p>
+      <a href="{% url 'intake_template' %}" class="button button-outline">Download verified-content CSV ↗</a></div>
+    <div><span>02</span><h3>Confirm the facts</h3><p>Ask the artist or gallery to confirm the exact medium, physically measured dimensions, creation date or period, and an accurate description. Leave unknown fields blank.</p></div>
+    <div><span>03</span><h3>Preview, then apply</h3><p>Upload your completed CSV. Inspect all changes. A second, explicit confirmation is required before any record is updated.</p></div>
+  </div>
+  <div class="quality-intake-upload" id="upload">
+    <div class="quality-intake-upload-head"><p class="eyebrow">Step 02 → 03</p><h3>Upload your verified spreadsheet.</h3><p>Use the unmodified column names in the downloadable UTF-8 CSV. Maximum 180 KB and 200 artworks per upload.</p></div>
+    {% if error %}<div class="quality-intake-error" role="alert">{{ error }}</div>{% endif %}
+    {% if notice %}<div class="quality-intake-notice">{{ notice }}</div>{% endif %}
+    <form action="{% url 'catalogue_intake' %}" method="post" enctype="multipart/form-data" class="quality-intake-upload-form">
+      {% csrf_token %}<input type="hidden" name="mode" value="preview">
+      <label for="quality-file">Choose a CSV file exported from the artwork intake template</label>
+      <input id="quality-file" type="file" name="file" accept=".csv,text/csv" required>
+      {% if preview_form.file.errors %}<div class="quality-intake-error">{{ preview_form.file.errors }}</div>{% endif %}
+      <button class="button" type="submit">Preview verified-content changes ↗</button>
+    </form>
+  </div>
+  {% if changes %}
+  <div class="quality-intake-preview" id="preview">
+    <p class="eyebrow">Step 03 / Review before applying</p>
+    <h2>Review {{ changes|length }} artwork{{ changes|length|pluralize }}.</h2>
+    <p>The list below contains only new information for previously empty fields. Existing values remain untouched. This preview expires after 15 minutes, and all records are checked again at confirmation.</p>
+    <div class="quality-intake-changes">
+    {% for row in changes %}
+      <article><p class="eyebrow">{{ row.artwork.sku }} · {{ row.artwork.get_category_display }}</p>
+        <h3>{{ row.artwork.title }}</h3>
+        <dl>
+        {% for field,value in row.changes.items %}
+          <div><dt>{{ field|title }} <span>New detail</span></dt><dd>{{ value|linebreaksbr }}</dd></div>
+        {% endfor %}
+        </dl>
+        <a class="text-link" href="{% url 'artwork_detail' row.artwork.slug %}" target="_blank" rel="noopener noreferrer">Compare to the current public page ↗</a>
+      </article>
+    {% endfor %}
+    </div>
+    <form action="{% url 'catalogue_intake' %}" method="post" class="quality-intake-confirm">
+      {% csrf_token %}
+      <input type="hidden" name="mode" value="apply">
+      <input type="hidden" name="token" value="{{ token }}">
+      <label class="quality-attestation">
+        <input type="checkbox" name="verified" value="yes" required>
+        <span>I confirm that the submitted information has been checked against the artist's or gallery's records. I understand it will become public on the relevant artwork pages.</span>
+      </label>
+      <label for="quality-confirmation">Type <strong>APPLY VERIFIED CONTENT</strong> to save these updates</label>
+      <input id="quality-confirmation" type="text" name="confirmation" required autocomplete="off" placeholder="APPLY VERIFIED CONTENT" maxlength="40">
+      <div class="quality-intake-confirm-actions">
+        <button class="button" type="submit">Apply {{ changes|length }} verified artwork update{{ changes|length|pluralize }} ↗</button>
+        <a class="text-link" href="{% url 'catalogue_intake' %}">Cancel and discard the preview</a>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+  {% if recent_batches %}
+  <div class="quality-intake-recent">
+    <div><p class="eyebrow">Audit trail</p><h2>Recently applied changes.</h2></div>
+    <div>{% for batch in recent_batches %}<p>{{ batch.created_at|date:"d M Y, H:i" }} · {{ batch.record_count }} artwork{{ batch.record_count|pluralize }} · {{ batch.actor.get_full_name|default:batch.actor.username|default:"Former staff member" }}</p>{% endfor %}
+    <a href="{% url 'intake_history' %}" class="text-link">View full change history ↗</a></div>
+  </div>
+  {% endif %}
+</div></section>
+{% endblock %}

@@ -17,7 +17,10 @@
       <h2>What still needs documenting?</h2>
       <p>These are <strong>field-presence checks, not independent verification of accuracy</strong>. Missing details are left blank until the gallery or artist can confirm them.</p>
     </div>
-    <a class="button button-outline" href="{% url 'catalogue_quality_export' %}?status={{ status|urlencode }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}">Export the checklist as CSV ↗</a>
+    <div class="quality-intake-actions">
+    <a class="button" href="{% url 'catalogue_intake' %}">Bulk update verified details ↗</a>
+    <a class="button button-outline" href="{% url 'catalogue_quality_export' %}?status={{ status|urlencode }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}">Export the audit checklist ↗</a>
+  </div>
   </div>
   <div class="quality-summary">
     <div><span>ARTWORKS FOR SALE</span><strong>{{ sellable_count }}</strong><small>Listed as sellable originals</small></div>

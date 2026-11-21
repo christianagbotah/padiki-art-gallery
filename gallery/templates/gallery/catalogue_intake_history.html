@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Artwork Content Change History | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark quality-hero"><div class="container"><p class="eyebrow light">PADIKI / RESTRICTED AUDIT</p>
+<h1>Every detail,<br><em>accounted for.</em></h1>
+<p>Review exactly which artwork fields were filled, when, and by whom. The journal is read-only, preserving before-and-after values.</p>
+<div class="quality-hero-links"><a href="{% url 'catalogue_intake' %}" class="button button-light">← Back to the intake desk</a></div>
+</div></section>
+<section class="section quality-intake-section"><div class="container">
+  <div class="quality-intake-head"><p class="eyebrow">Permanent application journal</p><h2>Recorded staff updates.</h2>
+    <p>Import entries are stored in the Padiki database. These records are not certificates of authenticity or proof that a claim is correct; they document what was entered.</p></div>
+  <div class="quality-intake-changes">
+  {% for batch in batches %}<article>
+    <p class="eyebrow">{{ batch.created_at|date:"d M Y, H:i" }} · {{ batch.record_count }} artwork{{ batch.record_count|pluralize }}</p>
+    <h3>Batch {{ batch.batch_uuid|truncatechars:13 }}</h3>
+    <p>Recorded by {{ batch.actor.get_full_name|default:batch.actor.username|default:"Former staff member" }}</p>
+    {% for change in batch.changes.all %}
+      <div class="quality-history-record"><strong>{{ change.artwork_slug }}</strong>
+        {% for field,value in change.after.items %}
+          <div><span>{{ field|title }}</span><p><small>Before:</small> Previously blank</p><p><small>After:</small> {{ value|linebreaksbr }}</p></div>
+        {% endfor %}
+      </div>
+    {% endfor %}
+  </article>{% empty %}
+    <div class="quality-intake-notice">No verified-content CSV updates have been applied yet.</div>
+  {% endfor %}
+  </div>
+  <p class="quality-privacy-note">Showing the latest 100 batches to protect page performance. No visitor personal details or transaction credentials are included in these audit records.</p>
+</div></section>
+{% endblock %}

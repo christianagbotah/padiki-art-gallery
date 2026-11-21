@@ -7,7 +7,7 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from gallery.sitemaps import gallery_sitemap
-from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services, viewing, enquiry_ops, exhibitions, art_finder, catalogue_quality
+from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services, viewing, enquiry_ops, exhibitions, art_finder, catalogue_quality, catalogue_intake
 
 urlpatterns = [
     path("account/set-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="registration/padiki_password_set.html", success_url="/admin/login/?password_set=1"), name="padiki_set_password"),
@@ -41,6 +41,9 @@ urlpatterns = [
     path("ops/commission-photo/<str:reference>/", commissions.commission_reference_photo, name="commission_reference_photo"),
     path("ops/catalogue/", catalogue_quality.catalogue_quality, name="catalogue_quality"),
     path("ops/catalogue/export/", catalogue_quality.catalogue_quality_export, name="catalogue_quality_export"),
+    path("ops/catalogue/intake/", catalogue_intake.catalogue_intake, name="catalogue_intake"),
+    path("ops/catalogue/intake/template/", catalogue_intake.download_template, name="intake_template"),
+    path("ops/catalogue/intake/history/", catalogue_intake.intake_history, name="intake_history"),
     path("ops/enquiries/", enquiry_ops.enquiry_ops, name="enquiry_ops"),
     path("ops/enquiries/<str:reference>/update/", enquiry_ops.enquiry_update, name="enquiry_update"),
     path("ops/insights/", ops_insights.sales_insights, name="sales_insights"),
