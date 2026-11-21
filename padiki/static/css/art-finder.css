@@ -33,7 +33,7 @@
 .finder-theme-copy small{color:#91744f;font-weight:700;font-size:10px;letter-spacing:.16em}
 .finder-theme-copy strong{font:500 clamp(33px,3.4vw,45px)/.98 var(--serif);margin:6px 0}
 .finder-theme-copy>span{font-size:12px;color:#756b5c;line-height:1.65}
-.finder-checkmark{position:absolute;right:15px;top:14px;width:29px;height:29px;border:1px solid #e9ddbd77;border-radius:50%;display:grid;place-items:center;color:#f4ebd8;background:#282d27;font-size:12px;opacity:.6}
+.finder-checkmark{position:absolute;right:15px;top:14px;width:29px;height:29px;border:1px solid #e9ddbd77;border-radius:50%;display:grid;place-items:center;color:transparent;background:#282d27;font-size:12px;opacity:.6}
 .finder-theme-card:has(input:checked) .finder-checkmark{background:#b49a6c;color:#141a16;opacity:1}
 .finder-all-option{display:flex;position:relative;cursor:pointer;align-items:center;justify-content:space-between;border:1px solid #ccbdab;padding:19px 24px;margin-top:13px;gap:20px;background:#f0e9df}
 .finder-all-option:has(input:checked){outline:2px solid #a27e47;outline-offset:-2px}
@@ -41,7 +41,7 @@
 .finder-all-option>span:first-of-type{display:grid;gap:4px}
 .finder-all-option strong{font:500 29px/1 var(--serif)}
 .finder-all-option small{font-size:12px;color:#746a5a}
-.finder-all-choice{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#c6b9a0;color:#4b4438}
+.finder-all-choice{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#c6b9a0;color:transparent}
 .finder-all-option:has(input:checked) .finder-all-choice{background:#a27e47;color:white}
 .finder-second-step{margin:72px 0 36px;border-top:1px solid #d7cbb9;padding-top:65px}
 .finder-budget-heading h2{font-size:clamp(50px,5.5vw,76px)}
@@ -52,7 +52,7 @@
 .finder-budget-choice>span:first-of-type{display:grid;gap:7px}
 .finder-budget-choice strong{font:500 clamp(25px,2.7vw,37px)/.97 var(--serif)}
 .finder-budget-choice small{font-size:11px;color:#6b6155;line-height:1.6}
-.finder-budget-check{color:#8b744e;font-size:19px;opacity:.3}
+.finder-budget-check{color:#8b744e;font-size:19px;opacity:0}
 .finder-budget-choice:has(input:checked) .finder-budget-check{opacity:1}
 .finder-preference-bar{display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap;background:#e4d9c7;padding:28px 33px}
 .finder-availability{display:flex;align-items:start;gap:16px;cursor:pointer;flex:1;min-width:200px}
