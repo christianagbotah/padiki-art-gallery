@@ -50,7 +50,9 @@
       {% if artwork.medium %}<div><dt>Medium</dt><dd>{{ artwork.medium }}</dd></div>{% endif %}
       {% if artwork.dimensions %}<div><dt>Dimensions</dt><dd>{{ artwork.dimensions }}</dd></div>{% endif %}
       {% if artwork.year %}<div><dt>Created</dt><dd>{{ artwork.year }}</dd></div>{% endif %}
-      {% if not artwork.medium or not artwork.dimensions %}<div><dt>More details</dt><dd>Physical medium and dimensions are being confirmed by the gallery.</dd></div>{% endif %}
+      {% if not artwork.medium and not artwork.dimensions %}<div><dt>Specifications</dt><dd>Medium and dimensions are awaiting gallery confirmation.</dd></div>
+      {% elif not artwork.medium %}<div><dt>Medium</dt><dd>Awaiting gallery confirmation</dd></div>
+      {% elif not artwork.dimensions %}<div><dt>Dimensions</dt><dd>Awaiting verified physical measurements</dd></div>{% endif %}
       <div><dt>Collection</dt><dd>{{ artwork.get_category_display }}</dd></div>
       {% if artwork.sku %}<div><dt>Artwork code</dt><dd>{{ artwork.sku }}</dd></div>{% endif %}
     </dl>

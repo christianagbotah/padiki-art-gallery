@@ -163,11 +163,19 @@ class CatalogueQualityDeskTests(TestCase):
         self.assertNotContains(public,"The artist's statement for this original artwork is being documented.")
         self.assertEqual(Order.objects.count(),0)
 
+    def test_one_missing_specification_does_not_falsely_suggest_both_are_missing(self):
+        self.work.medium="Verified tempera on paper"
+        self.work.save(update_fields=["medium"])
+        page=self.public.get(f"/artwork/{self.work.slug}/")
+        self.assertContains(page,"Verified tempera on paper")
+        self.assertContains(page,"Awaiting verified physical measurements")
+        self.assertNotContains(page,"Medium and dimensions are awaiting gallery confirmation")
+
     def test_missing_description_public_page_is_explicitly_provisional(self):
         public=self.public.get(f"/artwork/{self.work.slug}/")
         self.assertEqual(public.status_code,200)
         self.assertContains(public,"artist's statement for this original artwork is being documented")
-        self.assertContains(public,"Physical medium and dimensions are being confirmed")
+        self.assertContains(public,"Medium and dimensions are awaiting gallery confirmation")
         self.assertNotContains(public,"A distinctive work from Padiki Art Gallery")
         self.assertNotContains(self.public.get("/shop/"),"Sale setup concerns")
 
