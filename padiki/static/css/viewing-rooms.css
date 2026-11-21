@@ -1,0 +1,93 @@
+/* Padiki curator-led online viewing rooms */
+.room-index-hero{position:relative;background:#202720;overflow:hidden;padding:clamp(72px,9vw,145px) 0}
+.room-index-head{position:relative;z-index:2}
+.room-index-hero h1{font:500 clamp(70px,10vw,145px)/.85 var(--serif);letter-spacing:-.045em;max-width:1040px;margin:21px 0 36px}
+.room-index-hero h1 em{font-weight:400;color:#d9c6a7}
+.room-index-hero p:not(.eyebrow){font-size:clamp(15px,1.7vw,20px);line-height:1.8;color:#d1cfbd;max-width:690px}
+.room-index-hero .button{margin-top:24px}
+.room-index-ring{position:absolute;right:-10%;top:-45%;border:1px solid #ffffff21;border-radius:50%;aspect-ratio:1;width:min(70vw,870px);display:grid;place-items:center;transform:rotate(-12deg)}
+.room-index-ring:before,.room-index-ring:after{content:"";position:absolute;border:1px solid #ffffff23;border-radius:50%;inset:8%}
+.room-index-ring:after{inset:20%;border-color:#c2a37530}
+.room-index-ring span{font:500 clamp(80px,16vw,260px)/1 var(--serif);color:#ffffff07;letter-spacing:.08em}
+.room-index-section{background:#f5f0e7}
+.room-editorial-wait{padding:clamp(32px,5vw,65px);background:#e7ded0;border-left:4px solid #b6a178;max-width:890px;margin:18px 0}
+.room-editorial-wait h3{font:500 clamp(49px,6vw,78px)/1 var(--serif);margin:20px 0}
+.room-editorial-wait>p:not(.eyebrow){max-width:650px;font-size:15px;line-height:1.9;color:#695f52;margin-bottom:25px}
+.room-editorial-wait .button{display:inline-flex}
+.room-exhibition-list{display:grid;gap:65px;margin-top:24px}
+.room-exhibition-feature{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(28px,6vw,105px);align-items:center}
+.room-exhibition-feature:nth-child(even) .room-exhibition-image{order:2}
+.room-exhibition-image{position:relative;display:grid;place-items:center;min-height:360px;background:#34372f;padding:34px}
+.room-exhibition-image img{width:auto;max-width:100%;max-height:600px;object-fit:contain;box-shadow:0 18px 42px #0007}
+.room-image-corner{position:absolute;left:22px;top:21px;font-size:9px;letter-spacing:.17em;color:#f2e5c9}
+.room-exhibition-copy h3{font:500 clamp(52px,6vw,83px)/.96 var(--serif);margin:16px 0 24px}
+.room-exhibition-copy h3 a:hover{text-decoration:underline;text-underline-offset:8px}
+.room-exhibition-copy>p:not(.eyebrow){font-size:15px;line-height:1.85;color:#6f665a}
+.room-exhibition-meta{display:flex;flex-wrap:wrap;gap:17px;font-size:10px;color:#8c7857;letter-spacing:.08em;text-transform:uppercase;padding:18px 0;margin:23px 0;border-top:1px solid #d2c4b3;border-bottom:1px solid #d2c4b3}
+.room-category-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.room-category{position:relative;display:block;min-height:330px;overflow:hidden;background:#343d34;color:#fff}
+.room-category img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s ease;filter:brightness(.65)}
+.room-category:hover img{transform:scale(1.05)}
+.room-category-fallback{display:grid;place-items:center;min-height:330px;font:500 54px var(--serif);color:#ded9c7}
+.room-category-content{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#0b100add);padding:55px 23px 24px}
+.room-category-content small{font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.room-category-content h3{font:500 clamp(30px,3.4vw,47px)/1 var(--serif);margin:13px 0 0}
+.room-category-content span{position:absolute;right:25px;bottom:24px;font-size:23px}
+.room-visit-cta,.room-endnote{background:#263329;color:#f6efde;text-align:center}
+.room-visit-cta h2,.room-endnote h2{font:500 clamp(56px,8vw,109px)/.9 var(--serif);max-width:1050px;margin:20px auto}
+.room-visit-cta>div>p:not(.eyebrow),.room-endnote>div>p:not(.eyebrow){color:#d4d1c3;max-width:660px;margin:20px auto 34px;font-size:15px;line-height:1.85}
+.room-breadcrumb{background:#1e2720;color:#d9cfbf;border-bottom:1px solid #ffffff26;font-size:11px;padding:20px 0}
+.room-breadcrumb>.container{display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+.room-breadcrumb a{text-decoration:underline;text-underline-offset:4px}
+.room-detail-intro{background:#1e2720;color:#f6f0e5;padding:clamp(55px,8vw,115px) 0}
+.room-detail-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.82fr);gap:clamp(30px,6vw,100px);align-items:center}
+.room-detail-text h1{font:500 clamp(68px,8vw,128px)/.91 var(--serif);letter-spacing:-.038em;margin:19px 0 32px;overflow-wrap:anywhere}
+.room-detail-lead{max-width:620px;color:#d6d0bd;line-height:1.85;font-size:clamp(16px,2vw,21px)}
+.room-detail-actions,.room-work-actions,.room-endnote .container>div:last-child{display:flex;flex-wrap:wrap;gap:20px;align-items:center;margin-top:29px}
+.room-detail-actions .text-link{color:#e6d2af}
+.room-curator-credit{font-size:10px;color:#bbb69e;letter-spacing:.1em;text-transform:uppercase;margin-top:47px}
+.room-detail-cover{display:grid;justify-items:center;gap:18px;min-width:0}
+.room-detail-cover img{max-width:100%;height:auto;max-height:690px;object-fit:contain;border:13px solid #ae9774;box-shadow:0 17px 80px #000a}
+.room-detail-cover>span{font-size:9px;color:#d1c3a8;letter-spacing:.13em;text-align:center;text-transform:uppercase}
+.room-empty-painting{min-height:320px;display:grid;place-items:center;background:#364136;color:#d9c5a4;letter-spacing:.14em;font:500 33px var(--serif);width:100%}
+.room-curator-story{background:#ede6d9}
+.room-curator-story-grid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:clamp(30px,6vw,90px);max-width:1200px}
+.room-curator-story-grid>div>h2{font:500 clamp(52px,6vw,85px)/.94 var(--serif);margin:0 0 30px}
+.room-curatorial-text{font-size:16px;line-height:1.95;color:#675e51;max-width:800px}
+.room-curatorial-text p{margin:0 0 21px}
+.room-artwork-section{background:#f7f3ec}
+.room-artwork-sequence{display:grid;gap:clamp(55px,9vw,135px)}
+.room-artwork-entry{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(30px,6vw,110px);align-items:center;padding-bottom:clamp(40px,6vw,85px);border-bottom:1px solid #d5c7b4}
+.room-artwork-entry:nth-child(even) .room-artwork-photo{order:2}
+.room-artwork-photo{min-height:280px;padding:clamp(18px,4vw,55px);background:#ded6c8;display:flex;justify-content:center;align-items:center}
+.room-artwork-photo img{max-width:100%;max-height:630px;width:auto;height:auto;object-fit:contain;box-shadow:0 12px 30px #0004;transition:transform .4s ease}
+.room-artwork-photo:hover img{transform:scale(1.02)}
+.room-artwork-story h3{font:500 clamp(53px,5.5vw,83px)/.99 var(--serif);margin:14px 0 11px}
+.room-artist-line{font-size:12px;letter-spacing:.06em;color:#9d8154}
+.room-editorial-note{font-size:15px;line-height:1.9;color:#6f6658;margin:24px 0}
+.room-work-meta{margin:27px 0;border-top:1px solid #d3c8b7}
+.room-work-meta>div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:13px;padding:13px 0;border-bottom:1px solid #d3c8b7;font-size:12px}
+.room-work-meta dt{color:#91816e}
+.room-work-meta dd{margin:0;font-weight:600}
+.room-work-price{font:500 35px var(--serif)}
+.room-work-availability{font-size:12px;color:#9b754e}
+.room-work-actions .button{white-space:normal}
+.room-endnote .container>div:last-child{justify-content:center}
+.room-endnote .text-link{color:#e8d3b1}
+@media(max-width:1080px){.room-exhibition-feature,.room-artwork-entry{gap:25px}.room-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.room-curator-story-grid{grid-template-columns:180px 1fr}}
+@media(max-width:750px){.room-detail-head,.room-exhibition-feature,.room-artwork-entry,.room-curator-story-grid{grid-template-columns:1fr}.room-exhibition-feature:nth-child(even) .room-exhibition-image,.room-artwork-entry:nth-child(even) .room-artwork-photo{order:0}.room-detail-cover{max-width:600px}.room-exhibition-feature{gap:26px}.room-artwork-entry{gap:32px}.room-exhibition-image{min-height:260px}.room-index-ring{opacity:.3}.room-index-hero h1{font-size:clamp(68px,11vw,105px)}.room-detail-text h1{font-size:clamp(67px,11vw,100px)}}
+@media(max-width:530px){.room-index-hero{padding:70px 0}.room-index-hero h1{font-size:65px;letter-spacing:-.025em}.room-category-grid{grid-template-columns:1fr;gap:12px}.room-category{min-height:270px}.room-category-content h3{font-size:45px}.room-editorial-wait h3{font-size:57px}.room-detail-cover img{border-width:9px}.room-artwork-story h3{font-size:58px}.room-exhibition-copy h3{font-size:58px}.room-visit-cta h2,.room-endnote h2{font-size:63px}.room-artwork-sequence{gap:55px}.room-exhibition-meta{gap:12px}}
+@media(prefers-reduced-motion:reduce){.room-category img,.room-artwork-photo img{transition:none!important}}
+
+.room-home-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.room-home-card{position:relative;min-height:370px;background:#344139;display:block;overflow:hidden;color:#fff}
+.room-home-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.62);transition:transform .5s ease}
+.room-home-card:hover img{transform:scale(1.04)}
+.room-home-card>div{position:absolute;inset:auto 25px 28px;z-index:2}
+.room-home-card h3{font:500 clamp(40px,5vw,66px)/1 var(--serif);margin:12px 0 18px;max-width:750px}
+.room-home-card span{font-size:11px;text-transform:uppercase;letter-spacing:.09em}
+.room-collections-link{background:#eee6d9;text-align:center}
+.room-collections-link h2{font:500 clamp(51px,7vw,90px)/.96 var(--serif);max-width:880px;margin:20px auto}
+.room-collections-link p:not(.eyebrow){font-size:14px;line-height:1.8;max-width:680px;margin:14px auto 28px;color:#776c5c}
+@media(max-width:650px){.room-home-grid{grid-template-columns:1fr}.room-home-card{min-height:290px}}
+@media(min-width:1101px) and (max-width:1440px){.site-nav{gap:clamp(8px,1vw,13px)}.site-nav a{font-size:10px}}

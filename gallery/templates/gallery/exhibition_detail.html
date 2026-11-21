@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load wagtailimages_tags humanize %}
+{% block title %}{{ exhibition.title }} | Viewing Rooms | Padiki Art Gallery{% endblock %}
+{% block meta_description %}{{ exhibition.seo_description|default:exhibition.introduction|truncatechars:260 }}{% endblock %}
+{% block extra_meta %}
+<script type="application/ld+json">{{ exhibition_json_ld|safe }}</script>
+<script type="application/ld+json">{{ breadcrumb_json_ld|safe }}</script>
+{% if hero_artwork.image %}{% image hero_artwork.image width-950 as share %}<meta property="og:image" content="https://padikiartgallery.com{{ share.url }}">{% endif %}
+<meta property="og:title" content="{{ exhibition.title }} | Padiki Art Gallery">
+{% endblock %}
+{% block content %}
+<div class="room-breadcrumb"><div class="container"><a href="{% url 'exhibitions' %}">← All viewing rooms</a><span aria-hidden="true">/</span><span>{{ exhibition.title }}</span></div></div>
+<section class="room-detail-intro">
+  <div class="container room-detail-head">
+    <div class="room-detail-text">
+      <p class="eyebrow light">{{ exhibition.eyebrow|default:"The curator's perspective" }}</p>
+      <h1>{{ exhibition.title }}</h1>
+      <p class="room-detail-lead">{{ exhibition.introduction }}</p>
+      <div class="room-detail-actions">
+        <a class="button button-light" href="#the-artworks">Enter the collection ↗</a>
+        <a class="text-link" href="{% url 'viewing_request' %}">Arrange a private viewing →</a>
+      </div>
+      <p class="room-curator-credit">{% if exhibition.curator_credit %}Curated by {{ exhibition.curator_credit }} · {% endif %}{{ selections|length }} artwork{{ selections|length|pluralize }} in this room</p>
+    </div>
+    <div class="room-detail-cover protected-preview">
+      {% if hero_artwork.image %}
+      {% image hero_artwork.image width-1000 as cover %}
+      <img src="{{ cover.url }}" alt="Protected artwork {{ hero_artwork.title }} introducing {{ exhibition.title }}" width="{{ cover.width }}" height="{{ cover.height }}" fetchpriority="high" draggable="false">
+      {% else %}<div class="room-empty-painting">PADIKI ART GALLERY</div>{% endif %}
+      <span>WATERMARKED ORIGINAL ARTWORK · {{ hero_artwork.title }}</span>
+    </div>
+  </div>
+</section>
+{% if exhibition.curator_story %}
+<section class="section room-curator-story"><div class="container">
+  <div class="room-curator-story-grid">
+    <p class="eyebrow">The story connecting the works</p>
+    <div><h2>Art deserves a little time.</h2><div class="room-curatorial-text">{{ exhibition.curator_story|linebreaks }}</div></div>
+  </div>
+</div></section>
+{% endif %}
+<section class="section room-artwork-section" id="the-artworks"><div class="container">
+  <div class="section-head">
+    <div><p class="eyebrow">An exhibition in paintings</p><h2>The works, up close.</h2>
+    <p class="section-subtitle">Explore the real artworks selected for this viewing room. Every preview is visibly watermarked.</p></div>
+    <a class="text-link" href="{% url 'shop' %}">Browse all artwork ↗</a>
+  </div>
+  <div class="room-artwork-sequence">
+  {% for selection in selections %}
+  <article class="room-artwork-entry" id="work-{{ forloop.counter }}">
+    <a href="{% url 'artwork_detail' selection.artwork.slug %}" class="room-artwork-photo protected-preview" aria-label="View {{ selection.artwork.title }}">
+      {% if selection.artwork.image %}
+        {% image selection.artwork.image width-1000 as art %}
+        <img src="{{ art.url }}" alt="Watermarked preview of {{ selection.artwork.title }}" width="{{ art.width }}" height="{{ art.height }}" loading="lazy" draggable="false">
+      {% else %}<div class="room-empty-painting">PADIKI ORIGINAL ART</div>{% endif %}
+    </a>
+    <div class="room-artwork-story">
+      <p class="eyebrow">WORK / {{ forloop.counter|stringformat:"02d" }}</p>
+      <h3><a href="{% url 'artwork_detail' selection.artwork.slug %}">{{ selection.artwork.title }}</a></h3>
+      <p class="room-artist-line">{{ selection.artwork.artist_name }}{% if selection.artwork.year %} · {{ selection.artwork.year }}{% endif %}</p>
+      {% if selection.curator_note %}<p class="room-editorial-note">{{ selection.curator_note|linebreaksbr }}</p>
+      {% elif selection.artwork.subtitle %}<p class="room-editorial-note">{{ selection.artwork.subtitle }}</p>
+      {% elif selection.artwork.description %}<p class="room-editorial-note">{{ selection.artwork.description|truncatewords:50 }}</p>{% endif %}
+      <dl class="room-work-meta">
+        {% if selection.artwork.medium %}<div><dt>Medium</dt><dd>{{ selection.artwork.medium }}</dd></div>{% endif %}
+        {% if selection.artwork.dimensions %}<div><dt>Size</dt><dd>{{ selection.artwork.dimensions }}</dd></div>{% endif %}
+        <div><dt>Collection</dt><dd>{{ selection.artwork.get_category_display }}</dd></div>
+      </dl>
+      {% if selection.artwork.can_buy and selection.artwork.selling_price %}
+        <p class="room-work-price">₵{{ selection.artwork.selling_price|floatformat:2|intcomma }}</p>
+      {% elif not selection.artwork.for_sale %}
+        <p class="room-work-availability">Gallery collection / enquire</p>
+      {% else %}
+        <p class="room-work-availability">Ask about availability</p>
+      {% endif %}
+      <div class="room-work-actions">
+        <a class="button button-outline" href="{% url 'artwork_detail' selection.artwork.slug %}">Explore this artwork ↗</a>
+        <a class="text-link" href="{% url 'viewing_request' %}?artwork={{ selection.artwork.slug|urlencode }}">Request a closer viewing ↗</a>
+      </div>
+    </div>
+  </article>
+  {% endfor %}
+  </div>
+</div></section>
+<section class="section room-endnote"><div class="container">
+  <p class="eyebrow light">The next conversation begins with art.</p>
+  <h2>What story will you take home?</h2>
+  <p>Explore the full collection, save works you love, or request a conversation with the gallery. A viewing request does not reserve or purchase an artwork.</p>
+  <div><a class="button button-light" href="{% url 'viewing_request' %}">Request a private viewing ↗</a><a class="text-link" href="{% url 'exhibitions' %}">Return to viewing rooms →</a></div>
+</div></section>
+{% endblock %}

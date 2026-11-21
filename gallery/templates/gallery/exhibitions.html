@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load wagtailimages_tags %}
+{% block title %}Online Viewing Rooms | Original African Art | Padiki Art Gallery{% endblock %}
+{% block meta_description %}Explore original African paintings in Padiki Art Gallery's online viewing rooms, with curated stories and themes rooted in Accra, Ghana.{% endblock %}
+{% block extra_meta %}<script type="application/ld+json">{{ exhibitions_json_ld|safe }}</script>{% endblock %}
+{% block content %}
+<section class="page-hero dark room-index-hero">
+  <div class="container room-index-head">
+    <p class="eyebrow light">PADIKI / DIGITAL GALLERY</p>
+    <h1>Stay a while.<br><em>Look a little closer.</em></h1>
+    <p>Step into the stories behind the paintings. Explore original works by theme, or follow the artist's own selections in a curated viewing room.</p>
+    <a class="button button-light" href="#rooms">Explore the viewing rooms ↗</a>
+  </div>
+  <div class="room-index-ring" aria-hidden="true"><span>PADIKI</span></div>
+</section>
+<section class="section room-index-section" id="rooms"><div class="container">
+  <div class="section-head">
+    <div><p class="eyebrow">Curator's selections</p><h2>Art, in conversation.</h2>
+      <p class="section-subtitle">Thoughtfully assembled original works; each viewing room tells a story through real paintings from the gallery.</p>
+    </div>
+    <a class="text-link" href="{% url 'viewing_request' %}">Arrange a private viewing ↗</a>
+  </div>
+  {% if exhibitions %}
+    <div class="room-exhibition-list">
+      {% for row in exhibitions %}
+      <article class="room-exhibition-feature">
+        <a class="room-exhibition-image protected-preview" href="{% url 'exhibition_detail' row.exhibition.slug %}" aria-label="Enter {{ row.exhibition.title }}">
+          {% if row.cover_artwork.image %}
+            {% image row.cover_artwork.image fill-940x880 as artwork_preview %}
+            <img src="{{ artwork_preview.url }}" alt="Watermarked original artwork {{ row.cover_artwork.title }} featured in {{ row.exhibition.title }}" loading="lazy" width="{{ artwork_preview.width }}" height="{{ artwork_preview.height }}" draggable="false">
+          {% else %}<div class="room-empty-painting">PADIKI ART GALLERY</div>{% endif %}
+          <span class="room-image-corner">VIEWING ROOM / 0{{ forloop.counter }}</span>
+        </a>
+        <div class="room-exhibition-copy">
+          <p class="eyebrow">{{ row.exhibition.eyebrow|default:"Art selected with purpose" }}</p>
+          <h3><a href="{% url 'exhibition_detail' row.exhibition.slug %}">{{ row.exhibition.title }}</a></h3>
+          {% if row.exhibition.introduction %}<p>{{ row.exhibition.introduction|truncatewords:48 }}</p>{% endif %}
+          <div class="room-exhibition-meta"><span>{{ row.count }} artwork{{ row.count|pluralize }}</span>{% if row.exhibition.curator_credit %}<span>Curated by {{ row.exhibition.curator_credit }}</span>{% endif %}</div>
+          <a href="{% url 'exhibition_detail' row.exhibition.slug %}" class="button button-outline">Enter the viewing room ↗</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="room-editorial-wait">
+      <p class="eyebrow">Curator's desk</p>
+      <h3>The next story is taking shape.</h3>
+      <p>Our editorial viewing rooms are being prepared. Meanwhile, the original paintings remain available to explore by collection, with their own stories, details and watermarked previews.</p>
+      <a href="#explore-themes" class="button button-outline">Explore the existing collections ↗</a>
+    </div>
+  {% endif %}
+</div></section>
+{% if collection_groups %}
+<section class="section collections-band room-themes" id="explore-themes"><div class="container">
+  <div class="section-head"><div><p class="eyebrow">Explore the permanent collection</p><h2>Find your way into the art.</h2><p class="section-subtitle">A journey through the themes present in our actual catalogue.</p></div><a class="text-link" href="{% url 'collections' %}">All collections ↗</a></div>
+  <div class="room-category-grid">
+    {% for group in collection_groups %}
+    <a class="room-category" href="{% url 'shop' %}?category={{ group.slug|urlencode }}">
+      {% if group.artwork and group.artwork.image %}
+        {% image group.artwork.image fill-700x760 as photo %}
+        <img src="{{ photo.url }}" alt="Watermarked artwork from {{ group.label }}" width="{{ photo.width }}" height="{{ photo.height }}" loading="lazy" draggable="false">
+      {% else %}<div class="room-category-fallback" aria-hidden="true">PADIKI</div>{% endif %}
+      <div class="room-category-content"><small>{{ group.total }} original work{{ group.total|pluralize }}</small><h3>{{ group.label }}</h3><span aria-hidden="true">↗</span></div>
+    </a>
+    {% endfor %}
+  </div>
+</div></section>
+{% endif %}
+<section class="section room-visit-cta"><div class="container">
+  <p class="eyebrow light">Discover the work beyond the screen</p>
+  <h2>A painting can change the way a room feels.</h2>
+  <p>Request a private viewing in Accra or a virtual conversation about a work that caught your eye. All appointment requests require gallery confirmation.</p>
+  <a class="button button-light" href="{% url 'viewing_request' %}">Plan your private viewing ↗</a>
+</div></section>
+{% endblock %}

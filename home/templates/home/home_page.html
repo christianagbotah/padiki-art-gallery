@@ -36,6 +36,17 @@
     <div class="rights-note"><span class="rights-mark">©</span><p>All artwork previews on this site are visibly watermarked to protect the artist’s rights. Originals and reproduction rights are not available as downloadable website files. <a href="/contact/" style="text-decoration:underline">Contact the gallery</a> for enquiries or licensing.</p></div>
   </div>
 </section>
+{% if featured_viewing_rooms %}
+<section class="section room-home-highlight"><div class="container">
+  <div class="section-head"><div><p class="eyebrow">Curator's perspective</p><h2>Step into a viewing room.</h2><p class="section-subtitle">Original paintings selected and arranged to tell a story.</p></div><a class="text-link" href="{% url 'exhibitions' %}">Discover viewing rooms ↗</a></div>
+  <div class="room-home-grid">{% for row in featured_viewing_rooms %}
+    <a class="room-home-card protected-preview" href="{% url 'exhibition_detail' row.exhibition.slug %}">
+      {% if row.cover_artwork.image %}{% image row.cover_artwork.image fill-980x690 as photo %}<img src="{{ photo.url }}" alt="Watermarked painting {{ row.cover_artwork.title }} from {{ row.exhibition.title }}" loading="lazy" width="{{ photo.width }}" height="{{ photo.height }}" draggable="false">{% endif %}
+      <div><p class="eyebrow light">An online viewing room</p><h3>{{ row.exhibition.title }}</h3><span>Enter the story ↗</span></div>
+    </a>
+  {% endfor %}</div>
+</div></section>
+{% endif %}
 <section class="section collections-band">
   <div class="container">
     <div class="section-head"><div><p class="eyebrow">Explore by theme</p><h2>Curated expressions.</h2></div><a class="text-link" href="/collections/">All collections <span>↗</span></a></div>

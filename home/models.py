@@ -15,6 +15,13 @@ class HomePage(Page):
         ctx["featured_artworks"] = featured if featured.exists() else Artwork.objects.filter(available=True).select_related("image")[:6]
         ctx["new_artworks"] = Artwork.objects.filter(available=True).select_related("image")[:4]
         ctx["category_spotlights"] = [(name, label, Artwork.objects.filter(category=name).exclude(image=None).select_related("image").first()) for name, label in [("culture", "Culture & Heritage"), ("abstract", "Abstract Expressions"), ("feminism", "Women & Identity")]]
+        from gallery.exhibitions import published_exhibitions
+        rooms=[]
+        for item in published_exhibitions()[:2]:
+            entries=list(item.selected_artworks.all())
+            rooms.append({"exhibition":item,
+                          "cover_artwork":item.cover_artwork or entries[0].artwork})
+        ctx["featured_viewing_rooms"] = rooms
         ctx["latest_stories"] = ArticlePage.objects.live().public().order_by("-first_published_at")[:3]
         ctx["upcoming_events"] = EventPage.objects.live().public().order_by("-first_published_at")[:3]
         return ctx

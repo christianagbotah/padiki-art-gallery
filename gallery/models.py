@@ -645,3 +645,57 @@ class GalleryViewingBlackout(models.Model):
             f" {self.start_time:%H:%M}–{self.end_time:%H:%M}"
             if self.start_time and self.end_time else " · All day"
         )
+
+
+@register_snippet
+class CuratedExhibition(ClusterableModel):
+    """Editorial viewing room curated by Padiki staff, never fabricated automatically."""
+    title = models.CharField(max_length=190)
+    slug = models.SlugField(max_length=210, unique=True)
+    eyebrow = models.CharField(max_length=95, blank=True, default="An online viewing room")
+    introduction = models.TextField(max_length=750, blank=True)
+    curator_story = models.TextField(blank=True, help_text="Tell visitors why these works belong together. Plain text is preserved with paragraphs.")
+    cover_artwork = models.ForeignKey(Artwork, null=True, blank=True, related_name="exhibition_covers", on_delete=models.SET_NULL,
+                                     help_text="Only a catalogue artwork may be the cover; previews stay watermarked.")
+    curator_credit = models.CharField(max_length=140, blank=True)
+    seo_description = models.CharField(max_length=300, blank=True)
+    is_published = models.BooleanField(default=False, db_index=True,
+                                       help_text="Draft by default. Visible only after publication AND at least one selected artwork.")
+    featured = models.BooleanField(default=False)
+    published_on = models.DateField(null=True, blank=True,
+                                    help_text="Optional release date; future dates keep it unpublished until reached.")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    panels = [
+        MultiFieldPanel([FieldPanel("title"), FieldPanel("slug"), FieldPanel("eyebrow"),
+                         FieldPanel("introduction"), FieldPanel("curator_story"), FieldPanel("curator_credit"),
+                         FieldPanel("cover_artwork")], heading="Exhibition identity & editorial narrative"),
+        InlinePanel("selected_artworks", label="Artwork in viewing room", min_num=1,
+                    help_text="Select real catalogue works, drag into storytelling order and add personal curator notes."),
+        MultiFieldPanel([FieldPanel("seo_description"), FieldPanel("is_published"),
+                         FieldPanel("published_on"), FieldPanel("featured")], heading="Visibility and search appearance"),
+    ]
+    class Meta:
+        ordering = ["-featured", "-created_at"]
+        verbose_name = "Online viewing room"
+        verbose_name_plural = "Online viewing rooms"
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        super().clean()
+        if self.is_published and not self.introduction.strip():
+            raise ValidationError({"introduction": "A published viewing room needs a truthful introduction."})
+    def __str__(self):
+        return self.title
+
+
+class ExhibitionArtwork(Orderable):
+    exhibition = ParentalKey(CuratedExhibition, on_delete=models.CASCADE, related_name="selected_artworks")
+    artwork = models.ForeignKey(Artwork, related_name="curated_exhibition_entries", on_delete=models.CASCADE)
+    curator_note = models.TextField(blank=True, max_length=600,
+                                   help_text="Optional context about this work in the exhibition; never invent artist provenance.")
+    panels = [FieldPanel("artwork"), FieldPanel("curator_note")]
+    class Meta(Orderable.Meta):
+        verbose_name = "Selected artwork"
+        verbose_name_plural = "Selected artworks"
+    def __str__(self):
+        return f"{self.exhibition.title}: {self.artwork.title}"

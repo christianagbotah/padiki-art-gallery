@@ -10,4 +10,10 @@
     <div class="content"><small>{{ group.count }} work{{ group.count|pluralize }}</small><h3>{{ group.label }}</h3><span class="arrow" aria-hidden="true">↗</span></div>
   </a>{% endfor %}</div>
 </div></section>
+<section class="section room-collections-link"><div class="container">
+  <p class="eyebrow">More than a category</p>
+  <h2>See how the artworks speak to one another.</h2>
+  <p>Beyond collections by theme, explore the gallery's curator-led online viewing rooms. These are editorial selections of real original works.</p>
+  <a class="button button-outline" href="{% url 'exhibitions' %}">Explore the viewing rooms ↗</a>
+</div></section>
 {% endblock %}

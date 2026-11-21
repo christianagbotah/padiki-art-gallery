@@ -266,3 +266,30 @@ Help Padiki convert meaningful visitor interest into real relationships and inde
 - Back up Padiki PostgreSQL first. Run additive gallery migrations 0013, 0014 (legacy lead backfill), 0015 (unique verified conversion constraint) as the Padiki service owner.
 - Collect static files BEFORE restarting the Padiki Django service because the production hashed manifest contains the new enquiry-ops stylesheet.
 - Run the isolated enquiry tests and full existing commerce, refund, artwork protection, accounts, commission, viewing and catalogue regression suite. Verify the staff route denies unauthorised users and public shop/contact still respond normally.
+
+## Online viewing rooms — gallery editorial experience (21 November 2026)
+
+### Purpose
+Padiki can offer a curated digital exhibition experience: visitors explore original paintings in the gallery's intended order with an introduction, the curator's own text, context for each artwork and a route into private viewing and acquisitions. This complements the existing category collections and journal instead of replacing them.
+
+### Publishing content in Wagtail
+- Sign in at https://padikiartgallery.com/admin/login/ and open **Snippets → Online viewing rooms**. Add a new record and provide an exhibition title, unique URL slug (such as `the-stories-we-carry`), a truthful introduction, optional narrative and curator credit, and optional SEO description.
+- Use **Artwork in viewing room → Add artwork** to select real entries from the existing artwork inventory. Drag to set the viewing order and add an optional **curator note** for each painting; do not invent certificates, provenance, publications, prices or artist claims.
+- Optionally select a **Cover artwork** from the catalogue. This is always a protected artwork rendition, not an unwatermarked original.
+- `is_published` is OFF by default. Save a draft safely while adding artworks. Enable it only after reviewing the story and selecting at least one artwork. `published_on` may be set to a future date for a scheduled reveal; otherwise the room may appear immediately after publishing.
+- Draft, empty and future-scheduled rooms remain inaccessible by public URL and are excluded from the sitemap and homepage. Unpublishing removes them from public discovery without deleting the editorial content.
+- Publishing a room **does not** schedule an in-person exhibition or invent event dates, nor does it move artwork stock, place orders or enable Hubtel payments.
+
+### Public experience
+- /exhibitions/ is the themed online viewing room index. It displays only real published editorial rooms, with their protected artwork covers and published curator copy. If none are ready, the page truthfully explains that new curations are being prepared, while still offering the existing category collections and private viewing.
+- /exhibitions/<slug>/ is a full narrative viewing room. It displays the paintings and curator's notes in editorial order, with links to the real item pages and enquiry/appointment actions. All painting renditions still use the artwork-only watermark policy.
+- The site header, footer and existing Collections page link to the viewing rooms. The homepage shows a featured-room feature section only when a room is actually published. Mobile layouts collapse into readable single-column artwork stories; reduced-motion settings are respected.
+- Public index/detail schema.org CollectionPage, ItemList and BreadcrumbList metadata are built from real published content and actual artwork URLs; content is safely JSON-escaped. The sitemap includes the index and only those room details that have been published and contain real artworks.
+- No fake current exhibitions, visitor numbers, social proof, sold prices or unverified event schedules are created.
+
+### Testing, operations and deployment
+- Models: `gallery.CuratedExhibition` (editable Wagtail snippet) and `gallery.ExhibitionArtwork` (ordered children).
+- Public views: `gallery.exhibitions.exhibition_index`, `exhibition_detail`.
+- Migration: `gallery.0016_curatedexhibition_exhibitionartwork` (additive; does not modify catalogue content). All current curator rooms begin as drafts; the production deployment must not automatically publish fabricated exhibitions.
+- Tests: `gallery.test_exhibitions` confirms draft privacy, empty/scheduled hiding, actual category fallback, ordered art display, SEO metadata, safety of HTML/JSON rendering, publication validation and no sale creation. Run the entire existing commerce, protection, refund, collector, appointment and enquiry suite before deploying.
+- Production requires a Padiki-only PostgreSQL backup first; collect static CSS assets as the app owner before restarting Gunicorn. Other VPS apps and databases must remain untouched.
