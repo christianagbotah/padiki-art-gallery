@@ -32,12 +32,19 @@
       <strong>Awaiting gallery confirmation</strong><p>We will review availability of each painting and contact you with the next steps. No money has been collected.</p>
       {% elif order.status == "confirmed" %}
       <strong>Artworks reserved — payment awaiting verification</strong>
-      <p>{% if payment_started %}You opened the payment process; completion cannot be assumed until Hubtel confirms it.{% else %}The gallery has reviewed your artwork request.{% endif %}</p>
-      {% if hubtel_ready and order.fulfilment == "pickup" %}
-        <form method="post" action="{% if secure_token %}{% url 'start_hubtel_token' order.reference secure_token %}{% else %}{% url 'start_hubtel' order.reference %}{% endif %}">
-          {% csrf_token %}<button class="button" type="submit">Continue to secure Hubtel checkout ↗</button>
-        </form>
-      {% else %}<p>Please follow the payment arrangements confirmed by our gallery. Online charging is not available for this order.</p>{% endif %}
+      <p>{% if payment_started %}You opened the payment process; completion cannot be assumed until the payment provider independently confirms it.{% else %}The gallery has reviewed your artwork request.{% endif %}</p>
+      {% if available_gateways and order.fulfilment == "pickup" %}
+      <div class="padiki-payment-options">
+        <p class="eyebrow">Choose a secure payment provider</p>
+        <p>Use your preferred hosted checkout. The gallery will verify the payment independently before marking your order paid. Payment links never change the amount shown above.</p>
+        {% for provider,label in available_gateways %}
+          <form method="post" action="{% if secure_token %}{% url 'start_gateway_token' provider order.reference secure_token %}{% else %}{% url 'start_gateway' provider order.reference %}{% endif %}">
+            {% csrf_token %}<button class="button button-outline" type="submit">Pay with {{ label }} ↗</button>
+          </form>
+        {% endfor %}
+        {% if payment_started %}<p class="note">An earlier payment session may still be pending. Continuing will reopen that checkout rather than charge this order twice. Contact the gallery if you want to switch provider.</p>{% endif %}
+      </div>
+      {% else %}<p>Online payment is not yet enabled for this order. The gallery will confirm payment arrangements; do not send money to an unverified account.</p>{% endif %}
       {% elif order.status == "paid" %}
         <strong>Payment verified</strong><p>Your artwork payment has been independently confirmed. The gallery will prepare and coordinate your artwork collection or delivery.</p>
       {% elif order.status == "fulfilled" %}

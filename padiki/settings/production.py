@@ -74,3 +74,16 @@ INSTALLED_APPS.insert(0, "django.contrib.humanize")
 # Strict opt-in; never use another client's Hubtel merchant account.
 HUBTEL_LIVE_ENABLED = os.environ.get("PADIKI_HUBTEL_LIVE_ENABLED", "0") == "1"
 HUBTEL_REFUND_ENABLED = os.environ.get("PADIKI_HUBTEL_REFUND_ENABLED", "0") == "1"
+
+# Padiki merchant accounts only. All outbound operations are strictly opt-in.
+PAYSTACK_SECRET_KEY = os.environ.get("PADIKI_PAYSTACK_SECRET_KEY", "")
+PAYSTACK_LIVE_ENABLED = os.environ.get("PADIKI_PAYSTACK_LIVE_ENABLED", "0") == "1"
+FLUTTERWAVE_SECRET_KEY = os.environ.get("PADIKI_FLUTTERWAVE_SECRET_KEY", "")
+FLUTTERWAVE_WEBHOOK_HASH = os.environ.get("PADIKI_FLUTTERWAVE_WEBHOOK_HASH", "")
+FLUTTERWAVE_LIVE_ENABLED = os.environ.get("PADIKI_FLUTTERWAVE_LIVE_ENABLED", "0") == "1"
+HUBTEL_SMS_CLIENT_ID = os.environ.get("PADIKI_HUBTEL_SMS_CLIENT_ID", "")
+HUBTEL_SMS_CLIENT_SECRET = os.environ.get("PADIKI_HUBTEL_SMS_CLIENT_SECRET", "")
+HUBTEL_SMS_SENDER = os.environ.get("PADIKI_HUBTEL_SMS_SENDER", "")
+HUBTEL_SMS_ENABLED = os.environ.get("PADIKI_HUBTEL_SMS_ENABLED", "0") == "1"
+
+PAYSTACK_WEBHOOK_SECRET = os.environ.get("PADIKI_PAYSTACK_WEBHOOK_SECRET", "")

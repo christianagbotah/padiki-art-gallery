@@ -14,13 +14,15 @@ from django.views.decorators.http import require_POST
 from .models import Order, PaymentAttempt, RefundRequest, Enquiry
 from .refunds import start_refund, reconcile_refund, is_refund_ready, refund_eligibility
 from .payments import is_ready
+from .payment_gateways import gateway_ready
+from .transactional_sms import is_sms_ready
 from .order_access import link_for_order
 from .reservations import reserve_for_order, release_order_reservations
 
 @staff_member_required(login_url="/admin/login/")
 @permission_required("gallery.change_order",raise_exception=True)
 def finance_ops(request):
-    orders = Order.objects.prefetch_related("payment_attempts", "refund_requests", "lines__artwork", "lines__authenticity_certificate", "fulfilment_record").order_by("-created_at")[:100]
+    orders = Order.objects.prefetch_related("payment_attempts", "refund_requests", "lines__artwork", "lines__authenticity_certificate", "fulfilment_record", "sms_notices").order_by("-created_at")[:100]
     pending = RefundRequest.objects.exclude(status__in=["succeeded","failed"]).select_related("order").order_by("-created_at")[:50]
     results=[]
     for order in orders:
@@ -36,6 +38,8 @@ def finance_ops(request):
         "rows":results,"pending_refunds":pending,
         "refund_enquiries":Enquiry.objects.filter(source="refund").order_by("-created_at")[:30],
         "payment_ready":is_ready(),
+        "gateway_status": [(name, gateway_ready(code)) for code,name in PaymentAttempt.PROVIDERS],
+        "sms_ready": is_sms_ready(),
         "refund_ready":is_refund_ready()
     })
 

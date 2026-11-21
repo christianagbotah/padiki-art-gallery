@@ -70,8 +70,8 @@ def create_checkout(attempt):
         "description": clean_description("Padiki artwork order " + order.reference),
         "clientReference": attempt.reference,
         "callbackUrl": base + "/payments/hubtel/callback/",
-        "returnUrl": base + "/order/" + order.reference + "/confirmed/",
-        "cancellationUrl": base + "/order/" + order.reference + "/confirmed/",
+        "returnUrl": base + "/payments/hubtel/return/" + attempt.reference + "/",
+        "cancellationUrl": base + "/payments/hubtel/return/" + attempt.reference + "/",
         "merchantAccountNumber": settings.HUBTEL_COLLECTION_ACCOUNT,
         "payeeName": order.customer_name,
         "payeeMobileNumber": order.phone,
@@ -120,7 +120,7 @@ def reconcile_attempt(reference):
     if not is_ready():
         return False
     attempt = PaymentAttempt.objects.filter(reference=reference).select_related("order").first()
-    if not attempt:
+    if not attempt or attempt.provider != "hubtel":
         return False
     if attempt.status == "paid":
         return True
@@ -136,30 +136,51 @@ def reconcile_attempt(reference):
     if currency != "GHS":
         log.error("Unexpected Hubtel currency for %s", reference)
         return False
+    return settle_verified_payment(
+        attempt, provider_transaction_id=str(data.get("transactionId", ""))[:128],
+        provider_order_id=str(data.get("orderId", ""))[:128],
+        payment_method=str(data.get("paymentMethod", "")).strip().lower()[:60],
+        paid_at=parse_datetime(str(data.get("date", ""))),
+    )
+
+def settle_verified_payment(attempt, *, provider_transaction_id, provider_order_id="",
+                            payment_method="", paid_at=None):
+    """ONE settlement path for all providers; never called before remote verification.
+
+    Locks the payment, the order, and each physical original. Repeated callbacks
+    cannot mark an order twice or decrement inventory twice.
+    """
+    if not provider_transaction_id or len(str(provider_transaction_id)) > 128:
+        return False
+    if paid_at and timezone.is_naive(paid_at):
+        paid_at = timezone.make_aware(paid_at)
     with transaction.atomic():
         current = PaymentAttempt.objects.select_for_update().get(pk=attempt.pk)
         order = Order.objects.select_for_update().get(pk=current.order_id)
         if current.status == "paid":
             return True
-        if current.status not in ("initiated","pending") or order.status != "confirmed" or order.subtotal != current.amount:
-            log.error("Hubtel payment state mismatch: %s", reference)
+        if current.status != "initiated" or order.status != "confirmed" or order.subtotal != current.amount:
+            log.warning("Payment state inconsistent for %s", current.reference)
+            return False
+        if PaymentAttempt.objects.filter(order=order,status__in=["paid","refunded"]).exclude(pk=current.pk).exists():
+            log.error("Refusing second paid attempt against order %s",order.reference)
+            return False
+        if PaymentAttempt.objects.filter(provider=current.provider,
+                provider_transaction_id=str(provider_transaction_id)).exclude(pk=current.pk).exists():
+            log.error("Duplicate external provider transaction ID")
             return False
         current.status = "paid"
-        current.provider_transaction_id = str(data.get("transactionId", ""))[:128]
-        # A checkout ID, transaction ID and refund OrderId are NOT assumed equivalent.
-        explicit_order_id = str(data.get("orderId", ""))
-        if re.fullmatch(r"[A-Za-z0-9]{8,128}", explicit_order_id):
-            current.provider_order_id = explicit_order_id
-        current.payment_method = str(data.get("paymentMethod", "")).strip().lower()[:60]
-        recorded = parse_datetime(str(data.get("date", "")))
-        current.paid_at = timezone.make_aware(recorded) if recorded and timezone.is_naive(recorded) else (recorded or timezone.now())
+        current.provider_transaction_id = str(provider_transaction_id)[:128]
+        if current.provider == "hubtel" and re.fullmatch(r"[A-Za-z0-9]{8,128}", provider_order_id or ""):
+            current.provider_order_id = provider_order_id
+        current.payment_method = str(payment_method or "").strip().lower()[:60]
+        current.paid_at = paid_at or timezone.now()
         current.verified_at = timezone.now()
-        current.save(update_fields=["status","provider_transaction_id","provider_order_id",
-                                    "payment_method","paid_at","verified_at","updated_at"])
+        current.save(update_fields=["status", "provider_transaction_id", "provider_order_id",
+                                    "payment_method", "paid_at", "verified_at", "updated_at"])
         order.status = "paid"
-        order.payment_reference = current.provider_transaction_id or reference
-        order.save(update_fields=["status","payment_reference","updated_at"])
-        # One-time atomic stock reduction, never on callback claim alone.
+        order.payment_reference = current.provider_transaction_id
+        order.save(update_fields=["status", "payment_reference", "updated_at"])
         from .reservations import consume_order_reservations
         consume_order_reservations(order)
         for line in order.lines.select_related("artwork"):
@@ -168,5 +189,8 @@ def reconcile_attempt(reference):
                 artwork.inventory = max(0, artwork.inventory - line.quantity)
                 if artwork.inventory == 0:
                     artwork.available = False
-                artwork.save(update_fields=["inventory","available","updated_at"])
+                artwork.save(update_fields=["inventory", "available", "updated_at"])
+        # Failure of optional Hubtel SMS must never change a verified payment.
+        from .transactional_sms import send_verified_order_sms
+        transaction.on_commit(lambda order_id=order.pk: send_verified_order_sms(order_id))
     return True

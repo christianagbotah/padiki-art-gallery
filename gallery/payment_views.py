@@ -15,41 +15,9 @@ log = logging.getLogger(__name__)
 
 @require_POST
 def initiate_hubtel_payment(request, reference, token=None):
-    from .order_access import validate_link_token
-    if request.session.get("padiki_last_order") != reference and not (token and validate_link_token(reference,token)):
-        raise Http404
-    order = get_object_or_404(Order, reference=reference)
-    if order.status != "confirmed" or order.fulfilment != "pickup":
-        messages.error(request, "Gallery confirmation is required before secure payment.")
-        return redirect("order_complete", reference=reference)
-    if not is_ready():
-        messages.error(request, "Online payment is not configured yet. The gallery will contact you.")
-        return redirect("order_complete", reference=reference)
-    if not cache.add("padiki-pay-init:" + reference, True, timeout=20):
-        messages.error(request, "Payment initiation is already underway. Please try again shortly.")
-        return redirect("order_complete", reference=reference)
-    existing = PaymentAttempt.objects.filter(order=order, status="initiated").order_by("-created_at").first()
-    if existing and existing.checkout_url:
-        return redirect(existing.checkout_url)
-    # Do not create a new payment for an already-paid order.
-    if PaymentAttempt.objects.filter(order=order, status="paid").exists():
-        messages.success(request, "This order has already been paid.")
-        return redirect("order_complete", reference=reference)
-    valid_reservation, reservation_error = check_reservations(order)
-    if not valid_reservation:
-        messages.error(request, reservation_error)
-        return redirect("secure_order", reference=reference, token=token) if token else redirect("order_complete", reference=reference)
-    if any(not item.artwork or not item.artwork.available or item.artwork.inventory < item.quantity
-           for item in order.lines.select_related("artwork")):
-        messages.error(request, "One of these artworks is no longer available. Please contact the gallery.")
-        return redirect("order_complete", reference=reference)
-    attempt = PaymentAttempt.objects.create(order=order, amount=order.subtotal)
-    url = create_checkout(attempt)
-    if not url:
-        # Keep the attempt for audit instead of claiming that the customer paid.
-        messages.error(request, "Could not open a payment session. Your order remains unpaid.")
-        return redirect("order_complete", reference=reference)
-    return redirect(url)
+    """Legacy endpoint, now backed by the shared multi-provider anti-double-pay logic."""
+    from .multi_gateway_views import start_gateway
+    return start_gateway(request, "hubtel", reference, token)
 
 @csrf_exempt
 @require_POST
@@ -67,7 +35,7 @@ def hubtel_callback(request):
     reference = data.get("ClientReference") or data.get("clientReference")
     if not isinstance(reference, str) or not re.fullmatch(r"PA-[A-F0-9]{24}", reference):
         return HttpResponse(status=400)
-    if not PaymentAttempt.objects.filter(reference=reference).exists():
+    if not PaymentAttempt.objects.filter(reference=reference,provider="hubtel").exists():
         return HttpResponse(status=404)
     if cache.add("padiki-hubtel-webhook:" + reference, True, timeout=20):
         reconcile_attempt(reference)

@@ -25,6 +25,8 @@ def is_refund_ready():
 def refund_eligibility(attempt):
     if not attempt or attempt.status != "paid":
         return False, "No independently verified payment"
+    if attempt.provider != "hubtel":
+        return False, "Automated refunds are currently available for eligible Hubtel mobile money payments only"
     if attempt.order.status not in ("paid", "fulfilled", "refund_pending"):
         return False, "The order is not paid"
     if (attempt.payment_method or "").strip().lower() not in REFUNDABLE_METHODS:

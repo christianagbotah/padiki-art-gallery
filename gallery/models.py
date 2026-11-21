@@ -234,6 +234,8 @@ class GallerySettings(BaseSiteSetting):
 class PaymentAttempt(models.Model):
     STATUS = [("pending", "Ready for checkout"), ("initiated", "Hosted checkout initiated"),
               ("paid", "Payment independently verified"), ("refunded", "Refund independently verified"), ("failed", "Failed"), ("cancelled", "Cancelled")]
+    PROVIDERS = [("hubtel", "Hubtel"), ("paystack", "Paystack"), ("flutterwave", "Flutterwave")]
+    provider = models.CharField(max_length=20, choices=PROVIDERS, default="hubtel", db_index=True)
     order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="payment_attempts")
     reference = models.CharField(max_length=32, unique=True, editable=False)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
@@ -248,7 +250,7 @@ class PaymentAttempt(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     panels = [FieldPanel(name, read_only=True) for name in ("order", "amount", "status",
-              "provider_checkout_id", "provider_transaction_id", "provider_order_id",
+              "provider", "provider_checkout_id", "provider_transaction_id", "provider_order_id",
               "payment_method", "paid_at", "verified_at")]
     class Meta:
         ordering = ["-created_at"]
@@ -726,3 +728,18 @@ class ArtworkContentChange(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-pk"]
+
+
+class TransactionalSMS(models.Model):
+    """Delivery log of customer-approved transactional order SMS only."""
+    STATES = [("pending", "Queued"), ("sent", "Accepted by SMS provider"), ("failed", "Send failed")]
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="sms_notices")
+    event = models.CharField(max_length=35)
+    status = models.CharField(max_length=12, choices=STATES, default="pending")
+    provider_message_id = models.CharField(max_length=120, blank=True)
+    last_error = models.CharField(max_length=180, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["order", "event"], name="padiki_one_sms_per_order_event")]
+        ordering = ["-created_at"]

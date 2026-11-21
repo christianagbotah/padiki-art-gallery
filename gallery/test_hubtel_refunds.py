@@ -46,6 +46,7 @@ class HubtelRefundIntegrationTests(TestCase):
             self.assertEqual(sent["totalAmount"],450.0)
             self.assertNotIn("-",sent["description"])
             self.assertTrue(sent["returnUrl"].startswith("https://padikiartgallery.com/"))
+            self.assertIn("/payments/hubtel/return/" + proposed.reference + "/", sent["returnUrl"])
         proposed.refresh_from_db()
         self.assertEqual(proposed.status,"initiated")
 

@@ -367,3 +367,13 @@ The private Catalogue Quality Desk now includes a **two-step, staff-attested CSV
 - Persistence: additive `gallery.ArtworkContentImport` and `gallery.ArtworkContentChange` models, migration `gallery.0017`. These logs must be retained in normal backup/restore procedures.
 - Dedicated regression: `gallery.test_catalogue_intake`; rerun the existing gallery commerce, image protection, refund, collector, appointment, enquiry, artwork quality and exhibition tests before release.
 - Before deploying: confirm recent Padiki-only PostgreSQL backup; apply migration as the Padiki service owner; collect static files; validate Nginx; restart only `padiki-wagtail.service`; confirm existing public URLs and artwork protection, plus anonymous redirects from the intake desk and audit-history pages.
+
+## Three hosted payment gateways and Hubtel transactional SMS (21 November 2026)
+
+Payment adapters for **Hubtel Online Checkout**, **Paystack** and **Flutterwave** share the existing Padiki artwork-order confirmation and guarded stock settlement workflow. Only explicitly configured/enabled providers are shown on private collector orders. Paystack uses pesewa minor units; Flutterwave uses decimal cedi; all settlement verifications insist on ISO GHS, exact amount and a matching attempt reference.
+
+Provider redirects/webhooks are **not proof of payment**. Signatures are verified (Paystack modern and legacy, Flutterwave webhook hash); original status is independently queried over HTTPS; paid order marking, reservation consumption and stock decrement happen atomically once. The existing payment reconciliation timer also checks pending sessions. A newly started checkout cannot silently double-charge an order with an active provider session. Hubtel MoMo refunds remain separately gated; other provider refunds are manual until their own distinct refund implementations are reviewed.
+
+Hubtel **business** SMS uses POST `https://sms.hubtel.com/v1/messages/send` with separate Client ID and Secret, uppercase `From`, `To`, `Content`, and a required provider acceptance status of integer 0. One idempotent ASCII/GHC payment-confirmation SMS may be sent per independently verified paid order. API acceptance is **not** handset delivery. SMS and payments stay disabled unless Padiki-specific credentials and explicit enable flags are provided. No SMS marketing or messages on unconfirmed orders.
+
+The restricted Finance Desk displays which providers/SMS are enabled without exposing secrets. See **`docs/merchant-integrations.md`** for environment variable names, live webhook URLs, payment verification rules, sandbox activation checklist and Hubtel sender prerequisites. Do not copy credentials from another Lightworld client.

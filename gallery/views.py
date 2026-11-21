@@ -179,14 +179,16 @@ def order_complete(request, reference):
         raise Http404
     from .models import PaymentAttempt
     from .payments import is_ready, reconcile_attempt
+    from .payment_gateways import available_gateways, verify_gateway_attempt
     order = get_object_or_404(Order, reference=reference)
     current = order.payment_attempts.filter(status="initiated").order_by("-created_at").first()
     if current and cache.add("padiki-payment-check:" + current.reference, True, timeout=30):
-        reconcile_attempt(current.reference)
+        (reconcile_attempt(current.reference) if current.provider == "hubtel"
+         else verify_gateway_attempt(current))
         order.refresh_from_db()
     return render(request, "gallery/order_complete.html", {
         "order": order,
-        "hubtel_ready": is_ready(),
+        "hubtel_ready": is_ready(), "available_gateways": available_gateways(),
         "payment_started": current is not None and order.status != "paid",
         "fulfilment_record": getattr(order, "fulfilment_record", None),
         "certificates": [getattr(line,"authenticity_certificate",None) for line in order.lines.all()],
@@ -195,15 +197,17 @@ def order_complete(request, reference):
 def secure_order(request, reference, token):
     from .order_access import validate_link_token
     from .payments import is_ready, reconcile_attempt
+    from .payment_gateways import available_gateways, verify_gateway_attempt
     if not validate_link_token(reference, token):
         raise Http404
     order = get_object_or_404(Order, reference=reference)
     current = order.payment_attempts.filter(status="initiated").order_by("-created_at").first()
     if current and cache.add("padiki-payment-check:" + current.reference, True, timeout=30):
-        reconcile_attempt(current.reference)
+        (reconcile_attempt(current.reference) if current.provider == "hubtel"
+         else verify_gateway_attempt(current))
         order.refresh_from_db()
     response = render(request, "gallery/order_complete.html", {
-        "order":order,"hubtel_ready":is_ready(),"payment_started":current is not None and order.status != "paid",
+        "order":order,"hubtel_ready":is_ready(),"available_gateways":available_gateways(),"payment_started":current is not None and order.status != "paid",
         "secure_token":token,
         "fulfilment_record": getattr(order, "fulfilment_record", None),
         "certificates": [getattr(line,"authenticity_certificate",None) for line in order.lines.all()],

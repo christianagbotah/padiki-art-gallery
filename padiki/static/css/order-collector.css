@@ -34,3 +34,10 @@
 .admin-task .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:28px}
 @media(max-width:900px){.order-view-grid{grid-template-columns:1fr}.order-aside{position:static}}
 @media(max-width:650px){.order-panel h2{font-size:45px}.order-aside{padding:28px}.order-status-note{padding:20px}.admin-task .grid{grid-template-columns:1fr}.order-line{font-size:12px}}
+
+/* Provider-agnostic Padiki hosted checkout options */
+.padiki-payment-options{border:1px solid #ccbca1;background:#efe7da;padding:clamp(18px,3vw,32px);margin:22px 0}
+.padiki-payment-options>p:not(.eyebrow){font-size:13px;line-height:1.85;color:#746656}
+.padiki-payment-options form{display:inline-flex;vertical-align:middle;margin:8px 10px 8px 0;max-width:100%}
+.padiki-payment-options form .button{white-space:normal;line-height:1.5;min-height:48px}
+@media(max-width:580px){.padiki-payment-options form{display:flex;margin:8px 0;width:100%}.padiki-payment-options form .button{width:100%;text-align:center}}
