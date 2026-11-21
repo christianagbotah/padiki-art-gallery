@@ -18,11 +18,12 @@ class CheckoutForm(forms.Form):
         return cleaned
 
 class ContactForm(forms.Form):
+    artwork_slug = forms.SlugField(max_length=260, required=False, widget=forms.HiddenInput)
     name = forms.CharField(max_length=150)
     email = forms.EmailField()
     phone = forms.CharField(max_length=40, required=False)
     subject = forms.CharField(max_length=180, required=False)
-    message = forms.CharField(widget=forms.Textarea(attrs={"rows": 5}))
+    message = forms.CharField(min_length=10, max_length=3000,widget=forms.Textarea(attrs={"rows": 5}))
     website = forms.CharField(required=False, widget=forms.HiddenInput)
     def clean_website(self):
         v = self.cleaned_data.get("website")

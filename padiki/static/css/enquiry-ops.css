@@ -1,0 +1,56 @@
+/* Padiki Art Gallery: staff-only collector enquiry operations */
+.lead-desk-hero h1{font:500 clamp(60px,8vw,117px)/.96 var(--serif);max-width:1100px;letter-spacing:-.035em}
+.lead-desk-section{background:#f6f2eb}
+.lead-desk-heading{display:flex;align-items:end;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.lead-desk-heading h2{font:500 clamp(49px,5vw,75px)/1 var(--serif);margin:12px 0 18px}
+.lead-desk-heading>div:first-child>p:not(.eyebrow){font-size:13px;line-height:1.8;color:#7c7161;max-width:660px}
+.lead-desk-links{display:flex;flex-wrap:wrap;gap:18px;font-size:12px}
+.lead-desk-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:36px 0}
+.lead-desk-stats>div{padding:22px;background:#ece5d9;border-top:2px solid #b19a69;min-width:0}
+.lead-desk-stats span{font-size:10px;letter-spacing:.12em;line-height:1.4;display:block;color:#716554}
+.lead-desk-stats strong{font:500 58px/1 var(--serif);margin:15px 0 7px;display:block}
+.lead-desk-stats small{color:#817564;font-size:11px;line-height:1.6}
+.lead-service-notice{border-left:3px solid #ba856d;padding:14px 18px;background:#f3e2d9;font-size:13px;color:#594b42}
+.lead-service-notice a{text-decoration:underline;color:#7d5040}
+.lead-desk-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px;align-items:end;border:1px solid #d8cbb8;background:#f0ebe1;padding:20px;margin:28px 0}
+.lead-desk-filters>div{display:grid;gap:7px;min-width:0}
+.lead-desk-filters label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.09em}
+.lead-desk-filters input,.lead-desk-filters select{background:#fdfbf6;border:1px solid #c8bba9;min-width:0;width:100%;min-height:45px;padding:10px;color:#393b30;font:400 12px "DM Sans",sans-serif}
+.lead-desk-filters button{min-height:45px;padding:8px 12px}
+.lead-desk-filters>.text-link{min-height:45px;display:inline-flex;align-items:center}
+.lead-desk-list{display:grid;gap:22px;margin:32px 0}
+.lead-desk-card{background:#fdfaf4;border:1px solid #d5c7b5;padding:clamp(24px,3.5vw,45px);min-width:0}
+.lead-desk-card-header{display:flex;align-items:start;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-bottom:24px;border-bottom:1px solid #d8cbba}
+.lead-desk-card-header h3{font:500 clamp(36px,4vw,58px)/1.04 var(--serif);margin:11px 0 17px;max-width:800px;overflow-wrap:anywhere}
+.lead-card-byline{color:#776c5f;font-size:12px;line-height:1.7;margin:0}
+.lead-card-byline a{text-decoration:underline}
+.lead-card-badges{display:grid;justify-items:end;gap:9px}
+.lead-card-priority,.lead-card-due{padding:7px 12px;font-size:10px;letter-spacing:.05em;text-transform:uppercase;border:1px solid #cbbca6;color:#715d3c}
+.lead-card-due{background:#f2dfd9;color:#8f4233;border-color:#dba99d}
+.lead-desk-card-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(320px,.8fr);gap:clamp(25px,4vw,65px);padding-top:25px}
+.lead-card-information,.lead-card-operations{min-width:0}
+.lead-contact-options{display:flex;gap:13px;flex-wrap:wrap;font-size:12px}
+.lead-contact-options a{overflow-wrap:anywhere}
+.lead-client-message{background:#eee9df;margin:22px 0;padding:22px;border-left:3px solid #b59b6c}
+.lead-client-message>p:last-child{font-size:13px;line-height:1.85;margin:10px 0 0;color:#534e46;overflow-wrap:anywhere}
+.lead-details{border-top:1px solid #ddd3c4;margin:20px 0}
+.lead-details>div{display:grid;grid-template-columns:minmax(100px,.65fr) minmax(0,1fr);gap:12px;padding:13px 0;border-bottom:1px solid #ddd3c4;font-size:12px}
+.lead-details dt{color:#857866}
+.lead-details dd{margin:0;overflow-wrap:anywhere;font-weight:600}
+.lead-internal-note{padding:18px;background:#f3ead8;margin-top:18px}
+.lead-internal-note strong{font-size:10px;text-transform:uppercase;letter-spacing:.13em}
+.lead-internal-note p{font-size:12px;line-height:1.75;margin:10px 0 0}
+.lead-history{padding:16px 0;margin-top:25px;border-top:1px solid #d9ccbc}
+.lead-history summary{cursor:pointer;font-weight:700;font-size:12px;color:#9e8257}
+.lead-history-entry{padding:13px 0;border-bottom:1px solid #e2d9cc;font-size:12px;line-height:1.7}
+.lead-history-entry p{font-size:12px;margin:8px 0 0}
+.lead-card-operations{background:#eee6d8;padding:25px;align-self:start}
+.lead-card-operations h4{font:500 37px/1 var(--serif);margin:0 0 22px}
+.lead-action-form{display:grid;gap:12px}
+.lead-action-form label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:-6px}
+.lead-action-form input,.lead-action-form select,.lead-action-form textarea{width:100%;min-width:0;border:1px solid #c8b8a1;background:#fffcf7;padding:11px;font:400 13px "DM Sans",sans-serif;min-height:44px;color:#3c3a30}
+.lead-action-form textarea{resize:vertical;min-height:85px}
+.lead-action-form button{margin-top:10px;min-height:48px}
+@media(max-width:1100px){.lead-desk-filters{grid-template-columns:repeat(3,minmax(0,1fr))}.lead-desk-card-grid{grid-template-columns:minmax(0,1fr) minmax(300px,.9fr)}}
+@media(max-width:860px){.lead-desk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.lead-desk-card-grid{grid-template-columns:1fr}.lead-card-badges{justify-items:start;display:flex;flex-wrap:wrap}.lead-desk-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.lead-desk-hero h1{font-size:62px}.lead-desk-heading h2{font-size:50px}.lead-desk-stats{gap:9px}.lead-desk-stats>div{padding:17px}.lead-desk-stats strong{font-size:44px}.lead-desk-filters{grid-template-columns:1fr;padding:17px}.lead-desk-card{padding:20px}.lead-desk-card-header h3{font-size:40px}.lead-card-operations{padding:20px}.lead-details>div{grid-template-columns:102px minmax(0,1fr)}}

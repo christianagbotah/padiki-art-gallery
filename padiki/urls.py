@@ -7,7 +7,7 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from gallery.sitemaps import gallery_sitemap
-from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services, viewing
+from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services, viewing, enquiry_ops
 
 urlpatterns = [
     path("account/set-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="registration/padiki_password_set.html", success_url="/admin/login/?password_set=1"), name="padiki_set_password"),
@@ -39,6 +39,8 @@ urlpatterns = [
     path("ops/commissions/", commission_staff.commission_ops, name="commission_ops"),
     path("ops/commissions/<str:reference>/status/", commission_staff.commission_status, name="commission_status"),
     path("ops/commission-photo/<str:reference>/", commissions.commission_reference_photo, name="commission_reference_photo"),
+    path("ops/enquiries/", enquiry_ops.enquiry_ops, name="enquiry_ops"),
+    path("ops/enquiries/<str:reference>/update/", enquiry_ops.enquiry_update, name="enquiry_update"),
     path("ops/insights/", ops_insights.sales_insights, name="sales_insights"),
     path("ops/insights/export/", ops_insights.export_sales_csv, name="sales_csv"),
     path("viewing/", viewing.request_viewing, name="viewing_request"),

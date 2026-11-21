@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="{% static 'css/collector-services.css' %}">
   <link rel="stylesheet" href="{% static 'css/viewing.css' %}">
   <link rel="stylesheet" href="{% static 'css/catalogue-discovery.css' %}">
+  <link rel="stylesheet" href="{% static 'css/enquiry-ops.css' %}">
   <link rel="manifest" href="{% static 'site.webmanifest' %}">
   <link rel="apple-touch-icon" href="{% static 'brand/padiki-icon-192.png' %}">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -56,7 +57,7 @@
         <a href="/commission/">Commission</a>
         <a href="/contact/">Contact</a>
         <a href="{% if request.user.is_authenticated %}{% url 'collector_home' %}{% else %}{% url 'collector_saved' %}{% endif %}">My gallery</a>
-        {% if request.user.is_staff %}<a href="/ops/finance/">Finance desk</a>{% endif %}
+        {% if perms.gallery.change_enquiry %}<a href="{% url 'enquiry_ops' %}">Enquiry desk</a>{% endif %}{% if request.user.is_staff %}<a href="/ops/finance/">Finance desk</a>{% endif %}
       </nav>
       <a href="/cart/" class="cart-link" aria-label="View collection bag with {{ cart_count }} items">Bag <span class="cart-count">{{ cart_count }}</span></a>
     </div>

@@ -14,6 +14,7 @@ from django.urls import reverse
 from urllib.parse import urlencode
 from django.views.decorators.http import require_POST
 from .forms import CheckoutForm, ContactForm
+from .rate_controls import allow_request
 from .catalogue import filtered_catalogue
 from .models import Artwork, CATEGORY_CHOICES, Enquiry, Order, OrderLine
 
@@ -228,7 +229,7 @@ def customer_refund_enquiry(request, reference, token):
     already = Enquiry.objects.filter(subject=subject,email=order.email).exists()
     if not already:
         Enquiry.objects.create(name=order.customer_name,email=order.email,phone=order.phone,
-                               subject=subject,message=reason)
+                               subject=subject,message=reason,source="refund",related_order=order)
     messages.success(request, "Your request has been sent to the gallery for review. This is not confirmation of a refund.")
     return redirect("secure_order", reference=reference, token=token)
 
@@ -245,8 +246,15 @@ def contact(request):
                 visitor_ip = "unknown"
             if not cache.add("padiki-contact:" + visitor_ip, "1", timeout=20):
                 messages.error(request, "Please try again in a moment.")
+            elif not allow_request(request, "contact-lead", limit=8, seconds=86400):
+                messages.error(request,"Too many messages today. Please call the gallery if your enquiry is urgent.")
             else:
-                enquiry = Enquiry.objects.create(**{k: form.cleaned_data[k] for k in ("name", "email", "phone", "subject", "message")})
+                slug=form.cleaned_data.get("artwork_slug") or ""
+                selected=Artwork.objects.filter(slug=slug).first() if slug else None
+                enquiry = Enquiry.objects.create(
+                    **{k: form.cleaned_data[k] for k in ("name", "email", "phone", "subject", "message")},
+                    artwork=selected,source="artwork" if selected else "contact",
+                )
                 if settings.EMAIL_HOST:
                     try:
                         send_mail("Padiki enquiry: " + (enquiry.subject or "General"),
@@ -259,7 +267,8 @@ def contact(request):
     else:
         artwork_slug = request.GET.get("artwork", "")[:260]
         artwork = Artwork.objects.filter(slug=artwork_slug).first() if artwork_slug else None
-        form = ContactForm(initial={"subject": "Artwork enquiry: " + artwork.title} if artwork else None)
+        form = ContactForm(initial={"subject": "Artwork enquiry: " + artwork.title,
+                                    "artwork_slug": artwork.slug} if artwork else None)
     return render(request, "gallery/contact.html", {"form": form})
 
 def robots(request):

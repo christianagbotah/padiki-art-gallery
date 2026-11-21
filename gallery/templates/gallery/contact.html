@@ -4,7 +4,7 @@
 <section class="page-hero"><div class="container"><p class="eyebrow">We would love to hear from you</p><h1>Let's talk art.</h1><p>Interested in a painting, private viewing, workshop, or a piece commissioned just for you? Get in touch.</p></div></section>
 <section class="section"><div class="container checkout-layout">
   <div><p class="eyebrow">Send a message</p><h2 class="section-title" style="font-size:48px;margin:10px 0 28px">Start a conversation.</h2>
-  <form method="post" action="/contact/" novalidate>{% csrf_token %}{{ form.website }}
+  <form method="post" action="/contact/" novalidate>{% csrf_token %}{{ form.website }}{{ form.artwork_slug }}
     {% for field in form.visible_fields %}<div class="field-group"><label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{{ field.errors }}</div>{% endfor %}
     <button class="button" type="submit">Send your message <span>↗</span></button>
   </form></div>

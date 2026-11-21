@@ -234,3 +234,35 @@ Set **only in the secured VPS `var/production.env`** (never in source control):
 ### Deployment and verification
 - Gallery catalogue filtering lives in gallery/catalogue.py, with isolated tests in gallery/test_catalogue.py covering search, effective pricing, reservation holds, in-flight payments, pagination and structured data.
 - Collect Padiki static files as the app owner before restarting Gunicorn due to the hashed static-file manifest; back up the standalone Padiki PostgreSQL database before any deployment.
+
+## Collector Enquiry Desk / Sales Follow-up (21 November 2026)
+
+### Objective
+Help Padiki convert meaningful visitor interest into real relationships and independently verified acquisitions, without pretending that enquiries, estimates, checkout attempts or unverified orders are sales.
+
+### Reception and attribution
+- General contact messages remain at /contact/ and are recorded in the gallery database even when SMTP is unavailable.
+- Artwork detail enquiries that arrive through /contact/?artwork=<slug> store a validated reference to the specific artwork and are tagged as artwork-related, not as standalone orders. Submitted artwork slugs are resolved against real catalogue records; forged/nonexistent slugs do not create fake artworks.
+- Verified paid order refund enquiries are categorised separately as refund/service requests and are excluded from newly acquired art conversions. Older lead records are preserved via a data migration, with existing manually handled enquiries marked closed.
+- Contact form keeps anti-bot honeypot and a 20-second duplicate throttle, and adds a database-backed daily abuse limit. Names, messages and source are never broadcast to public pages.
+- New leads receive a unique private staff reference of the form PAD-LEAD-... . It is not an authentication credential or a public viewing link.
+
+### Staff workflow
+- Restricted /ops/enquiries/ is accessible to staff who have gallery.change_enquiry. The staff screen supports searching by reference/name/email/subject; filtering by source, priority, status and due/unscheduled follow-ups; and 20-item pagination with filters retained.
+- Staff can assign a suitably authorised colleague, set priority, record a contact method and notes, and schedule the next follow-up. Follow-up dates are operational reminders shown in the staff desk: they do not automatically send a message or make a payment. Phone/WhatsApp/email contact must be carried out by gallery staff.
+- Recorded changes create immutable EnquiryActivity rows with actor, timestamp, prior and new stage, contact channel and a note. Wagtail snippet panels for status/owner/payment linkage are read-only so edits follow the auditable desk.
+- Allowed workflow stages: New, Contacted, Qualified, Awaiting collector, Verified acquisition linked, Closed without acquisition. Terminal cases cannot be reopened through the normal workflow. Manual status changes require the exact enquiry reference.
+- The workflow is separate from custom commissioned artwork, gallery-viewing appointments and finance operations; all are linked from the gallery dashboards.
+- No customer-facing email is automatically sent from this desk. SMTP and Padiki merchant credentials remain disabled/unconfigured until approved.
+
+### Financial truth and privacy
+- A lead is marked Converted ONLY when an existing paid or fulfilled order belongs to the same email, has an independently verified provider-paid attempt for the exact subtotal, has artwork lines adding to that subtotal, includes the specifically enquired-about artwork if one was linked, and is not already used for another converted lead. A conditional unique database constraint prevents duplicate links even under concurrent staff actions.
+- Refund or service requests cannot be converted to new artwork acquisitions. Leads do not affect stock or create transactions.
+- Sales insights show new enquiries, staff follow-ups due and verified order-linked lead conversions separately from genuine provider-verified sales; finance statistics do not recognise potential or estimated enquiry value as revenue.
+- Collector contact info, assigned staff, internal notes and activity logs are staff only, returned with private/no-store/noindex headers. All actions require Django CSRF tokens, authenticated staff identity and explicit permission.
+- Existing public artwork-only watermarking and private high-resolution image controls are unaffected.
+
+### Deployment procedure
+- Back up Padiki PostgreSQL first. Run additive gallery migrations 0013, 0014 (legacy lead backfill), 0015 (unique verified conversion constraint) as the Padiki service owner.
+- Collect static files BEFORE restarting the Padiki Django service because the production hashed manifest contains the new enquiry-ops stylesheet.
+- Run the isolated enquiry tests and full existing commerce, refund, artwork protection, accounts, commission, viewing and catalogue regression suite. Verify the staff route denies unauthorised users and public shop/contact still respond normally.

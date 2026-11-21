@@ -128,19 +128,86 @@ class OrderLine(models.Model):
 
 @register_snippet
 class Enquiry(models.Model):
+    """Incoming visitor leads; neither a sales order nor a verified payment."""
+    SOURCES = [
+        ("contact", "General contact"),
+        ("artwork", "Artwork enquiry"),
+        ("refund", "Refund or service enquiry"),
+    ]
+    STATUSES = [
+        ("new", "New"),
+        ("contacted", "Contacted"),
+        ("qualified", "Qualified opportunity"),
+        ("awaiting_client", "Awaiting collector"),
+        ("converted", "Verified acquisition linked"),
+        ("closed", "Closed without acquisition"),
+    ]
+    PRIORITIES = [("normal", "Normal"), ("high", "High"), ("low", "Low")]
+    CHANNELS = [("", "No contact recorded"), ("phone", "Phone"),
+                ("email", "Email"), ("whatsapp", "WhatsApp"),
+                ("in_person", "In-person")]
+    reference = models.CharField(max_length=40, unique=True, null=True, blank=True, editable=False)
     name = models.CharField(max_length=150)
     email = models.EmailField()
     phone = models.CharField(max_length=40, blank=True)
     subject = models.CharField(max_length=180, blank=True)
     message = models.TextField()
+    source = models.CharField(max_length=12, choices=SOURCES, default="contact", db_index=True)
+    artwork = models.ForeignKey(Artwork, related_name="purchase_enquiries", null=True, blank=True,
+                                on_delete=models.SET_NULL)
+    related_order = models.ForeignKey("gallery.Order", related_name="purchase_enquiries",
+                                      null=True, blank=True, on_delete=models.SET_NULL)
+    status = models.CharField(max_length=20, choices=STATUSES, default="new", db_index=True)
+    priority = models.CharField(max_length=8, choices=PRIORITIES, default="normal")
+    assigned_to = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="padiki_assigned_enquiries")
+    next_follow_up = models.DateField(null=True, blank=True, db_index=True)
+    last_contacted_at = models.DateTimeField(null=True, blank=True)
+    last_contact_channel = models.CharField(max_length=12, choices=CHANNELS, blank=True)
+    internal_notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
     handled = models.BooleanField(default=False)
-    panels = [FieldPanel("name"), FieldPanel("email"), FieldPanel("phone"), FieldPanel("subject"), FieldPanel("message"), FieldPanel("handled")]
+    panels = [
+        MultiFieldPanel([FieldPanel("reference", read_only=True),FieldPanel("name", read_only=True),
+                         FieldPanel("email", read_only=True),FieldPanel("phone", read_only=True),
+                         FieldPanel("source", read_only=True),FieldPanel("artwork", read_only=True),
+                         FieldPanel("subject", read_only=True),FieldPanel("message", read_only=True)],
+                        heading="Original customer enquiry"),
+        MultiFieldPanel([FieldPanel("status", read_only=True),FieldPanel("priority", read_only=True),
+                         FieldPanel("assigned_to", read_only=True),FieldPanel("related_order", read_only=True),
+                         FieldPanel("next_follow_up", read_only=True),
+                         FieldPanel("last_contacted_at", read_only=True),
+                         FieldPanel("last_contact_channel", read_only=True),
+                         FieldPanel("internal_notes", read_only=True),
+                         FieldPanel("handled", read_only=True)],
+                        heading="Lead workflow — update in Enquiry Desk for audit history"),
+    ]
     class Meta:
         ordering = ["-created_at"]
         verbose_name_plural = "Enquiries"
+        indexes = [models.Index(fields=["status", "next_follow_up"])]
+        constraints = [models.UniqueConstraint(fields=["related_order"], condition=models.Q(status="converted"), name="padiki_unique_paid_lead_conversion")]
+    def save(self, *args, **kwargs):
+        if not self.reference:
+            self.reference = "PAD-LEAD-" + timezone.now().strftime("%y%m%d") + "-" + uuid.uuid4().hex[:8].upper()
+        super().save(*args, **kwargs)
     def __str__(self):
-        return self.name + " — " + (self.subject or "General enquiry")
+        return (self.reference or "Lead") + " · " + self.name
+
+
+class EnquiryActivity(models.Model):
+    enquiry = models.ForeignKey(Enquiry, related_name="activities", on_delete=models.CASCADE)
+    from_status = models.CharField(max_length=20, blank=True)
+    to_status = models.CharField(max_length=20)
+    actor = models.ForeignKey("auth.User", null=True, blank=True, on_delete=models.SET_NULL)
+    note = models.TextField(max_length=1000, blank=True)
+    channel = models.CharField(max_length=12, choices=Enquiry.CHANNELS, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+    def __str__(self):
+        return f"{self.enquiry.reference} · {self.from_status} → {self.to_status}"
 
 @register_setting
 class GallerySettings(BaseSiteSetting):

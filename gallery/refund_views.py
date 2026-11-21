@@ -34,7 +34,7 @@ def finance_ops(request):
                         "payment_link":link_for_order(order) if order.status=="confirmed" else ""})
     return render(request,"gallery/finance_ops.html",{
         "rows":results,"pending_refunds":pending,
-        "refund_enquiries":Enquiry.objects.filter(subject__startswith="Refund enquiry for ").order_by("-created_at")[:30],
+        "refund_enquiries":Enquiry.objects.filter(source="refund").order_by("-created_at")[:30],
         "payment_ready":is_ready(),
         "refund_ready":is_refund_ready()
     })

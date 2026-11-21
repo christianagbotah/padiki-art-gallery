@@ -9,7 +9,7 @@ from django.db.models.functions import TruncDate
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
-from .models import Artwork, Order, OrderLine, RefundRequest, CommissionRequest, CollectorWishlist, CollectorProfile, GalleryViewingRequest
+from .models import Artwork, Order, OrderLine, RefundRequest, CommissionRequest, CollectorWishlist, CollectorProfile, GalleryViewingRequest, Enquiry
 
 PERIODS = {7:"7 days",30:"30 days",90:"90 days",365:"12 months"}
 FINANCIAL_STATES = ("paid","fulfilled","refund_pending")
@@ -36,6 +36,13 @@ def _metrics(since):
         verified_at__gte=since, status="succeeded")
     refunds_total=refunds.aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
     commissions=CommissionRequest.objects.filter(created_at__gte=since)
+    # Visitor relationships are separate from verified transaction values.
+    leads=Enquiry.objects.filter(created_at__gte=since).exclude(source="refund")
+    pipeline_open=Enquiry.objects.exclude(status__in=["closed","converted"])
+    verified_lead_acquisitions=Enquiry.objects.filter(
+        status="converted",related_order__status__in=["paid","fulfilled"],
+        related_order__payment_attempts__status="paid",
+    ).distinct()
     # Count order-line quantities only from payment-verified, non-refunded orders.
     top_sales=list(
         OrderLine.objects.filter(order__in=financial)
@@ -59,6 +66,10 @@ def _metrics(since):
         "order_total":orders.count(), "status_counts":statuses,
         "verified_orders":paid_count, "verified_sales":paid_total,
         "verified_refunds":refunds_total,
+        "enquiry_leads":leads.count(),
+        "enquiries_new":Enquiry.objects.filter(status="new").count(),
+        "enquiries_follow_up_due":pipeline_open.filter(next_follow_up__lte=timezone.localdate()).count(),
+        "enquiries_verified_conversions":verified_lead_acquisitions.count(),
         "commissions_total":commissions.count(),
         "commissions_pending":commissions.filter(status__in=["new","reviewing"]).count(),
         "viewing_requests":GalleryViewingRequest.objects.filter(created_at__gte=since).count(),

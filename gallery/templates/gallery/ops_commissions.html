@@ -4,7 +4,7 @@
 {% block content %}
 <section class="page-hero dark"><div class="container"><p class="eyebrow light">Gallery operations · Restricted</p><h1>Commission enquiries.</h1><p>Review private artwork requests, secure reference photographs and documented status changes.</p></div></section>
 <section class="section"><div class="container">
-  <div class="section-head"><div><p class="eyebrow">Private commissions</p><h2>The creative pipeline.</h2></div><a class="text-link" href="{% url 'sales_insights' %}">Sales insights ↗</a></div>
+  <div class="section-head"><div><p class="eyebrow">Private commissions</p><h2>The creative pipeline.</h2></div><a class="text-link" href="{% url 'sales_insights' %}">Sales insights ↗</a> <a class="text-link" href="{% url 'enquiry_ops' %}">Collector enquiry desk ↗</a></div>
   <form class="commission-filter" method="get"><label for="commission-status">Filter by status</label><select id="commission-status" name="status"><option value="">All commissions</option>{% for key,label in status_options %}<option value="{{ key }}" {% if key == current_status %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button class="button button-outline" type="submit">Apply</button></form>
   <div class="commission-admin-list">{% for row in records %}
   <article class="commission-admin-card">

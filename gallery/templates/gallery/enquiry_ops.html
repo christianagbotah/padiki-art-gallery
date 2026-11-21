@@ -1,0 +1,73 @@
+{% extends "base.html" %}{% load humanize %}
+{% block title %}Collector Enquiries | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark lead-desk-hero"><div class="container"><p class="eyebrow light">Gallery operations · Restricted</p><h1>Every enquiry matters.</h1><p>Follow up thoughtfully, discover what your collectors love, and keep a clear record of every acquisition conversation.</p></div></section>
+<section class="section lead-desk-section"><div class="container">
+  <div class="lead-desk-heading"><div><p class="eyebrow">Collector relationships</p><h2>Enquiry &amp; acquisition desk.</h2><p>Only an independently verified, paid order may be recorded as an acquired artwork. Enquiries, estimates and pending orders are not revenue.</p></div><div class="lead-desk-links"><a class="text-link" href="{% url 'sales_insights' %}">Gallery insights ↗</a><a class="text-link" href="{% url 'commission_ops' %}">Commission desk ↗</a><a class="text-link" href="{% url 'finance_ops' %}">Verified orders ↗</a></div></div>
+  <div class="lead-desk-stats">
+    <div><span>NEW ENQUIRIES</span><strong>{{ new_total }}</strong><small>Awaiting first review</small></div>
+    <div><span>OPEN CONVERSATIONS</span><strong>{{ open_total }}</strong><small>Follow-up opportunities</small></div>
+    <div><span>FOLLOW-UPS DUE</span><strong>{{ due_total }}</strong><small>Due today or overdue</small></div>
+    <div><span>VERIFIED ACQUISITIONS</span><strong>{{ converted_total }}</strong><small>Linked to paid orders</small></div>
+  </div>
+  {% if refund_total %}<p class="lead-service-notice"><strong>{{ refund_total }}</strong> open refund or service request{{ refund_total|pluralize }} need review. <a href="{% url 'enquiry_ops' %}?source=refund">View service enquiries ↗</a></p>{% endif %}
+  <form class="lead-desk-filters" method="get">
+    <div><label for="lead-q">Find a collector or reference</label><input id="lead-q" type="search" name="q" maxlength="100" value="{{ current_query }}" placeholder="Name, email, reference, subject"></div>
+    <div><label for="lead-status">Status</label><select id="lead-status" name="status"><option value="">All stages</option>{% for value,label in status_options %}<option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="lead-source">Enquiry type</label><select id="lead-source" name="source"><option value="">All enquiries</option>{% for value,label in source_options %}<option value="{{ value }}" {% if current_source == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="lead-priority">Priority</label><select id="lead-priority" name="priority"><option value="">Any priority</option>{% for value,label in priority_options %}<option value="{{ value }}" {% if current_priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <div><label for="lead-due">Follow-up</label><select id="lead-due" name="due"><option value="">All due dates</option><option value="due" {% if current_due == "due" %}selected{% endif %}>Due / overdue</option><option value="unscheduled" {% if current_due == "unscheduled" %}selected{% endif %}>Not scheduled</option></select></div>
+    <button class="button button-outline" type="submit">Filter enquiries ↗</button><a class="text-link" href="{% url 'enquiry_ops' %}">Reset</a>
+  </form>
+  <p class="note">These are staff-managed follow-up dates, not automated messages. With SMTP unconfigured, use direct phone or WhatsApp contact and record the interaction below. The gallery never charges a visitor from this desk.</p>
+  <div class="lead-desk-list">
+    {% for row in rows %}{% with item=row.item %}
+    <article class="lead-desk-card" id="lead-{{ item.pk }}">
+      <header class="lead-desk-card-header"><div><p class="eyebrow">{{ item.reference }} · Received {{ item.created_at|date:"d M Y, H:i" }}</p><h3>{{ item.subject|default:"General artwork enquiry" }}</h3><p class="lead-card-byline">{{ item.name }} · {{ item.get_source_display }}{% if item.artwork %} · <a href="{% url 'artwork_detail' item.artwork.slug %}" target="_blank" rel="noopener noreferrer">{{ item.artwork.title }} ↗</a>{% endif %}</p></div><div class="lead-card-badges"><span class="collector-state">{{ item.get_status_display }}</span><span class="lead-card-priority">Priority: {{ item.get_priority_display }}</span>{% if row.is_due %}<span class="lead-card-due">Follow-up due</span>{% endif %}</div></header>
+      <div class="lead-desk-card-grid">
+        <div class="lead-card-information">
+          <div class="lead-contact-options"><a href="mailto:{{ item.email }}" class="text-link">{{ item.email }} ↗</a>{% if item.phone %}<a href="tel:{{ item.phone }}" class="text-link">{{ item.phone }} ↗</a>{% endif %}</div>
+          <div class="lead-client-message"><p class="eyebrow">What the collector said</p><p>{{ item.message|linebreaksbr }}</p></div>
+          <dl class="lead-details">
+            <div><dt>Assigned to</dt><dd>{% if item.assigned_to %}{{ item.assigned_to.get_full_name|default:item.assigned_to.username }}{% else %}Unassigned{% endif %}</dd></div>
+            <div><dt>Next follow-up</dt><dd>{{ item.next_follow_up|date:"d M Y"|default:"Not scheduled" }}</dd></div>
+            <div><dt>Last contact</dt><dd>{% if item.last_contacted_at %}{{ item.last_contacted_at|date:"d M Y, H:i" }} · {{ item.get_last_contact_channel_display }}{% else %}No contact recorded{% endif %}</dd></div>
+            {% if item.related_order %}<div><dt>Linked order</dt><dd>{{ item.related_order.reference }} · {{ item.related_order.get_status_display }}</dd></div>{% endif %}
+          </dl>
+          {% if item.internal_notes %}<div class="lead-internal-note"><strong>Latest staff note</strong><p>{{ item.internal_notes|linebreaksbr }}</p></div>{% endif %}
+          <details class="lead-history"><summary>View activity history</summary>{% for log in row.activities %}<div class="lead-history-entry"><strong>{{ log.created_at|date:"d M Y H:i" }}</strong> · {{ log.from_status|title }} → {{ log.to_status|title }}{% if log.actor %} · {{ log.actor.get_full_name|default:log.actor.username }}{% endif %}{% if log.channel %} · {{ log.get_channel_display }}{% endif %}{% if log.note %}<p>{{ log.note|linebreaksbr }}</p>{% endif %}</div>{% empty %}<p class="note">No recorded staff updates yet.</p>{% endfor %}</details>
+        </div>
+        <div class="lead-card-operations">
+          <h4>Gallery follow-up</h4>
+          {% if item.status == 'closed' or item.status == 'converted' %}
+            <p class="note">This enquiry is closed and its history is retained. Acquisition is recorded only against an independently verified paid order.</p>
+          {% else %}
+          <form class="gallery-form lead-action-form" action="{% url 'enquiry_update' item.reference %}" method="post">{% csrf_token %}
+            <label for="lead-state-{{ item.pk }}">Stage</label><select id="lead-state-{{ item.pk }}" name="status"><option value="{{ item.status }}">{{ item.get_status_display }} (keep)</option>{% for value in row.next_states %}<option value="{{ value }}">{{ value|title }}</option>{% endfor %}</select>
+            <label for="lead-priority-{{ item.pk }}">Priority</label><select id="lead-priority-{{ item.pk }}" name="priority">{% for value,label in priority_options %}<option value="{{ value }}" {% if item.priority == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+            <label for="lead-assignee-{{ item.pk }}">Owner</label><select id="lead-assignee-{{ item.pk }}" name="assigned_to"><option value="">Unassigned</option>{% for person in staff_users %}<option value="{{ person.pk }}" {% if item.assigned_to_id == person.pk %}selected{% endif %}>{{ person.get_full_name|default:person.username }}</option>{% endfor %}</select>
+            <label for="lead-date-{{ item.pk }}">Next follow-up</label><input id="lead-date-{{ item.pk }}" type="date" name="next_follow_up" value="{{ item.next_follow_up|date:'Y-m-d' }}">
+            <label for="lead-contact-{{ item.pk }}">Contact method (record only after contacting)</label><select id="lead-contact-{{ item.pk }}" name="contact_channel">{% for value,label in channel_options %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+            <label for="lead-order-{{ item.pk }}">Verified order reference (only for acquisition)</label><input id="lead-order-{{ item.pk }}" type="text" name="order_reference" maxlength="40" placeholder="Paid order reference, if converted">
+            <label for="lead-note-{{ item.pk }}">Internal follow-up note</label><textarea id="lead-note-{{ item.pk }}" name="note" rows="3" maxlength="1000" placeholder="Conversation outcome, next action or client preferences"></textarea>
+            <label for="lead-confirm-{{ item.pk }}">Confirm enquiry reference</label><input id="lead-confirm-{{ item.pk }}" type="text" name="confirm" maxlength="40" placeholder="{{ item.reference }}" required autocomplete="off">
+            <button class="button button-outline" type="submit">Record gallery follow-up ↗</button>
+          </form>{% endif %}
+        </div>
+      </div>
+    </article>{% endwith %}
+    {% empty %}<div class="collector-empty"><h3>No enquiries matched.</h3><p>Adjust the filters to see older conversations, or await new messages from the gallery website.</p><a class="button button-outline" href="{% url 'enquiry_ops' %}">Show all enquiries ↗</a></div>{% endfor %}
+  </div>
+  {% if page_obj.has_other_pages %}
+  <nav class="pagination lead-pagination" aria-label="Enquiry pages">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}{% if page_query %}&amp;{{ page_query }}{% endif %}" rel="prev" aria-label="Previous enquiries page">←</a>{% endif %}
+    {% for number in page_obj.paginator.page_range %}
+      {% if number == page_obj.number %}<span class="current" aria-current="page">{{ number }}</span>
+      {% else %}<a href="?page={{ number }}{% if page_query %}&amp;{{ page_query }}{% endif %}">{{ number }}</a>{% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}{% if page_query %}&amp;{{ page_query }}{% endif %}" rel="next" aria-label="Next enquiries page">→</a>{% endif %}
+  </nav>{% endif %}
+  <p class="note">Enquiries are paginated to protect the staff console as the gallery grows. Personal contact details and internal notes remain restricted to authorised gallery staff. Enquiries cannot independently initiate Hubtel payments, refunds, subscriptions or commissions.</p>
+</div></section>
+{% endblock %}

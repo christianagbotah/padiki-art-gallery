@@ -24,6 +24,10 @@
     </section>
     <section class="ops-insights-panel">
       <p class="eyebrow">Collector pipeline</p><h3>Beyond the sale.</h3>
+      <div class="ops-pipeline-line"><span>Artwork and contact leads (period)</span><strong>{{ enquiry_leads }}</strong></div>
+      <div class="ops-pipeline-line"><span>New enquiries needing review</span><strong>{{ enquiries_new }}</strong></div>
+      <div class="ops-pipeline-line"><span>Follow-ups due / overdue</span><strong>{{ enquiries_follow_up_due }}</strong></div>
+      <div class="ops-pipeline-line"><span>Leads linked to verified paid acquisitions</span><strong>{{ enquiries_verified_conversions }}</strong></div>
       <div class="ops-pipeline-line"><span>Custom art enquiries</span><strong>{{ commissions_total }}</strong></div>
       <div class="ops-pipeline-line"><span>Private viewing enquiries</span><strong>{{ viewing_requests }}</strong></div>
       <div class="ops-pipeline-line"><span>Viewings awaiting approval</span><strong>{{ viewings_awaiting }}</strong></div>
@@ -31,7 +35,7 @@
       <div class="ops-pipeline-line"><span>Verified collector accounts</span><strong>{{ collector_accounts }}</strong></div>
       <div class="ops-pipeline-line"><span>Artwork saves (all time)</span><strong>{{ wishlist_saves }}</strong></div>
       <div class="ops-pipeline-line"><span>Catalogue works with stock</span><strong>{{ artwork_stock }}</strong></div>
-      <div class="ops-pipeline-actions"><a class="text-link" href="{% url 'commission_ops' %}">Review commissions ↗</a><a class="text-link" href="{% url 'finance_ops' %}">Finance desk ↗</a><a class="text-link" href="{% url 'viewing_ops' %}">Viewing desk ↗</a></div>
+      <div class="ops-pipeline-actions"><a class="text-link" href="{% url 'commission_ops' %}">Review commissions ↗</a><a class="text-link" href="{% url 'finance_ops' %}">Finance desk ↗</a><a class="text-link" href="{% url 'viewing_ops' %}">Viewing desk ↗</a><a class="text-link" href="{% url 'enquiry_ops' %}">Collector enquiry desk ↗</a></div>
     </section>
   </div>
   <div class="ops-insights-panels">
