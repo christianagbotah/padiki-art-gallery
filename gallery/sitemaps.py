@@ -11,7 +11,9 @@ class ArtworkSitemap(Sitemap):
     changefreq = "weekly"
 
     def items(self):
-        return Artwork.objects.all().order_by("pk")
+        # Legacy WordPress taxonomy placeholders have no primary painting
+        # image; do not advertise incomplete gallery pages to search engines.
+        return Artwork.objects.filter(image__isnull=False).order_by("pk")
 
     def lastmod(self, item):
         return item.updated_at

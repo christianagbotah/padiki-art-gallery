@@ -62,3 +62,15 @@
 @media(max-width:1180px){.quality-card-details{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.quality-card-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center}}
 @media(max-width:900px){.quality-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.quality-field-summary{grid-template-columns:1fr}.quality-filter-form{grid-template-columns:repeat(2,minmax(0,1fr))}.quality-filter-form>.text-link{min-height:auto}}
 @media(max-width:600px){.quality-hero h1{font-size:62px}.quality-hero-links .button{width:100%}.quality-intro h2,.quality-worklist-head h2{font-size:56px}.quality-summary{gap:9px}.quality-summary>div{padding:17px}.quality-summary strong{font-size:50px}.quality-field-summary{padding:35px 0;margin:40px 0}.quality-guidance{margin:25px 0 56px}.quality-guidance ol{grid-template-columns:1fr}.quality-filter-form{grid-template-columns:1fr;padding:16px}.quality-card-head h3{font-size:39px}.quality-card-details{grid-template-columns:1fr;gap:18px}.quality-card-actions{grid-column:auto;display:grid}.quality-card-actions .button{width:100%}.quality-card-score strong{font-size:36px}}
+
+/* Editorial worklist after the WordPress artwork/Journal separation. */
+.quality-legacy-note{display:flex;justify-content:space-between;align-items:center;gap:26px;border:1px solid #b5a58e;background:#f0e9dd;padding:clamp(20px,3.8vw,36px);margin:0 0 35px}
+.quality-legacy-note h3{font:500 clamp(26px,3vw,37px)/1.12 var(--serif);margin:9px 0}
+.quality-legacy-note p:not(.eyebrow){max-width:770px;line-height:1.7;color:#585347;font-size:13px}
+.quality-legacy-note .button{white-space:nowrap}
+.quality-card-preview{width:102px;height:102px;flex:none;overflow:hidden;background:#e7e0d4;border:1px solid #d1c8b7}
+.quality-card-preview img{display:block;width:100%;height:100%;object-fit:cover}
+.quality-card-preview-empty{display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;color:#726d63;padding:10px}
+.quality-card-identity{flex:1;min-width:180px}
+.quality-card-identity h3{font:500 clamp(32px,3.5vw,46px)/1 var(--serif);margin:10px 0;overflow-wrap:anywhere}
+@media(max-width:700px){.quality-legacy-note{flex-direction:column;align-items:flex-start}.quality-legacy-note .button{width:100%;text-align:center}.quality-card-preview{width:78px;height:78px}.quality-card-identity{min-width:0}.quality-card-identity h3{font-size:31px}}

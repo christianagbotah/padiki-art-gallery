@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load humanize wagtailimages_tags %}
 {% block title %}Artwork Content Desk | Padiki Art Gallery{% endblock %}
 {% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
@@ -15,7 +15,7 @@
   <div class="quality-intro">
     <div><p class="eyebrow">Catalogue content / staff only</p>
       <h2>What still needs documenting?</h2>
-      <p>These are <strong>field-presence checks, not independent verification of accuracy</strong>. Missing details are left blank until the gallery or artist can confirm them.</p>
+      <p>This worklist now covers both <strong>{{ sellable_count }} sale-listed originals and {{ display_count }} gallery-only paintings</strong>. These are field-presence checks, not independent verification of authenticity or accuracy. Missing details are left blank until the gallery or artist can confirm them.</p>
     </div>
     <div class="quality-intake-actions">
     <a class="button" href="{% url 'catalogue_intake' %}">Bulk update verified details ↗</a>
@@ -23,14 +23,21 @@
   </div>
   </div>
   <div class="quality-summary">
-    <div><span>ARTWORKS FOR SALE</span><strong>{{ sellable_count }}</strong><small>Listed as sellable originals</small></div>
-    <div><span>NEEDING CONTENT</span><strong>{{ attention_count }}</strong><small>At least one recommended field missing</small></div>
-    <div><span>ALL FIELDS PRESENT</span><strong>{{ complete_count }}</strong><small>Still requires factual review</small></div>
-    <div><span>SALE SETUP CONCERNS</span><strong>{{ commerce_issues_count }}</strong><small>Check before encouraging purchases</small></div>
+    <div><span>ARTWORKS TO DOCUMENT</span><strong>{{ active_count }}</strong><small>{{ sellable_count }} for sale · {{ display_count }} gallery displays</small></div>
+    <div><span>GALLERY-ONLY DISPLAYS</span><strong>{{ display_count }}</strong><small>Exhibited without an asking price</small></div>
+    <div><span>NEEDING VERIFIED FACTS</span><strong>{{ attention_count }}</strong><small>At least one recommended field missing</small></div>
+    <div><span>LEGACY PLACEHOLDERS</span><strong>{{ legacy_placeholder_count }}</strong><small>Not part of the public gallery</small></div>
   </div>
+  {% if legacy_placeholder_count %}
+  <aside class="quality-legacy-note">
+    <div><p class="eyebrow">Historic WordPress imports</p><h3>{{ legacy_placeholder_count }} records need classification.</h3>
+    <p>These entries have no artwork photograph and may be old portfolio headings rather than individual paintings. They are not in the public gallery or shop. Verify their purpose with the curator before adding images, archiving, or reclassifying them.</p></div>
+    <a class="button button-outline" href="{% url 'catalogue_quality' %}?status=legacy_placeholders">Review legacy records ↗</a>
+  </aside>
+  {% endif %}
 
   <div class="quality-field-summary">
-    <div><p class="eyebrow">Content audit</p><h3>Missing fields across sellable works.</h3><p>Gather dimensions from a verified physical measurement, confirm materials and date with the artist, and obtain a concise factual description. Do not estimate from a photograph.</p></div>
+    <div><p class="eyebrow">Content audit / {{ active_count }} works</p><h3>Missing details across all gallery paintings.</h3><p>Gather dimensions from a verified physical measurement, confirm materials and date with the artist, and obtain a concise factual description. Do not estimate from a photograph.</p></div>
     <div class="quality-field-bars">
     {% for field in missing_fields %}
       <div class="quality-field-row"><span>{{ field.label }}</span><strong>{{ field.count }} missing</strong></div>
@@ -64,9 +71,11 @@
       {% with art=row.artwork %}
       <article class="quality-work-card">
         <div class="quality-card-head">
-          <div><p class="eyebrow">{{ art.sku|default:"CODE TO CONFIRM" }} · {{ art.get_category_display }}</p>
+          {% if art.image %}<div class="quality-card-preview">{% image art.image fill-240x240 as preview %}<img src="{{ preview.url }}" width="{{ preview.width }}" height="{{ preview.height }}" loading="lazy" alt="Preview of {{ art.title }}" draggable="false"></div>
+          {% else %}<div class="quality-card-preview quality-card-preview-empty" aria-label="No primary artwork photograph">No image</div>{% endif %}
+          <div class="quality-card-identity"><p class="eyebrow">{{ art.sku|default:"CODE TO CONFIRM" }} · {{ art.get_category_display }}</p>
           <h3>{{ art.title }}</h3>
-          <p class="quality-subline">{{ art.artist_name|default:"Artist attribution needed" }} · {% if art.for_sale %}On-sale catalogue{% else %}Gallery-only record{% endif %}</p></div>
+          <p class="quality-subline">{{ art.artist_name|default:"Artist attribution needed" }} · {% if art.for_sale %}For-sale catalogue{% elif art.image %}Gallery-only display{% else %}Historical placeholder / review needed{% endif %}</p></div>
           <div class="quality-card-score"><strong>{{ row.completed }} <small>/ {{ row.expected }}</small></strong><span>fields present</span></div>
         </div>
         <div class="quality-card-details">
@@ -90,7 +99,7 @@
       </article>
       {% endwith %}
     {% empty %}
-      <div class="quality-empty"><h3>Nothing in this view.</h3><p>Adjust the filter to review a different set of gallery records.</p><a class="button button-outline" href="{% url 'catalogue_quality' %}">Show sellable artworks ↗</a></div>
+      <div class="quality-empty"><h3>Nothing in this view.</h3><p>Adjust the filter to review a different set of gallery records.</p><a class="button button-outline" href="{% url 'catalogue_quality' %}">Show the full art review list ↗</a></div>
     {% endfor %}
   </div>
   {% if items.has_other_pages %}

@@ -4,6 +4,7 @@
 {% block title %}{{ artwork.title }} | Original Art | Padiki Art Gallery{% endblock %}
 {% block meta_description %}Explore {{ artwork.title }}, an artwork from the {{ artwork.get_category_display }} collection at Padiki Art Gallery in Accra.{% endblock %}
 {% block extra_meta %}
+{% if not artwork.image %}<meta name="robots" content="noindex, follow">{% endif %}
 {% if artwork.image %}{% image artwork.image width-950 as share_image %}<meta property="og:image" content="https://padikiartgallery.com{{ share_image.url }}">{% endif %}
 <meta property="og:type" content="product">
 <script type="application/ld+json">{

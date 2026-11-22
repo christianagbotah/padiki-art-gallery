@@ -107,17 +107,20 @@ class CatalogueQualityDeskTests(TestCase):
 
     def test_filters_search_pagination_and_gallery_only_records(self):
         incomplete=self.editor.get("/ops/catalogue/?status=needs_details")
-        self.assertEqual(incomplete.context["total_matching"],3)
+        self.assertEqual(incomplete.context["total_matching"],2)
         complete=self.editor.get("/ops/catalogue/?status=complete")
         self.assertEqual(complete.context["total_matching"],0)
         gallery=self.editor.get("/ops/catalogue/?status=gallery_only")
-        self.assertContains(gallery,"Gallery-only Placeholder")
+        self.assertEqual(gallery.context["total_matching"],0)
+        self.assertNotContains(gallery,"Gallery-only Placeholder")
         self.assertNotContains(gallery,"Roots of Home")
+        placeholders=self.editor.get("/ops/catalogue/?status=legacy_placeholders")
+        self.assertContains(placeholders,"Gallery-only Placeholder")
         search=self.editor.get("/ops/catalogue/?status=all&q=PAD-ROOTS-001")
         self.assertEqual(search.context["total_matching"],1)
         self.assertContains(search,"Roots of Home")
         invalid=self.editor.get("/ops/catalogue/?status=__fake__")
-        self.assertEqual(invalid.context["status"],"for_sale")
+        self.assertEqual(invalid.context["status"],"active")
         for i in range(23):
             Artwork.objects.create(
                 title=f"Work {i:03d}",slug=f"work-{i:03d}",sku=f"PAD-{i:03d}",
@@ -128,6 +131,66 @@ class CatalogueQualityDeskTests(TestCase):
         self.assertContains(page,"page=2")
         second=self.editor.get("/ops/catalogue/?status=for_sale&page=2")
         self.assertEqual(len(second.context["items"]),5)
+
+    def test_all_real_artworks_default_to_review_including_display_only(self):
+        from io import BytesIO
+        from django.core.files.base import ContentFile
+        from PIL import Image
+        from wagtail.images import get_image_model
+        buf=BytesIO()
+        Image.new("RGB",(80,110),(120,94,67)).save(buf,"PNG")
+        picture=get_image_model().objects.create(
+            title="Portfolio painting photograph",
+            file=ContentFile(buf.getvalue(), name="gallery-display.png")
+        )
+        display=Artwork.objects.create(
+            title="Portfolio Painting", slug="portfolio-painting",
+            category="culture", image=picture,
+            price=None, for_sale=False, inventory=0, available=False,
+            legacy_wp_id=9999
+        )
+        default=self.editor.get("/ops/catalogue/")
+        self.assertEqual(default.status_code,200)
+        self.assertEqual(default.context["status"],"active")
+        self.assertEqual(default.context["active_count"],3)
+        self.assertEqual(default.context["sellable_count"],2)
+        self.assertEqual(default.context["display_count"],1)
+        self.assertEqual(default.context["legacy_placeholder_count"],1)
+        self.assertEqual(default.context["attention_count"],3)
+        self.assertContains(default,"Portfolio Painting")
+        self.assertContains(default,"Gallery-only display")
+        self.assertNotContains(default,"Gallery-only Placeholder")
+        self.assertContains(default,"Review legacy records")
+        self.assertContains(default,"gallery-display")
+
+        filtered=self.editor.get("/ops/catalogue/?status=gallery_only")
+        self.assertEqual(filtered.context["total_matching"],1)
+        self.assertContains(filtered,"Portfolio Painting")
+        self.assertNotContains(filtered,"Gallery-only Placeholder")
+
+        placeholders=self.editor.get("/ops/catalogue/?status=legacy_placeholders")
+        self.assertEqual(placeholders.context["total_matching"],1)
+        self.assertContains(placeholders,"Gallery-only Placeholder")
+        self.assertNotContains(placeholders,"Portfolio Painting")
+        all_records=self.editor.get("/ops/catalogue/?status=all")
+        self.assertEqual(all_records.context["total_matching"],4)
+
+        # A historical display must not appear in the commerce-only shop.
+        self.assertNotContains(self.public.get("/shop/"),"Portfolio Painting")
+        self.assertContains(self.public.get("/artworks/"),"Portfolio Painting")
+
+        csv_response=self.editor.get("/ops/catalogue/export/")
+        records=list(csv.DictReader(io.StringIO(csv_response.content.decode("utf-8-sig"))))
+        self.assertEqual(len(records),3)
+        self.assertNotIn("Gallery-only Placeholder",[r["Artwork title"] for r in records])
+
+    def test_historic_non_sale_placeholder_is_not_indexable(self):
+        from gallery.sitemaps import ArtworkSitemap
+        self.assertNotIn(self.placeholder.pk,
+                         list(ArtworkSitemap().items().values_list("pk",flat=True)))
+        page=self.public.get("/artwork/gallery-placeholder/")
+        self.assertEqual(page.status_code,200)
+        self.assertContains(page,'name="robots" content="noindex, follow"')
 
     def test_sale_issues_separated_from_missing_content(self):
         self.work.price=None

@@ -68,12 +68,20 @@ def assess_artwork(item):
 
 
 def _selection(request):
-    status=(request.GET.get("status") or "for_sale")[:25]
-    if status not in ("for_sale", "all", "gallery_only", "needs_details", "commerce_issues", "complete"):
-        status="for_sale"
+    status=(request.GET.get("status") or "active")[:25]
+    if status not in ("active", "for_sale", "all", "gallery_only",
+                      "legacy_placeholders", "needs_details", "commerce_issues", "complete"):
+        status="active"
     q=(request.GET.get("q") or "").strip()[:100]
     query=Artwork.objects.select_related("image").order_by("-for_sale", "title", "pk")
-    if status=="for_sale":
+    # Include sale-listed works even if their image is missing: this is a
+    # commerce defect editors must see. Exclude image-less/non-sale historic
+    # taxonomy placeholders from the default real artwork review.
+    if status=="legacy_placeholders":
+        query=query.filter(image__isnull=True, for_sale=False)
+    elif status!="all":
+        query=query.filter(Q(for_sale=True) | Q(image__isnull=False))
+    if status in ("for_sale", "commerce_issues"):
         query=query.filter(for_sale=True)
     elif status=="gallery_only":
         query=query.filter(for_sale=False)
@@ -102,12 +110,17 @@ def _records(request):
 @permission_required("gallery.change_artwork",raise_exception=True)
 def catalogue_quality(request):
     status,q,rows=_records(request)
-    # Counters are across only sellable originals, not non-selling placeholder categories.
-    sellable=[assess_artwork(item) for item in Artwork.objects.filter(
-        for_sale=True).select_related("image")]
-    sellable_items=[row["artwork"] for row in sellable]
+    # Include priced works with missing images in the active audit: otherwise
+    # the most important catalogue error would disappear from this dashboard.
+    active=[assess_artwork(item) for item in Artwork.objects.filter(
+        Q(for_sale=True) | Q(image__isnull=False)).select_related("image")]
+    active_items=[row["artwork"] for row in active]
+    sale_count=sum(item.for_sale for item in active_items)
+    display_count=len(active_items)-sale_count
+    placeholder_count=Artwork.objects.filter(image__isnull=True, for_sale=False).count()
+    sellable=[row for row in active if row["artwork"].for_sale]
     per_field={
-        field:sum(not _filled(getattr(item,field)) for item in sellable_items)
+        field:sum(not _filled(getattr(item,field)) for item in active_items)
         for field,_ in AUDITED_FIELDS
     }
     current=Paginator(rows,20).get_page(request.GET.get("page"))
@@ -115,19 +128,24 @@ def catalogue_quality(request):
         "items":current,
         "total_matching":len(rows),
         "status":status, "search":q,
-        "sellable_count":len(sellable),
-        "complete_count":sum(not row["missing"] for row in sellable),
-        "attention_count":sum(bool(row["missing"]) for row in sellable),
+        "active_count":len(active),
+        "sellable_count":sale_count,
+        "display_count":display_count,
+        "legacy_placeholder_count":placeholder_count,
+        "complete_count":sum(not row["missing"] for row in active),
+        "attention_count":sum(bool(row["missing"]) for row in active),
         "commerce_issues_count":sum(bool(row["flags"]) for row in sellable),
         "missing_fields":[{"key":key,"label":label,"count":per_field[key]}
                           for key,label in AUDITED_FIELDS],
         "filter_options":(
-            ("for_sale","Priced catalogue"),
-            ("needs_details","Missing information"),
+            ("active","All gallery artworks"),
+            ("needs_details","Works needing details"),
+            ("gallery_only","Gallery displays (no sale price)"),
+            ("for_sale","For-sale artworks"),
             ("commerce_issues","Sale setup concerns"),
-            ("complete","All checklist fields present"),
-            ("gallery_only","Gallery-only records"),
-            ("all","All records"),
+            ("complete","Works with all fields"),
+            ("legacy_placeholders","Old WordPress placeholders (no image)"),
+            ("all","All records including placeholders"),
         ),
     })
     response["Cache-Control"]="private, no-store"
