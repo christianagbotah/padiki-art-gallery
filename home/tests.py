@@ -1,4 +1,5 @@
 from home.models import HomePage
+from django.test import override_settings
 
 from wagtail.models import Page, Site
 from wagtail.test.utils import WagtailPageTestCase
@@ -20,6 +21,7 @@ class HomeSetUpTests(WagtailPageTestCase):
         self.assertTrue(HomePage.objects.filter(title="Home").exists())
 
 
+@override_settings(SECURE_SSL_REDIRECT=False)
 class HomeTests(WagtailPageTestCase):
     """
     Tests for homepage functionality and rendering.
