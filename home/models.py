@@ -3,6 +3,7 @@ from wagtail.models import Page
 from wagtail.fields import RichTextField
 from wagtail.admin.panels import FieldPanel
 from wagtail.search import index
+from .editorial_taxonomy import EDITORIAL_KIND_CHOICES
 
 class HomePage(Page):
     max_count = 1
@@ -33,7 +34,22 @@ class JournalIndexPage(Page):
     def get_context(self, request):
         from django.core.paginator import Paginator
         ctx = super().get_context(request)
-        posts = ArticlePage.objects.live().public().descendant_of(self).order_by("-published_on", "-first_published_at")
+        from django.db.models import Count
+        section = (request.GET.get("section") or "").strip()[:20]
+        valid = dict(EDITORIAL_KIND_CHOICES)
+        if section not in valid:
+            section = ""
+        base = ArticlePage.objects.live().public().descendant_of(self)
+        counts = dict(base.values("editorial_kind").annotate(total=Count("pk")).values_list("editorial_kind", "total"))
+        ctx["editorial_sections"] = [
+            {"slug": key, "label": label, "count": counts.get(key, 0)}
+            for key, label in EDITORIAL_KIND_CHOICES if counts.get(key, 0)
+        ]
+        ctx["section"] = section
+        ctx["section_label"] = valid.get(section, "All stories")
+        ctx["total_stories"] = base.count()
+        posts = base.filter(editorial_kind=section) if section else base
+        posts = posts.order_by("-published_on", "-first_published_at", "-pk")
         ctx["stories"] = Paginator(posts, 12).get_page(request.GET.get("page", 1))
         return ctx
 
@@ -45,7 +61,9 @@ class ArticlePage(Page):
     body = RichTextField(blank=True)
     featured_image = models.ForeignKey("wagtailimages.Image", null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     legacy_wp_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
-    content_panels = Page.content_panels + [FieldPanel("published_on"), FieldPanel("summary"),
+    editorial_kind = models.CharField(max_length=20, choices=EDITORIAL_KIND_CHOICES,
+                                     default="news", db_index=True)
+    content_panels = Page.content_panels + [FieldPanel("editorial_kind"), FieldPanel("published_on"), FieldPanel("summary"),
                                             FieldPanel("featured_image"), FieldPanel("body")]
     search_fields = Page.search_fields + [index.SearchField("summary"), index.SearchField("body")]
 
@@ -73,7 +91,13 @@ class ArticlePage(Page):
 
     def get_context(self, request):
         ctx = super().get_context(request)
-        ctx["more_stories"] = ArticlePage.objects.live().public().exclude(pk=self.pk).order_by("-first_published_at")[:3]
+        same_section = ArticlePage.objects.live().public().filter(
+            editorial_kind=self.editorial_kind).exclude(pk=self.pk).order_by(
+            "-published_on", "-first_published_at")
+        ctx["more_stories"] = list(same_section[:3])
+        if not ctx["more_stories"]:
+            ctx["more_stories"] = ArticlePage.objects.live().public().exclude(
+                pk=self.pk).order_by("-published_on", "-first_published_at")[:3]
         return ctx
 
 class EventsIndexPage(Page):

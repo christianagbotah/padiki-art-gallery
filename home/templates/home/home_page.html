@@ -84,7 +84,7 @@
     <div class="journal-grid">
       {% for story in latest_stories %}
         <article class="journal-card"><a href="{% pageurl story %}" class="journal-image">{% if story.featured_image %}{% image story.featured_image fill-780x540 as photo %}<img src="{{ photo.url }}" alt="{{ story.title }}" loading="lazy">{% else %}<span class="journal-fallback"><strong>PADIKI JOURNAL</strong><small>Art · Culture · Stories</small></span>{% endif %}</a>
-        <small>{% if story.published_on %}{{ story.published_on|date:"j F Y" }}{% else %}Journal{% endif %}</small>
+        <small>{{ story.get_editorial_kind_display }} · {% if story.published_on %}{{ story.published_on|date:"j F Y" }}{% else %}Journal{% endif %}</small>
         <h3><a href="{% pageurl story %}">{{ story.title }}</a></h3><p>{{ story.display_summary|truncatewords:22 }}</p><a class="text-link" href="{% pageurl story %}">Read story ↗</a></article>
       {% endfor %}
     </div>

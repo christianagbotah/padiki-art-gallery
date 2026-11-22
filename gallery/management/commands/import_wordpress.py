@@ -200,8 +200,11 @@ class Command(BaseCommand):
                 continue
             body = normalized_html(item.get("content"))
             excerpt = plain_text(item.get("excerpt") or item.get("content"))[:340]
+            from home.editorial_taxonomy import LEGACY_EDITORIAL_KINDS
             article = self.publish(self.journal, ArticlePage, item, {
-                "legacy_wp_id":item["id"],"published_on":wp_date(item),
+                "legacy_wp_id":item["id"],
+                "editorial_kind":LEGACY_EDITORIAL_KINDS.get(int(item["id"]), "news"),
+                "published_on":wp_date(item),
                 "summary":excerpt, "body":body, "featured_image":self.image_for(item.get("image")),
                 "search_description":excerpt[:160]})
             self.old_redirect("/" + clean_slug(item) + "/", article.url)

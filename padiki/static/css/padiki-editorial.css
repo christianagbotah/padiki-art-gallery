@@ -31,3 +31,24 @@
 .refund-form label{display:grid;gap:5px;font-size:11px}
 .refund-form textarea,.refund-form input{width:100%;border:1px solid #c3baa9;background:#fffefa;padding:10px;font:inherit;color:#24251e}
 @media(max-width:720px){.finance-status{grid-template-columns:1fr}.finance-status>div{padding:19px}}
+
+/* Distinct Wagtail editorial sections, historic coverage never marketed as upcoming. */
+.journal-editorial-hero{background:#23372e;color:#fcf8ec;position:relative;overflow:hidden}
+.journal-editorial-hero h1{max-width:850px}
+.journal-editorial-hero p:not(.eyebrow){max-width:670px;color:#deded2;line-height:1.8}
+.journal-editorial-total{font-size:11px;letter-spacing:.05em;color:#e0c696;margin-top:25px}
+.journal-editorial-section{background:#f8f6f1}
+.journal-section-nav{display:flex;flex-wrap:wrap;gap:9px;padding-bottom:28px;border-bottom:1px solid #d8d0c3;margin-bottom:35px}
+.journal-section-nav a{display:inline-flex;align-items:center;min-height:44px;padding:10px 14px;gap:11px;border:1px solid #d5d0c4;color:#343a30;background:#fff;text-decoration:none;font-size:12px;font-weight:650;transition:background-color .15s ease,border-color .15s ease}
+.journal-section-nav a span{font-size:10px;color:#847a69}
+.journal-section-nav a.current,.journal-section-nav a:hover{background:#253b30;border-color:#253b30;color:#fff}
+.journal-section-nav a.current span,.journal-section-nav a:hover span{color:#e0ccaa}
+.journal-section-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:28px}
+.journal-section-heading h2{font:500 clamp(42px,4.5vw,67px)/1 var(--serif);margin:9px 0 0}
+.journal-section-heading>p{color:#72695d;font-size:12px}
+.journal-card-meta{display:flex;align-items:center;flex-wrap:wrap;gap:9px 16px;margin:17px 0 3px}
+.journal-card-meta .journal-type{display:inline-flex;align-items:center;font-size:10px;font-weight:750;color:#214a38;letter-spacing:.065em;text-transform:uppercase}
+.journal-card-meta time{color:#7e7669;font-size:11px}
+.journal-editorial-section .journal-card h3{margin-top:7px}
+@media(max-width:650px){.journal-section-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:15px}.journal-section-nav a{white-space:nowrap;flex-shrink:0}.journal-section-heading{align-items:start;flex-direction:column;gap:6px}.journal-card-meta{margin-top:12px}}
+@media(prefers-reduced-motion:reduce){.journal-section-nav a{transition:none}}

@@ -8,16 +8,16 @@
  "dateModified":"{{ page.last_published_at|date:'Y-m-d' }}",
  "author":{"@type":"Organization","name":"Padiki Art Gallery"},
  "publisher":{"@id":"https://padikiartgallery.com/#gallery"},
- "mainEntityOfPage":"https://padikiartgallery.com{{ page.url }}"{% if page.featured_image %},
+ "mainEntityOfPage":"{{ page.full_url }}"{% if page.featured_image %},
  "image":"https://padikiartgallery.com{{ social_image.url }}"{% endif %}
 }</script>{% endblock %}
 {% block content %}
-<section class="page-hero"><div class="container"><p class="eyebrow">The Padiki Journal {% if page.published_on %} / {{ page.published_on|date:"j F Y" }}{% endif %}</p><h1 style="max-width:1100px">{{ page.title }}</h1><p>{{ page.display_summary }}</p></div></section>
+<section class="page-hero"><div class="container"><p class="eyebrow">The Padiki Journal / <a href="/journal/?section={{ page.editorial_kind }}">{{ page.get_editorial_kind_display }}</a>{% if page.published_on %} / {{ page.published_on|date:"j F Y" }}{% endif %}</p><h1 style="max-width:1100px">{{ page.title }}</h1><p>{{ page.display_summary }}</p></div></section>
 <section class="section"><div class="container story-page-layout">
   <article>{% if page.featured_image %}{% image page.featured_image width-1100 as image %}<img class="article-cover" src="{{ image.url }}" alt="{{ page.title }}">{% endif %}
-    <div class="content-rich">{% if page.external_link %}<p>Explore this creative update and its original video.</p><p><a class="button" href="{{ page.external_link }}" target="_blank" rel="noopener noreferrer">Watch the original video ↗</a></p>{% elif page.body %}{{ page.body|richtext }}{% elif page.summary %}<p>{{ page.display_summary }}</p>{% else %}<p>The full text of this archived update was not available during migration. Please contact the gallery for more information.</p>{% endif %}</div><p style="margin-top:40px"><a href="/journal/" class="text-link">← Back to all stories</a></p></article>
+    <div class="content-rich">{% if page.external_link %}<p>Explore this creative update and its original video.</p><p><a class="button" href="{{ page.external_link }}" target="_blank" rel="noopener noreferrer">Watch the original video ↗</a></p>{% elif page.body %}{{ page.body|richtext }}{% elif page.summary %}<p>{{ page.display_summary }}</p>{% else %}<p>The full text of this archived update was not available during migration. Please contact the gallery for more information.</p>{% endif %}</div><p style="margin-top:40px"><a href="/journal/?section={{ page.editorial_kind }}" class="text-link">← More {{ page.get_editorial_kind_display|lower }}</a></p></article>
   <aside class="article-side"><p class="eyebrow">More from Padiki</p><h3>Continue exploring.</h3>
     {% for story in more_stories %}<p style="padding:14px 0;border-bottom:1px solid #d1c9bb"><a href="{% pageurl story %}">{{ story.title }}</a></p>{% endfor %}
-    <p style="margin-top:30px"><a href="/shop/" class="button button-wide">Discover the art ↗</a></p>
+    <p style="margin-top:30px"><a href="{% url 'artworks_archive' %}" class="button button-wide">Discover the art ↗</a></p>
   </aside>
 </div></section>{% endblock %}
