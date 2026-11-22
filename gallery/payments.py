@@ -12,7 +12,7 @@ import logging
 import re
 from urllib import request as urlrequest, parse as urlparse, error as urlerror
 from django.conf import settings
-from django.db import transaction
+from django.db import DatabaseError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from .models import Order, PaymentAttempt, Artwork
@@ -190,7 +190,14 @@ def settle_verified_payment(attempt, *, provider_transaction_id, provider_order_
                 if artwork.inventory == 0:
                     artwork.available = False
                 artwork.save(update_fields=["inventory", "available", "updated_at"])
-        # Failure of optional Hubtel SMS must never change a verified payment.
-        from .transactional_sms import send_verified_order_sms
-        transaction.on_commit(lambda order_id=order.pk: send_verified_order_sms(order_id))
+        # Queue an optional SMS in the SAME transaction as settlement. No network
+        # request runs in a provider callback; the reconciliation timer dispatches.
+        from .transactional_sms import queue_verified_order_sms
+        try:
+            # The outbox is optional: an SMS storage fault must not unwind a
+            # financial settlement already authenticated with the provider.
+            with transaction.atomic():
+                queue_verified_order_sms(order.pk)
+        except DatabaseError:
+            log.exception("Padiki SMS outbox unavailable for verified order %s", order.reference)
     return True

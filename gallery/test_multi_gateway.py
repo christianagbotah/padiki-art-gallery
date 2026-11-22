@@ -319,6 +319,48 @@ class MultipleGalleryGatewaysTests(TestCase):
         self.assertFalse(okay)
         self.assertIn("Hubtel",reason)
 
+    @override_settings(**{**PAYSTACK, "EMAIL_HOST": "smtp.example.invalid"})
+    def test_staff_confirmation_email_works_with_only_paystack_configured(self):
+        from django.contrib.auth import get_user_model
+        staff = get_user_model().objects.create_superuser(
+            username="padiki-test-staff", email="staff@example.invalid", password="not-a-live-password"
+        )
+        self.client.force_login(staff)
+        with patch("gallery.refund_views.send_mail", return_value=1) as email:
+            response = self.client.post(
+                f"/ops/confirm/{self.order.reference}/", {"confirm":self.order.reference}
+            )
+        self.assertEqual(response.status_code,302)
+        email.assert_called_once()
+        self.assertIn("selected provider verifies", email.call_args.args[1])
+
+    @override_settings(**{**PAYSTACK, "HUBTEL_SMS_CLIENT_ID": "sms-client",
+        "HUBTEL_SMS_CLIENT_SECRET": "sms-secret", "HUBTEL_SMS_SENDER": "PadikiArt",
+        "HUBTEL_SMS_ENABLED": True})
+    def test_payment_settlement_queues_sms_without_waiting_for_hubtel_sms(self):
+        attempt=self._attempt("paystack")
+        with patch("gallery.payment_gateways._api",
+                   return_value=self._paystack_response(attempt.reference)):
+            with patch("gallery.transactional_sms.urlrequest.urlopen") as send:
+                self.assertTrue(verify_gateway_attempt(attempt))
+                send.assert_not_called()
+        queued=TransactionalSMS.objects.get(order=self.order,event="payment_verified")
+        self.assertEqual(queued.status,"pending")
+
+    @override_settings(**PAYSTACK)
+    def test_optional_sms_outbox_db_error_does_not_reverse_verified_payment(self):
+        from django.db import DatabaseError
+        attempt=self._attempt("paystack")
+        with patch("gallery.payment_gateways._api",
+                   return_value=self._paystack_response(attempt.reference)):
+            with patch("gallery.transactional_sms.queue_verified_order_sms",
+                       side_effect=DatabaseError("test-only simulated SMS outbox failure")):
+                self.assertTrue(verify_gateway_attempt(attempt))
+        self.order.refresh_from_db()
+        self.art.refresh_from_db()
+        self.assertEqual(self.order.status,"paid")
+        self.assertEqual(self.art.inventory,0)
+
 
 class PadikiTransactionalSMSTests(TestCase):
     def setUp(self):
@@ -359,3 +401,75 @@ class PadikiTransactionalSMSTests(TestCase):
         self.assertNotIn("₵",body["Content"])
         self.assertEqual(TransactionalSMS.objects.get().status,"sent")
         self.assertEqual(TransactionalSMS.objects.get().provider_message_id,"sms123")
+
+
+    @override_settings(HUBTEL_SMS_CLIENT_ID="sms-client",
+        HUBTEL_SMS_CLIENT_SECRET="sms-secret",
+        HUBTEL_SMS_SENDER="PadikiArt",HUBTEL_SMS_ENABLED=True)
+    def test_queue_dispatches_once_separately_from_payment(self):
+        from gallery.transactional_sms import queue_verified_order_sms, dispatch_queued_sms
+        self.assertTrue(queue_verified_order_sms(self.order.pk))
+        self.assertFalse(queue_verified_order_sms(self.order.pk))
+        notice=TransactionalSMS.objects.get(order=self.order)
+        self.assertEqual(notice.status,"pending")
+        class FakeResponse:
+            def __enter__(self): return self
+            def __exit__(self,*args): return False
+            def read(self,n): return b'{"status":0,"messageId":"sms123"}'
+        with patch("gallery.transactional_sms.urlrequest.urlopen",return_value=FakeResponse()) as send:
+            self.assertEqual(dispatch_queued_sms(),1)
+            self.assertEqual(dispatch_queued_sms(),0)
+            send.assert_called_once()
+        notice.refresh_from_db()
+        self.assertEqual(notice.status,"sent")
+
+    @override_settings(HUBTEL_SMS_CLIENT_ID="sms-client",
+        HUBTEL_SMS_CLIENT_SECRET="sms-secret",
+        HUBTEL_SMS_SENDER="PadikiArt",HUBTEL_SMS_ENABLED=True)
+    def test_ambiguous_timeout_is_held_for_review_not_resubmitted(self):
+        from gallery.transactional_sms import queue_verified_order_sms, dispatch_queued_sms
+        self.assertTrue(queue_verified_order_sms(self.order.pk))
+        with patch("gallery.transactional_sms.urlrequest.urlopen",side_effect=TimeoutError) as send:
+            self.assertEqual(dispatch_queued_sms(),0)
+            self.assertEqual(dispatch_queued_sms(),0)
+            send.assert_called_once()
+        notice=TransactionalSMS.objects.get(order=self.order)
+        self.assertEqual(notice.status,"failed")
+        self.assertEqual(notice.last_error,"TimeoutError")
+
+    @override_settings(HUBTEL_SMS_CLIENT_ID="sms-client",
+        HUBTEL_SMS_CLIENT_SECRET="sms-secret",
+        HUBTEL_SMS_SENDER="PadikiArt",HUBTEL_SMS_ENABLED=True,
+        PAYSTACK_LIVE_ENABLED=False,FLUTTERWAVE_LIVE_ENABLED=False,HUBTEL_LIVE_ENABLED=False)
+    def test_reconciler_sends_pending_sms_even_without_enabled_gateways(self):
+        from io import StringIO
+        from django.core.management import call_command
+        from gallery.transactional_sms import queue_verified_order_sms
+        self.assertTrue(queue_verified_order_sms(self.order.pk))
+        class FakeResponse:
+            def __enter__(self): return self
+            def __exit__(self,*args): return False
+            def read(self,n): return b'{"status":0,"messageId":"sms234"}'
+        output=StringIO()
+        with patch("gallery.transactional_sms.urlrequest.urlopen",return_value=FakeResponse()) as send:
+            call_command("reconcile_payments",stdout=output)
+            send.assert_called_once()
+        self.assertIn("no payment requests made",output.getvalue())
+        self.assertIn("Verified order SMS accepted: 1",output.getvalue())
+
+
+    @override_settings(HUBTEL_SMS_CLIENT_ID="sms-client",
+        HUBTEL_SMS_CLIENT_SECRET="sms-secret",
+        HUBTEL_SMS_SENDER="PadikiArt",HUBTEL_SMS_ENABLED=True)
+    def test_sender_worker_crash_never_blindly_resends(self):
+        from gallery.transactional_sms import queue_verified_order_sms, dispatch_queued_sms
+        self.assertTrue(queue_verified_order_sms(self.order.pk))
+        with patch("gallery.transactional_sms.urlrequest.urlopen",
+                   side_effect=KeyboardInterrupt) as send:
+            with self.assertRaises(KeyboardInterrupt):
+                dispatch_queued_sms()
+            self.assertEqual(dispatch_queued_sms(),0)
+            send.assert_called_once()
+        notice=TransactionalSMS.objects.get(order=self.order)
+        self.assertEqual(notice.status,"failed")
+        self.assertIn("check before retry",notice.last_error)

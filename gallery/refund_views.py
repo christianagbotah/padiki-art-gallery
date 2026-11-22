@@ -66,12 +66,12 @@ def confirm_gallery_order(request, reference):
         if order.status != "confirmed":
             order.status = "confirmed"
             order.save(update_fields=["status", "updated_at"])
-    if is_ready() and settings.EMAIL_HOST:
+    if any(gateway_ready(code) for code, _ in PaymentAttempt.PROVIDERS) and settings.EMAIL_HOST:
         try:
             send_mail("Padiki Gallery: artwork order " + order.reference,
               "Your artwork order has been confirmed by Padiki Art Gallery. "
               "Pay securely using your personal checkout link: " + link_for_order(order) +
-              "\nThis is not a payment receipt. We will confirm payment after Hubtel verifies it.",
+              "\nThis is not a payment receipt. We will confirm payment only after the selected provider verifies it.",
               settings.DEFAULT_FROM_EMAIL, [order.email], fail_silently=False)
         except Exception:
             messages.warning(request,"Order confirmed but the customer email could not be delivered.")

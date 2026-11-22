@@ -1,7 +1,8 @@
-"""Transactional Hubtel SMS only, separately authorised from payment credentials.
+"""Padiki transactional Hubtel SMS with a durable, one-message outbox.
 
-No bulk/marketing SMS, no passwords in URLs, no messages on unverified
-payment, and no sending until Padiki's own merchant SMS config is enabled.
+Payment settlement only queues the SMS inside its DB transaction. The payment
+webhook never waits on the SMS network. Failed/ambiguous submissions are held
+for staff review rather than automatically retried and potentially duplicated.
 """
 import base64
 import json
@@ -9,6 +10,8 @@ import logging
 import re
 from urllib import request as urlrequest, error as urlerror
 from django.conf import settings
+from django.db import transaction
+from django.utils import timezone
 from .models import Order, TransactionalSMS
 
 log = logging.getLogger(__name__)
@@ -30,22 +33,55 @@ def ghana_msisdn(value):
     return "233" + match.group(1) if match else None
 
 
-def send_verified_order_sms(order_id):
-    """Best-effort, idempotent notice AFTER independent payment verification."""
+def _verified_sms_target(order_id):
     if not is_sms_ready():
-        return False
+        return None
     order = Order.objects.filter(pk=order_id, status__in=("paid", "fulfilled")).first()
     if not order or not order.payment_attempts.filter(status="paid", verified_at__isnull=False).exists():
-        return False
+        return None
     phone = ghana_msisdn(order.phone)
     if not phone:
-        log.warning("Padiki verified SMS not sent: invalid Ghana destination for order %s", order.reference)
+        log.warning("Padiki verified SMS skipped: invalid Ghana destination for order %s", order.reference)
+        return None
+    return order, phone
+
+
+def queue_verified_order_sms(order_id):
+    """Atomically record the notification without performing external I/O."""
+    target = _verified_sms_target(order_id)
+    if not target:
         return False
-    notice, created = TransactionalSMS.objects.get_or_create(
+    order, _ = target
+    _, created = TransactionalSMS.objects.get_or_create(
         order=order, event="payment_verified"
     )
-    if not created:
+    return created
+
+
+def send_verified_order_sms(order_id):
+    """Submit one verified receipt with a durable at-most-once claim.
+
+    The database claim commits BEFORE the external HTTP request. A worker crash
+    or ambiguous response therefore leaves the notice held for staff review,
+    instead of silently retrying and potentially double-texting the collector.
+    """
+    target = _verified_sms_target(order_id)
+    if not target:
         return False
+    order, phone = target
+    with transaction.atomic():
+        notice, _ = TransactionalSMS.objects.get_or_create(
+            order=order, event="payment_verified"
+        )
+        notice = TransactionalSMS.objects.select_for_update().get(pk=notice.pk)
+        if notice.status != "pending":
+            return False
+        # Conservative one-way claim. A timeout or worker termination cannot
+        # automatically resubmit an SMS with an unknown delivery outcome.
+        notice.status = "failed"
+        notice.last_error = "Awaiting Hubtel acknowledgement; check before retry"
+        notice.save(update_fields=["status", "last_error", "updated_at"])
+
     content = (
         f"Padiki Art Gallery: Payment of GHC {order.subtotal:,.2f} "
         f"for artwork order {order.reference} has been verified. "
@@ -64,15 +100,26 @@ def send_verified_order_sms(order_id):
     try:
         with urlrequest.urlopen(request, timeout=12) as response:
             result = json.loads(response.read(12000).decode("utf-8"))
-        if result.get("status") != 0:
+        if not isinstance(result, dict) or result.get("status") != 0:
             raise ValueError("Hubtel business SMS not accepted")
-        notice.status = "sent"
-        notice.provider_message_id = str(result.get("messageId") or "")[:120]
-        notice.save(update_fields=["status","provider_message_id","updated_at"])
+        TransactionalSMS.objects.filter(pk=notice.pk, status="failed").update(
+            status="sent", provider_message_id=str(result.get("messageId") or "")[:120],
+            last_error="", updated_at=timezone.now()
+        )
         return True
     except (urlerror.URLError, OSError, ValueError, TypeError) as exc:
-        notice.status = "failed"
-        notice.last_error = type(exc).__name__
-        notice.save(update_fields=["status","last_error","updated_at"])
+        TransactionalSMS.objects.filter(pk=notice.pk, status="failed").update(
+            last_error=type(exc).__name__, updated_at=timezone.now()
+        )
         log.warning("Padiki transactional SMS not accepted for order %s", order.reference)
         return False
+
+
+def dispatch_queued_sms(*, limit=25):
+    """Process pending receipts outside payment callbacks; returns accepted count."""
+    if not is_sms_ready():
+        return 0
+    order_ids = list(TransactionalSMS.objects.filter(
+        event="payment_verified", status="pending"
+    ).order_by("created_at").values_list("order_id", flat=True)[:limit])
+    return sum(int(send_verified_order_sms(order_id)) for order_id in order_ids)
