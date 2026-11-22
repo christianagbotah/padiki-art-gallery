@@ -37,6 +37,15 @@ def legacy_artwork_files():
             path = row.get("image")
             if path:
                 files.add(str(path).strip().replace("\\", "/").lstrip("/"))
+        # The GWR Paint-A-Thon album is explicitly a collection of painting
+        # photographs, unlike newsroom, visitor and portrait galleries.
+        # Protect its legacy originals and resized WP preview variants.
+        from home.journal_source import extract_original_media
+        for row in stories:
+            if int(row.get("id", 0)) == 2685:
+                if row.get("image"):
+                    files.add(str(row["image"]).lstrip("/"))
+                files.update(extract_original_media(row.get("content")))
     except (OSError, ValueError, TypeError):
         pass
     return frozenset(files)
@@ -52,9 +61,12 @@ def is_legacy_artwork(rel):
 
 
 def is_artwork_image(image_id):
+    from home.models import ArticlePage, ArticlePhoto
     return (
         Artwork.objects.filter(image_id=image_id).exists()
         or ArtworkGalleryImage.objects.filter(image_id=image_id).exists()
+        or ArticlePhoto.objects.filter(image_id=image_id, is_artwork_preview=True).exists()
+        or ArticlePage.objects.filter(legacy_wp_id=2685, featured_image_id=image_id).exists()
     )
 
 

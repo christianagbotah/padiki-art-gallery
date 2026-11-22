@@ -52,3 +52,19 @@
 .journal-editorial-section .journal-card h3{margin-top:7px}
 @media(max-width:650px){.journal-section-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:15px}.journal-section-nav a{white-space:nowrap;flex-shrink:0}.journal-section-heading{align-items:start;flex-direction:column;gap:6px}.journal-card-meta{margin-top:12px}}
 @media(prefers-reduced-motion:reduce){.journal-section-nav a{transition:none}}
+
+/* Photo-led legacy WordPress event/gallery articles: factual media, no generated copy. */
+.journal-photo-section{margin:clamp(25px,4vw,45px) 0 38px}
+.journal-photo-head{border-bottom:1px solid #d7cfc1;padding-bottom:20px;margin-bottom:22px}
+.journal-photo-head h2{font:500 clamp(34px,3.5vw,51px)/1.05 var(--serif);margin:8px 0 10px;color:#2b342b}
+.journal-photo-head p:last-child{font-size:12px;color:#786c5d}
+.journal-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.journal-photo-item{min-width:0;background:#eee7dc;overflow:hidden;margin:0}
+.journal-photo-item img{display:block;width:100%;height:auto;aspect-ratio:610/475;object-fit:cover;user-select:none;-webkit-user-drag:none}
+.journal-photo-item figcaption{font-size:11px;padding:12px 13px;color:#5f574d;line-height:1.55}
+.journal-archive-note{border-left:3px solid #b6a079;padding:15px 19px;background:#f0eadf;color:#625c52;line-height:1.8;font-size:13px}
+@media(max-width:800px){.journal-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.journal-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.journal-photo-head h2{font-size:37px}}
+
+.journal-photo-pagination{margin:25px 0 0;flex-wrap:wrap;gap:8px}
+#story-gallery{scroll-margin-top:40px}

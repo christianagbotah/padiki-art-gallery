@@ -1,5 +1,5 @@
 {% extends "base.html" %}{% load wagtailimages_tags wagtailcore_tags %}
-{% block extra_meta %}{% if page.featured_image %}{% image page.featured_image width-1000 as social_image %}<meta property="og:image" content="https://padikiartgallery.com{{ social_image.url }}">{% endif %}
+{% block extra_meta %}{% if request.GET.photos %}<meta name="robots" content="noindex, follow">{% endif %}{% if page.featured_image %}{% image page.featured_image width-1000 as social_image %}<meta property="og:image" content="https://padikiartgallery.com{{ social_image.url }}">{% endif %}
 <script type="application/ld+json">{
  "@context":"https://schema.org", "@type":"BlogPosting",
  "headline":"{{ page.title|escapejs }}",
@@ -14,8 +14,26 @@
 {% block content %}
 <section class="page-hero"><div class="container"><p class="eyebrow">The Padiki Journal / <a href="/journal/?section={{ page.editorial_kind }}">{{ page.get_editorial_kind_display }}</a>{% if page.published_on %} / {{ page.published_on|date:"j F Y" }}{% endif %}</p><h1 style="max-width:1100px">{{ page.title }}</h1><p>{{ page.display_summary }}</p></div></section>
 <section class="section"><div class="container story-page-layout">
-  <article>{% if page.featured_image %}{% image page.featured_image width-1100 as image %}<img class="article-cover" src="{{ image.url }}" alt="{{ page.title }}">{% endif %}
-    <div class="content-rich">{% if page.external_link %}<p>Explore this creative update and its original video.</p><p><a class="button" href="{{ page.external_link }}" target="_blank" rel="noopener noreferrer">Watch the original video ↗</a></p>{% elif page.body %}{{ page.body|richtext }}{% elif page.summary %}<p>{{ page.display_summary }}</p>{% else %}<p>The full text of this archived update was not available during migration. Please contact the gallery for more information.</p>{% endif %}</div><p style="margin-top:40px"><a href="/journal/?section={{ page.editorial_kind }}" class="text-link">← More {{ page.get_editorial_kind_display|lower }}</a></p></article>
+  <article>{% if page.featured_image %}{% image page.featured_image width-1100 as image %}<img class="article-cover" src="{{ image.url }}" alt="Archival photograph for {{ page.title }}" draggable="false">{% endif %}
+    {% if photo_count %}
+    <section class="journal-photo-section" id="story-gallery" aria-labelledby="journal-photo-title">
+      <div class="journal-photo-head"><p class="eyebrow">From the original archive</p><h2 id="journal-photo-title">The moments in photographs.</h2><p>{{ photo_count }} archival photograph{{ photo_count|pluralize }} preserved from the original gallery update. Showing {{ photo_page.start_index }}–{{ photo_page.end_index }}.</p></div>
+      <div class="journal-photo-grid">{% for photo in photo_page %}
+        <figure class="journal-photo-item protected-preview">{% image photo.image fill-610x475 as shot %}
+          <img src="{{ shot.url }}" width="{{ shot.width }}" height="{{ shot.height }}" loading="lazy" decoding="async" alt="{% if photo.caption %}{{ photo.caption }}{% else %}Archival photograph {{ forloop.counter }} for {{ page.title }}{% endif %}" draggable="false">
+          {% if photo.caption %}<figcaption>{{ photo.caption }}</figcaption>{% endif %}
+        </figure>
+      {% endfor %}</div>
+      {% if photo_page.has_other_pages %}
+      <nav class="pagination journal-photo-pagination" aria-label="Archival photograph pages">
+        {% if photo_page.has_previous %}<a rel="prev" href="?photos={{ photo_page.previous_page_number }}#story-gallery" aria-label="Previous photographs">←</a>{% endif %}
+        {% for n in photo_page.paginator.page_range %}{% if n == photo_page.number %}<span class="current" aria-current="page">{{ n }}</span>{% else %}<a href="?photos={{ n }}#story-gallery" aria-label="Photographs page {{ n }}">{{ n }}</a>{% endif %}{% endfor %}
+        {% if photo_page.has_next %}<a rel="next" href="?photos={{ photo_page.next_page_number }}#story-gallery" aria-label="More photographs">→</a>{% endif %}
+      </nav>
+      {% endif %}
+    </section>
+    {% endif %}
+    <div class="content-rich">{% if page.external_link %}<p>Explore this creative update and its original video.</p><p><a class="button" href="{{ page.external_link }}" target="_blank" rel="noopener noreferrer">Watch the original video ↗</a></p>{% elif page.body %}{{ page.body|richtext }}{% elif page.summary %}<p>{{ page.display_summary }}</p>{% elif page.featured_image or page.story_photos.all %}<p class="journal-archive-note">This update was originally shared as a photographic record. No accompanying written article was provided in the archived material.</p>{% else %}<p class="journal-archive-note">This archived update currently has no accompanying written article or photograph. <a href="/contact/">Contact the gallery</a> for more information.</p>{% endif %}</div><p style="margin-top:40px"><a href="/journal/?section={{ page.editorial_kind }}" class="text-link">← More {{ page.get_editorial_kind_display|lower }}</a></p></article>
   <aside class="article-side"><p class="eyebrow">More from Padiki</p><h3>Continue exploring.</h3>
     {% for story in more_stories %}<p style="padding:14px 0;border-bottom:1px solid #d1c9bb"><a href="{% pageurl story %}">{{ story.title }}</a></p>{% endfor %}
     <p style="margin-top:30px"><a href="{% url 'artworks_archive' %}" class="button button-wide">Discover the art ↗</a></p>

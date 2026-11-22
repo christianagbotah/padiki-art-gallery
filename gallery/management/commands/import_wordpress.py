@@ -16,6 +16,7 @@ from wagtail.images import get_image_model
 from wagtail.models import Page, Site
 from wagtail.contrib.redirects.models import Redirect
 from home.models import HomePage, JournalIndexPage, ArticlePage, EventsIndexPage, EventPage, StandardPage
+from home.journal_source import without_embedded_styles
 from gallery.models import Artwork, GallerySettings
 
 APP = Path("/home/lightworld/webapps/padiki-wagtail")
@@ -24,21 +25,23 @@ UPLOADS = Path("/home/lightworld/websites/padikiartgallery/wp-content/uploads")
 VALID_EXTS = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
 
 def normalized_html(text):
-    text = text or ""
+    text = without_embedded_styles(text)
     text = re.sub(r"\[[^\]]{0,150}\]", "", text)
     text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
     try:
         import bleach
-        return bleach.clean(text, tags={"p","h2","h3","h4","strong","b","em","i","ul","ol","li",
+        from django.utils.html import strip_tags
+        cleaned = bleach.clean(text, tags={"p","h2","h3","h4","strong","b","em","i","ul","ol","li",
             "blockquote","br","a","figure","figcaption"}, attributes={"a":["href","title"]},
             protocols={"http","https","mailto"}, strip=True)[:150000]
+        return cleaned if strip_tags(cleaned).strip() else ""
     except ImportError:
         from django.utils.html import strip_tags, escape
         return "".join("<p>" + escape(line.strip()) + "</p>" for line in strip_tags(text).splitlines() if line.strip())[:150000]
 
 def plain_text(value):
     from django.utils.html import strip_tags
-    cleaned = re.sub(r"\[[^\]]{0,150}\]", "", value or "")
+    cleaned = re.sub(r"\[[^\]]{0,150}\]", "", without_embedded_styles(value))
     return html.unescape(strip_tags(cleaned)).strip()
 
 def category_of(value):

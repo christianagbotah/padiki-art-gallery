@@ -1,7 +1,9 @@
 from django.db import models
 from wagtail.models import Page
 from wagtail.fields import RichTextField
-from wagtail.admin.panels import FieldPanel
+from wagtail.admin.panels import FieldPanel, InlinePanel
+from wagtail.models import Orderable
+from modelcluster.fields import ParentalKey
 from wagtail.search import index
 from .editorial_taxonomy import EDITORIAL_KIND_CHOICES
 
@@ -64,7 +66,8 @@ class ArticlePage(Page):
     editorial_kind = models.CharField(max_length=20, choices=EDITORIAL_KIND_CHOICES,
                                      default="news", db_index=True)
     content_panels = Page.content_panels + [FieldPanel("editorial_kind"), FieldPanel("published_on"), FieldPanel("summary"),
-                                            FieldPanel("featured_image"), FieldPanel("body")]
+                                            FieldPanel("featured_image"), FieldPanel("body"),
+                                            InlinePanel("story_photos", label="Article and event photographs")]
     search_fields = Page.search_fields + [index.SearchField("summary"), index.SearchField("body")]
 
     @property
@@ -73,7 +76,11 @@ class ArticlePage(Page):
         summary = strip_tags(self.summary or "").strip()
         if summary.startswith(("http://", "https://")) and " " not in summary:
             return "Discover the latest creative update from Padiki Art Gallery."
-        return summary or "Art, culture and creative stories from Padiki Art Gallery."
+        if summary and not summary.startswith("/*! elementor-"):
+            return summary
+        if self.featured_image_id:
+            return "A photographic update from the Padiki Art Gallery archive."
+        return "An archived gallery update; additional written details have not been provided."
 
     @property
     def external_link(self):
@@ -98,7 +105,25 @@ class ArticlePage(Page):
         if not ctx["more_stories"]:
             ctx["more_stories"] = ArticlePage.objects.live().public().exclude(
                 pk=self.pk).order_by("-published_on", "-first_published_at")[:3]
+        from django.core.paginator import Paginator
+        photos = self.story_photos.select_related("image").order_by("sort_order", "pk")
+        ctx["photo_page"] = Paginator(photos, 18).get_page(request.GET.get("photos"))
+        ctx["photo_count"] = photos.count()
         return ctx
+
+class ArticlePhoto(Orderable):
+    """Public journal photo, sourced from a real image and editable in Wagtail."""
+    article = ParentalKey("home.ArticlePage", related_name="story_photos",
+                          on_delete=models.CASCADE)
+    image = models.ForeignKey("wagtailimages.Image", related_name="+",
+                              on_delete=models.PROTECT)
+    caption = models.CharField(max_length=255, blank=True)
+    is_artwork_preview = models.BooleanField(default=False,
+        help_text="Apply artwork-only watermark protection to paintings shown in this story.")
+    legacy_source_file = models.CharField(
+        max_length=500, blank=True, db_index=True, editable=False)
+    panels = [FieldPanel("image"), FieldPanel("caption"), FieldPanel("is_artwork_preview")]
+
 
 class EventsIndexPage(Page):
     subpage_types = ["home.EventPage"]
