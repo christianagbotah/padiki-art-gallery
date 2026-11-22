@@ -65,9 +65,13 @@ class Command(BaseCommand):
         src = DATA / "stories.json"
         if not src.is_file():
             raise CommandError("Original WordPress stories export is missing; nothing changed")
-        source = {int(row["id"]): row for row in json.loads(src.read_text())}
+        from gallery.legacy_portfolio import ART_CATEGORIES
+        # Never edit the 49 WordPress painting posts retired from the Journal.
+        # Only published editorial records participate in this reconciliation.
+        source = {int(row["id"]): row for row in json.loads(src.read_text())
+                  if row.get("category") not in ART_CATEGORIES}
         proposed = []
-        for article in ArticlePage.objects.filter(
+        for article in ArticlePage.objects.live().filter(
             legacy_wp_id__in=source.keys()
         ).order_by("legacy_wp_id"):
             plan = repair_plan(article, source[article.legacy_wp_id])

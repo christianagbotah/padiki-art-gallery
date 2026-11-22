@@ -131,6 +131,27 @@ class JournalPhotoRestoreTests(TestCase):
             call_command("repair_wordpress_journal",*args,stdout=out)
         return out.getvalue()
 
+    def test_retired_wordpress_paintings_are_never_repaired(self):
+        retired=self.article.get_parent().add_child(instance=ArticlePage(
+            title="Retired portfolio post", slug="retired-painting-story",
+            legacy_wp_id=2003, summary="",
+            search_description=repair.OLD_GENERIC_SEARCH
+        ))
+        retired.save_revision().publish()
+        retired.unpublish()
+        self.source.append({
+            "id": 2003, "category": "ABSTRACTS", "image": "",
+            "content": "<style>/*! elementor-pro */ CSS</style>"
+        })
+        (self.root/"stories.json").write_text(json.dumps(self.source))
+        preview=self._run()
+        self.assertNotIn("2003",preview)
+        self._run("--apply")
+        retired.refresh_from_db()
+        self.assertFalse(retired.live)
+        self.assertEqual(retired.search_description,repair.OLD_GENERIC_SEARCH)
+        self.assertFalse(retired.story_photos.exists())
+
     def test_dry_run_makes_no_changes(self):
         result=self._run()
         self.assertIn("DRY RUN",result)
