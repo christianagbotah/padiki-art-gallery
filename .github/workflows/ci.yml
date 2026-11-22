@@ -1,0 +1,47 @@
+name: Padiki Wagtail CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: padiki-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DJANGO_SETTINGS_MODULE: padiki.settings.production
+      PADIKI_SECRET_KEY: CI_ONLY_NOT_A_LIVE_MERCHANT_SECRET_change_for_production
+      PADIKI_DB_NAME: ''
+      PADIKI_HUBTEL_LIVE_ENABLED: '0'
+      PADIKI_PAYSTACK_LIVE_ENABLED: '0'
+      PADIKI_FLUTTERWAVE_LIVE_ENABLED: '0'
+      PADIKI_HUBTEL_REFUND_ENABLED: '0'
+      PADIKI_PAYSTACK_REFUND_ENABLED: '0'
+      PADIKI_FLUTTERWAVE_REFUND_ENABLED: '0'
+      PADIKI_HUBTEL_SMS_ENABLED: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install Wagtail and application dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Django system and migration integrity checks
+        run: |
+          python manage.py check
+          python manage.py makemigrations --check --dry-run
+      - name: Application and payment/refund regression tests
+        run: python manage.py test gallery home search --noinput --verbosity=1
