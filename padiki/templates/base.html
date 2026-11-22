@@ -62,7 +62,7 @@
         <a href="/commission/">Commission</a>
         <a href="/contact/">Contact</a>
         <a href="{% if request.user.is_authenticated %}{% url 'collector_home' %}{% else %}{% url 'collector_saved' %}{% endif %}">My gallery</a>
-        {% if perms.gallery.change_artwork %}<a href="{% url 'catalogue_quality' %}">Catalogue desk</a>{% endif %}{% if perms.gallery.change_enquiry %}<a href="{% url 'enquiry_ops' %}">Enquiry desk</a>{% endif %}{% if request.user.is_staff %}<a href="/ops/finance/">Finance desk</a>{% endif %}
+        {% if perms.gallery.change_artwork %}<a href="{% url 'catalogue_quality' %}">Catalogue desk</a>{% endif %}{% if perms.gallery.change_enquiry %}<a href="{% url 'enquiry_ops' %}">Enquiry desk</a>{% endif %}{% if perms.gallery.change_order %}<a href="{% url 'launch_readiness' %}">Launch desk</a><a href="/ops/finance/">Finance desk</a>{% endif %}
       </nav>
       <a href="/cart/" class="cart-link" aria-label="View collection bag with {{ cart_count }} items">Bag <span class="cart-count">{{ cart_count }}</span></a>
     </div>
@@ -88,7 +88,7 @@
         {% if gallery_settings.facebook_url %}<a href="{{ gallery_settings.facebook_url }}" rel="noopener noreferrer" target="_blank">Facebook ↗</a>{% endif %}
         {% if gallery_settings.tiktok_url %}<a href="{{ gallery_settings.tiktok_url }}" rel="noopener noreferrer" target="_blank">TikTok ↗</a>{% endif %}
         {% if gallery_settings.youtube_url %}<a href="{{ gallery_settings.youtube_url }}" rel="noopener noreferrer" target="_blank">YouTube ↗</a>{% endif %}
-        <a href="/commission/">Commission an Artwork ↗</a><a href="/collector/saved/">My Saved Artworks ↗</a><a href="/contact/">Send an Enquiry ↗</a>
+        <a href="/commission/">Commission an Artwork ↗</a><a href="/collector/saved/">My Saved Artworks ↗</a><a href="/contact/">Send an Enquiry ↗</a><a href="/privacy-policy/">Privacy policy ↗</a>
       </div>
     </div>
     <div class="container footer-bottom"><span>© {% now "Y" %} Padiki Art Gallery. All rights reserved.</span><span>Made with care in Accra, Ghana.</span></div>

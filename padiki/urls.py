@@ -7,12 +7,13 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from gallery.sitemaps import gallery_sitemap
-from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services, viewing, enquiry_ops, exhibitions, art_finder, catalogue_quality, catalogue_intake, multi_gateway_views
+from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services, viewing, enquiry_ops, exhibitions, art_finder, catalogue_quality, catalogue_intake, multi_gateway_views, launch_readiness, health
 
 urlpatterns = [
     path("account/set-password/<uidb64>/<token>/", PasswordResetConfirmView.as_view(template_name="registration/padiki_password_set.html", success_url="/admin/login/?password_set=1"), name="padiki_set_password"),
     path("admin/", include(wagtailadmin_urls)),
     path("documents/", include(wagtaildocs_urls)),
+    path("healthz/", health.healthz, name="healthz"),
     path("sw.js", pwa_views.service_worker, name="service_worker"),
     path("offline/", pwa_views.offline, name="offline"),
     path("art-preview-v2/<str:kind>/<path:rel>", protected_media.wagtail_media, name="protected_media_v2"),
@@ -79,6 +80,7 @@ urlpatterns = [
     path("payments/<str:provider>/return/<str:reference>/", multi_gateway_views.gateway_return, name="gateway_return"),
     path("payments/<str:provider>/webhook/", multi_gateway_views.gateway_webhook, name="gateway_webhook"),
     path("payments/hubtel/refund-callback/", refund_views.hubtel_refund_callback, name="hubtel_refund_callback"),
+    path("ops/readiness/", launch_readiness.launch_readiness, name="launch_readiness"),
     path("ops/finance/", refund_views.finance_ops, name="finance_ops"),
     path("ops/confirm/<str:reference>/", refund_views.confirm_gallery_order, name="ops_confirm_order"),
     path("ops/cancel/<str:reference>/", refund_views.cancel_unpaid_order, name="ops_cancel_order"),

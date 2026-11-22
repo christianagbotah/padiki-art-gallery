@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}Launch Readiness | Padiki Art Gallery{% endblock %}
+{% block meta_description %}Restricted launch and operating readiness checks for the Padiki Art Gallery administration team.{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex,nofollow,noarchive">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/launch-readiness.css' %}">{% endblock %}
+{% block content %}
+<section class="launch-hero">
+  <div class="container">
+    <div class="launch-hero-top"><span class="launch-kicker">GALLERY MANAGEMENT / PRIVATE</span><a class="launch-back" href="/admin/">← Wagtail CMS</a></div>
+    <div class="launch-hero-inner">
+      <div>
+        <p class="launch-overline">Production operations</p>
+        <h1>Launch <em>readiness.</em></h1>
+        <p class="launch-intro">A live, read-only checklist for opening the gallery to online collectors. Checks use recorded facts—not guesses, mock transactions or marketing claims.</p>
+      </div>
+      <div class="launch-snapshot">
+        <p>LAST AUDITED</p><strong>{{ evaluated_at|date:"j F Y" }}</strong><span>{{ evaluated_at|date:"H:i" }} GMT · Ghana</span>
+        <div class="launch-meter"><span style="width: {% widthratio ready_count 7 100 %}%"></span></div>
+        <small>{{ ready_count }} operational checks ready · {{ blocked_count }} awaiting setup</small>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="section launch-body">
+  <div class="container">
+    <div class="launch-stats" aria-label="Overview">
+      <div><span class="launch-stat-num">{{ listed_artworks }}</span><span>Sale-listed artworks</span></div>
+      <div><span class="launch-stat-num">{{ incomplete_artworks }}</span><span>Need artwork facts</span></div>
+      <div><span class="launch-stat-num">{{ live_pages }}</span><span>Live Wagtail pages</span></div>
+      <div><span class="launch-stat-num">{{ verified_sales }}</span><span>Verified gallery sales</span></div>
+    </div>
+    <div class="section-head launch-section-heading">
+      <div><p class="eyebrow">What still needs attention</p><h2>Readiness by area.</h2></div>
+      <a class="text-link" href="{% url 'finance_ops' %}">Go to finance desk</a>
+    </div>
+    <div class="launch-cards">
+      {% for card in cards %}
+        <article class="launch-card">
+          <div class="launch-card-top"><span class="launch-number">0{{ forloop.counter }}</span>
+            <span class="launch-state launch-state-{{ card.status }}">
+              {% if card.status == "ready" %}Configured{% elif card.status == "blocked" %}Awaiting activation{% else %}Needs attention{% endif %}
+            </span>
+          </div>
+          <h3>{{ card.title }}</h3>
+          <p class="launch-result">{{ card.result }}</p>
+          <p>{{ card.detail }}</p>
+          <a class="launch-card-link" href="{{ card.link }}">{{ card.action }} <span aria-hidden="true">↗</span></a>
+        </article>
+      {% endfor %}
+    </div>
+    <div class="launch-detail-grid">
+      <section class="launch-panel">
+        <div class="launch-panel-head"><p class="eyebrow">Artwork catalogue</p><h2>Verified facts required.</h2><p>Counts reflect missing recorded fields, not an assessment of the artist or the artwork. Only the gallery should supply or approve this content.</p></div>
+        <div class="launch-issue-list">
+          {% for name,count in missing_fields.items %}
+            <div class="launch-issue"><span>{{ name }}</span><strong>{{ count }} <small>of {{ listed_artworks }}</small></strong></div>
+          {% endfor %}
+        </div>
+        <a class="button" href="{% url 'catalogue_quality' %}">Open catalogue quality desk <span aria-hidden="true">↗</span></a>
+      </section>
+      <section class="launch-panel">
+        <div class="launch-panel-head"><p class="eyebrow">Editorial SEO</p><h2>Finish the story.</h2><p>The journal and events pages are published. These checks identify fields that need editor review before SEO sign-off.</p></div>
+        <div class="launch-issue-list">
+          <div class="launch-issue"><span>Journal posts missing summaries</span><strong>{{ journals_missing_summary }}</strong></div>
+          <div class="launch-issue"><span>Journal posts missing an image</span><strong>{{ journals_missing_image }}</strong></div>
+          <div class="launch-issue"><span>Events missing SEO descriptions</span><strong>{{ events_missing_seo }}</strong></div>
+          <div class="launch-issue"><span>Published pages missing SEO descriptions</span><strong>{{ pages_missing_seo }}</strong></div>
+        </div>
+        <a class="button" href="/admin/pages/">Open Wagtail page editor <span aria-hidden="true">↗</span></a>
+      </section>
+    </div>
+    <div class="section-head launch-section-heading">
+      <div><p class="eyebrow">Operations requiring follow-up</p><h2>Never lose a collector.</h2></div>
+    </div>
+    <div class="launch-operations">
+      {% for item in outstanding %}
+      <div><span>{{ item.title }}</span><strong>{{ item.count }}</strong></div>
+      {% endfor %}
+    </div>
+    <div class="launch-reminder">
+      <div><p class="eyebrow">Before accepting your first payment</p><h2>Final owner sign-off.</h2><p>Merchant verification and real delivery testing remain separate from code quality. Configure credentials in the private VPS environment, verify domain email, test one authorised low-value transaction and refund per provider, and validate customer communications before activation.</p></div>
+      <a class="button button-light" href="{% url 'finance_ops' %}">Review payment readiness <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="launch-footnote">Read-only report · Does not initiate charges, refunds, emails, or SMS. A recent backup indicator does not replace restoring a backup to confirm recoverability. This report is restricted to authorised staff and is not indexed.</p>
+  </div>
+</section>
+{% endblock %}
