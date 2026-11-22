@@ -43,5 +43,7 @@ jobs:
         run: |
           python manage.py check
           python manage.py makemigrations --check --dry-run
+      - name: Build immutable production static asset manifest
+        run: python manage.py collectstatic --noinput --verbosity=0
       - name: Application and payment/refund regression tests
         run: python manage.py test gallery home search --noinput --verbosity=1
