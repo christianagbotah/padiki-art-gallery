@@ -12,10 +12,11 @@ import re
 from gallery.models import Artwork, ArtworkGalleryImage
 from wagtail.images import get_image_model
 
+LEGACY_DATA_ROOT = Path("/home/lightworld/webapps/padiki-wagtail/var/legacy")
 
 @lru_cache(maxsize=1)
 def legacy_artwork_files():
-    root = Path("/home/lightworld/webapps/padiki-wagtail/var/legacy")
+    root = LEGACY_DATA_ROOT
     files = set()
     for name in ("products", "artworks"):
         try:
@@ -26,6 +27,18 @@ def legacy_artwork_files():
             path = row.get("image")
             if path:
                 files.add(str(path).strip().replace("\\", "/").lstrip("/"))
+    # The original WordPress install also stored paintings as ordinary posts.
+    # Explicitly classified portfolio entries must be watermarked on legacy
+    # URLs as well as on Wagtail artwork renditions. Editorial images remain clean.
+    from .legacy_portfolio import artwork_sources
+    try:
+        stories = json.loads((root / "stories.json").read_text())
+        for row in artwork_sources(stories):
+            path = row.get("image")
+            if path:
+                files.add(str(path).strip().replace("\\", "/").lstrip("/"))
+    except (OSError, ValueError, TypeError):
+        pass
     return frozenset(files)
 
 

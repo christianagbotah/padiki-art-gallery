@@ -5,7 +5,7 @@
 {% block content %}
 <section class="page-hero"><div class="container"><p class="eyebrow">Explore by expression</p><h1>Every collection<br>has a story.</h1><p>Art reflecting the experiences, traditions and emotions that connect us.</p></div></section>
 <section class="section"><div class="container">
-  <div class="collection-grid">{% for group in groups %}<a class="collection-tile" href="/shop/?category={{ group.slug }}">
+  <div class="collection-grid">{% for group in groups %}<a class="collection-tile" href="{% url 'artworks_archive' %}?category={{ group.slug }}">
     {% if group.image.image %}{% image group.image.image fill-840x720 as photo %}<img src="{{ photo.url }}" alt="{{ group.label }}" loading="lazy">{% endif %}
     <div class="content"><small>{{ group.count }} work{{ group.count|pluralize }}</small><h3>{{ group.label }}</h3><span class="arrow" aria-hidden="true">↗</span></div>
   </a>{% endfor %}</div>

@@ -1,0 +1,39 @@
+/* Padiki art archive — distinct from the commerce-only shop. */
+.archive-hero{position:relative;overflow:hidden;background:#202723;color:#f9f4e9;padding:92px 0 86px}
+.archive-hero:after{content:"";position:absolute;top:-240px;right:-240px;width:750px;height:750px;border:1px solid rgba(220,187,129,.17);border-radius:50%;pointer-events:none;box-shadow:0 0 0 100px rgba(220,187,129,.025),0 0 0 230px rgba(220,187,129,.022)}
+.archive-hero-content{display:flex;align-items:flex-end;justify-content:space-between;gap:50px;position:relative;z-index:1}
+.archive-hero-content>div:first-child{max-width:740px}
+.archive-hero h1{font-family:"Cormorant Garamond",serif;font-weight:500;font-size:clamp(4.25rem,9vw,8.2rem);line-height:.87;letter-spacing:-.035em;margin:28px 0}
+.archive-hero h1 em{color:#ddb986;font-weight:400}
+.archive-hero p:not(.eyebrow){max-width:650px;color:#e3ddd1;line-height:1.75;font-size:1.08rem}
+.archive-hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:22px;margin-top:34px}
+.archive-hero-secondary{font-weight:650;color:#e4c59a;text-decoration:none}
+.archive-hero-secondary:hover{text-decoration:underline}
+.archive-hero-count{min-width:230px;border-left:1px solid rgba(228,205,162,.34);padding:17px 0 15px 28px}
+.archive-hero-count strong{font-family:"Cormorant Garamond",serif;font-size:5.3rem;font-weight:600;line-height:1;display:block}
+.archive-hero-count span{display:block;color:#f4e8d6;font-size:1.1rem}.archive-hero-count small{display:block;color:#bfbeb1;font-size:.79rem;margin-top:15px}
+.gallery-archive-section{background:#f9f7f1;scroll-margin-top:75px}
+.archive-heading{display:flex;justify-content:space-between;align-items:end;gap:40px;margin-bottom:29px}
+.archive-heading h2{font-family:"Cormorant Garamond",serif;font-weight:600;font-size:clamp(2.2rem,4vw,3.5rem);line-height:1;margin:12px 0 0}
+.archive-heading>p{max-width:360px;font-size:.9rem;color:#636a60;line-height:1.65}
+.archive-filters{margin:20px 0 30px}.archive-category-list{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:24px}
+.archive-category-list a{border:1px solid #d9d7ca;color:#373c35;text-decoration:none;padding:11px 14px;display:inline-flex;gap:9px;align-items:center;min-height:42px;font-size:.81rem;font-weight:650;background:#fff;transition:border-color .18s,background-color .18s}
+.archive-category-list a span{color:#929184;font-size:.74rem;font-weight:400}
+.archive-category-list a.active,.archive-category-list a:hover{border-color:#263a30;background:#263a30;color:#fff}
+.archive-category-list a.active span,.archive-category-list a:hover span{color:#d6d8cb}
+.archive-search{display:grid;grid-template-columns:minmax(210px,2fr) minmax(145px,1fr) minmax(145px,1fr) auto;gap:13px;align-items:end;background:#fff;border:1px solid #e4e2da;padding:21px}
+.archive-search>div{min-width:0}.archive-search label{display:block;margin-bottom:9px;font-size:.74rem;letter-spacing:.02em;font-weight:700;color:#4a4c43}
+.archive-search input,.archive-search select{width:100%;min-width:0;height:49px;background:#fbfaf7;border:1px solid #cfcfc4;color:#282d27;font-family:inherit;font-size:.88rem;padding:0 13px;border-radius:2px}
+.archive-search button{height:49px;min-width:150px;white-space:nowrap}
+.archive-search input:focus-visible,.archive-search select:focus-visible{outline:2px solid #9f7f4b;outline-offset:2px}
+.archive-reset{font-size:.81rem;color:#44684f;display:inline-block;margin-top:10px}
+.archive-results-head{display:flex;align-items:center;justify-content:space-between;gap:22px;margin-bottom:25px;border-bottom:1px solid #dedcd1;padding:0 0 16px}
+.archive-results-head p{margin:0;color:#313a30;font-size:.96rem}
+.archive-results-head span{font-size:.77rem;color:#6b756a}
+.archive-closing{background:#254032;color:#faf6ec;padding:56px 0}
+.archive-closing>.container{display:flex;align-items:center;justify-content:space-between;gap:30px}
+.archive-closing h2{font-family:"Cormorant Garamond",serif;font-weight:600;font-size:clamp(2.2rem,4.5vw,3.2rem);margin:6px 0 10px}
+.archive-closing p:not(.eyebrow){max-width:640px;color:#d7e0d8;font-size:.92rem;line-height:1.65}
+@media(max-width:940px){.archive-search{grid-template-columns:repeat(2,minmax(0,1fr))}.archive-search button{width:100%}.archive-hero-count{min-width:175px}.archive-hero-count strong{font-size:4.5rem}}
+@media(max-width:670px){.archive-hero{padding:65px 0 60px}.archive-hero-content,.archive-heading{flex-direction:column;align-items:flex-start;gap:24px}.archive-hero-count{border-left:0;border-top:1px solid rgba(228,205,162,.34);padding:14px 0 0;min-width:0;width:100%}.archive-hero-count strong{font-size:3.7rem}.archive-hero-count span{font-size:.95rem}.archive-heading h2{font-size:2.6rem}.archive-search{grid-template-columns:1fr;padding:16px}.archive-search button{min-width:0}.archive-results-head{flex-direction:column;align-items:flex-start;gap:7px}.archive-category-list{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:9px}.archive-category-list a{flex-shrink:0}.archive-closing>.container{flex-direction:column;align-items:flex-start}.archive-closing .button{width:100%;text-align:center}}
+@media(prefers-reduced-motion:reduce){.archive-category-list a{transition:none}}

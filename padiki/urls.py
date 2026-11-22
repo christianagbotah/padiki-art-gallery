@@ -59,6 +59,7 @@ urlpatterns = [
     path("exhibitions/", exhibitions.exhibition_index, name="exhibitions"),
     path("exhibitions/<slug:slug>/", exhibitions.exhibition_detail, name="exhibition_detail"),
     path("art-finder/", art_finder.art_finder, name="art_finder"),
+    path("artworks/", views.artworks_archive, name="artworks_archive"),
     path("shop/", views.shop, name="shop"),
     path("collections/", views.collections, name="collections"),
     path("artwork/<slug:slug>/", views.artwork_detail, name="artwork_detail"),

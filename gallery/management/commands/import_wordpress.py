@@ -44,6 +44,8 @@ def plain_text(value):
 def category_of(value):
     v = (value or "").lower()
     if "animal" in v: return "animal"
+    if "realism" in v: return "realism"
+    if "child art" in v: return "child_art"
     if "femin" in v: return "feminism"
     if "plant" in v or "nature" in v: return "nature"
     if "slaver" in v or "freedom" in v: return "slavery"
@@ -188,7 +190,12 @@ class Command(BaseCommand):
 
     def import_posts(self):
         count = 0
+        from gallery.legacy_portfolio import ART_CATEGORIES
         for item in json.loads((DATA/"stories.json").read_text()):
+            if item.get("category") in ART_CATEGORIES:
+                # Painting portfolios are imported by the audited gallery-only
+                # conversion, not silently relabelled as news stories.
+                continue
             if ArticlePage.objects.filter(legacy_wp_id=item["id"]).exists():
                 continue
             body = normalized_html(item.get("content"))
@@ -240,5 +247,6 @@ class Command(BaseCommand):
 
     def old_redirect(self, old, new):
         if not new or old == new: return
-        Redirect.objects.update_or_create(site=self.site, old_path=old,
+        Redirect.objects.update_or_create(
+            site=self.site, old_path=Redirect.normalise_path(old),
             defaults={"redirect_link":new, "is_permanent":True})

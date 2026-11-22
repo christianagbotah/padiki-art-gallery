@@ -1,0 +1,63 @@
+{% extends "base.html" %}{% load wagtailimages_tags humanize static %}
+{% block title %}Art Gallery & Painting Archive | Padiki Art Gallery{% endblock %}
+{% block meta_description %}Explore Padiki Art Gallery's original paintings across African heritage, abstract art, nature, feminism and more. Discover works on display and those offered for acquisition.{% endblock %}
+{% block extra_meta %}
+  {% if filtered %}<meta name="robots" content="noindex, follow">{% else %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Original African Art Gallery | Padiki Art Gallery","url":"https://padikiartgallery.com/artworks/","mainEntity":{"@type":"ItemList","numberOfItems":{{ artworks.paginator.count }},"itemListElement":[{% for artwork in artworks %}{"@type":"ListItem","position":{{ forloop.counter }},"name":"{{ artwork.title|escapejs }}","url":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"}{% if not forloop.last %},{% endif %}{% endfor %}]}}</script>
+  {% endif %}
+{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/artworks-archive.css' %}">{% endblock %}
+{% block content %}
+<section class="archive-hero">
+  <div class="container archive-hero-content">
+    <div><p class="eyebrow light">The living collection / Accra, Ghana</p><h1>Beyond the<br><em>canvas.</em></h1>
+      <p>Explore the paintings, expressions and artistic heritage of Padiki. Every work has a place in the gallery, whether available for acquisition or simply here to be experienced.</p>
+      <div class="archive-hero-actions"><a href="#explore-gallery" class="button button-light">Explore the gallery ↗</a><a href="{% url 'shop' %}" class="archive-hero-secondary">Shop available art ↗</a></div>
+    </div>
+    <div class="archive-hero-count"><strong>{{ count_all }}</strong><span>works to discover</span><small>{{ count_display }} gallery displays · {{ count_for_sale }} listed for sale</small></div>
+  </div>
+</section>
+<section class="section gallery-archive-section" id="explore-gallery">
+<div class="container">
+  <div class="archive-heading"><div><p class="eyebrow">Browse the collection</p><h2>Art in every expression.</h2></div><p>Browse by theme, discover a painting and request more information directly from the gallery.</p></div>
+  <div class="archive-filters">
+    <div class="archive-category-list" aria-label="Painting categories">
+      <a href="{% url 'artworks_archive' %}" class="{% if not chosen.category %}active{% endif %}" {% if not chosen.category %}aria-current="page"{% endif %}>All paintings <span>{{ count_all }}</span></a>
+      {% for item in collections %}<a href="{{ item.url }}" class="{% if chosen.category == item.code %}active{% endif %}" {% if chosen.category == item.code %}aria-current="page"{% endif %}>{{ item.name }} <span>{{ item.count }}</span></a>{% endfor %}
+    </div>
+    <form method="get" action="{% url 'artworks_archive' %}" role="search" class="archive-search">
+      {% if chosen.category %}<input type="hidden" name="category" value="{{ chosen.category }}">{% endif %}
+      <div><label for="gallery-q">Search artworks</label><input id="gallery-q" type="search" name="q" maxlength="100" value="{{ chosen.q }}" placeholder="Title, artist, or theme"></div>
+      <div><label for="gallery-status">Collection type</label><select id="gallery-status" name="status">
+        <option value="all" {% if chosen.status == 'all' %}selected{% endif %}>All artworks</option>
+        <option value="display" {% if chosen.status == 'display' %}selected{% endif %}>Gallery display</option>
+        <option value="for_sale" {% if chosen.status == 'for_sale' %}selected{% endif %}>Available for sale</option>
+      </select></div>
+      <div><label for="gallery-sort">Sort by</label><select id="gallery-sort" name="sort">
+        <option value="curated" {% if chosen.sort == 'curated' %}selected{% endif %}>Curated / recent</option>
+        <option value="name" {% if chosen.sort == 'name' %}selected{% endif %}>Title A to Z</option>
+        <option value="oldest" {% if chosen.sort == 'oldest' %}selected{% endif %}>Archive chronology</option>
+      </select></div>
+      <button type="submit" class="button">View collection ↗</button>
+    </form>
+    {% if filtered %}<a class="archive-reset" href="{% url 'artworks_archive' %}">Clear filters ↗</a>{% endif %}
+  </div>
+  <div class="archive-results-head"><p><strong>{{ artworks.paginator.count }}</strong> painting{{ artworks.paginator.count|pluralize }} in this selection</p><span><span aria-hidden="true">◈</span> Artwork previews are watermarked to discourage unauthorised reproduction</span></div>
+  {% if artworks %}
+  <div class="art-grid">{% for artwork in artworks %}{% include "gallery/partials/art_card.html" %}{% endfor %}</div>
+  {% else %}
+  <div class="empty-state"><h2>We couldn't find a matching painting.</h2><p>Try another artist, category or search term.</p><a href="{% url 'artworks_archive' %}" class="button">Browse all original art ↗</a></div>
+  {% endif %}
+  {% if artworks.has_other_pages %}
+    <nav class="pagination" aria-label="Art gallery pages">
+      {% if artworks.has_previous %}<a rel="prev" href="?page={{ artworks.previous_page_number }}{% if paging_query %}&amp;{{ paging_query }}{% endif %}" aria-label="Previous gallery page">←</a>{% endif %}
+      {% for number in artworks.paginator.page_range %}
+      {% if number == artworks.number %}<span class="current" aria-current="page">{{ number }}</span>{% else %}<a href="?page={{ number }}{% if paging_query %}&amp;{{ paging_query }}{% endif %}">{{ number }}</a>{% endif %}
+      {% endfor %}
+      {% if artworks.has_next %}<a rel="next" href="?page={{ artworks.next_page_number }}{% if paging_query %}&amp;{{ paging_query }}{% endif %}" aria-label="Next gallery page">→</a>{% endif %}
+    </nav>
+  {% endif %}
+</div>
+</section>
+<section class="archive-closing"><div class="container"><div><p class="eyebrow light">An artwork speaks beyond its frame</p><h2>Inspired by a painting?</h2><p>Request information about its story, availability or arrange a private viewing with our team.</p></div><a class="button button-light" href="{% url 'viewing_request' %}">Book a private viewing ↗</a></div></section>
+{% endblock %}

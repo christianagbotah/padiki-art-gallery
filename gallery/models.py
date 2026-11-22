@@ -14,6 +14,8 @@ from wagtail.search import index
 CATEGORY_CHOICES = [
     ("abstract", "Abstract Art"),
     ("animal", "Animal Abstracts"),
+    ("realism", "Realism"),
+    ("child_art", "Child Art"),
     ("culture", "Culture & Heritage"),
     ("feminism", "Feminism"),
     ("nature", "Plants & Nature"),

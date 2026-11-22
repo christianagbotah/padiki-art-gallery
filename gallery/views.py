@@ -73,10 +73,68 @@ def shop(request):
         "paging_query": paging_query,
     })
 
+def artworks_archive(request):
+    """Editorial catalogue, including works not currently offered for sale.
+
+    The shop intentionally stays separate and only shows sale-listed pieces.
+    """
+    from django.http import QueryDict
+    params = request.GET
+    q = (params.get("q") or "").strip()[:100]
+    category = (params.get("category") or "")[:30]
+    status = (params.get("status") or "all")[:15]
+    sort = (params.get("sort") or "curated")[:20]
+    allowed = dict(CATEGORY_CHOICES)
+    if category and category not in allowed:
+        category = ""
+    if status not in ("all", "for_sale", "display"):
+        status = "all"
+    if sort not in ("curated", "name", "oldest"):
+        sort = "curated"
+    works = Artwork.objects.filter(image__isnull=False).select_related("image")
+    if category:
+        works = works.filter(category=category)
+    if status == "for_sale":
+        works = works.filter(for_sale=True)
+    elif status == "display":
+        works = works.filter(for_sale=False)
+    if q:
+        works = works.filter(
+            Q(title__icontains=q) | Q(description__icontains=q)
+            | Q(artist_name__icontains=q) | Q(category__icontains=q)
+        )
+    ordering = ("title", "pk") if sort == "name" else (
+        "created_at", "pk") if sort == "oldest" else (
+        "-featured", "-created_at", "pk")
+    works = works.order_by(*ordering)
+    page = Paginator(works, 16).get_page(params.get("page"))
+    chosen = {"q":q, "category":category, "status":status, "sort":sort}
+    base_filters = {key:value for key,value in chosen.items()
+                    if value and not (key=="status" and value=="all")
+                    and not (key=="sort" and value=="curated")}
+    counts = Artwork.objects.filter(image__isnull=False)
+    collections = []
+    for code, label in CATEGORY_CHOICES:
+        count = counts.filter(category=code).count()
+        if count:
+            query = {**base_filters, "category":code}
+            collections.append({"code":code, "name":label, "count":count,
+                                "url":reverse("artworks_archive") + "?" + urlencode(query)})
+    return render(request, "gallery/artworks_archive.html", {
+        "artworks":page, "chosen":chosen,
+        "collections":collections,
+        "filtered":bool(base_filters) or page.number > 1,
+        "paging_query":urlencode(base_filters),
+        "count_all":counts.count(),
+        "count_display":counts.filter(for_sale=False).count(),
+        "count_for_sale":counts.filter(for_sale=True).count(),
+    })
+
+
 def collections(request):
     groups = []
     for key, label in CATEGORY_CHOICES:
-        qs = Artwork.objects.filter(category=key).select_related("image")
+        qs = Artwork.objects.filter(category=key, image__isnull=False).select_related("image")
         if qs.exists():
             groups.append({"slug": key, "label": label, "count": qs.count(), "image": qs.exclude(image=None).first()})
     return render(request, "gallery/collections.html", {"groups": groups})

@@ -52,6 +52,7 @@
       </a>
       <button class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" id="menu-toggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
       <nav class="site-nav" id="site-nav" aria-label="Main navigation">
+        <a href="{% url 'artworks_archive' %}" {% if request.path == '/artworks/' %}aria-current="page"{% endif %}>Art Gallery</a>
         <a href="/shop/" {% if request.path == '/shop/' %}aria-current="page"{% endif %}>Shop Art</a>
         <a href="/collections/" {% if request.path == '/collections/' %}aria-current="page"{% endif %}>Collections</a>
         <a href="{% url 'exhibitions' %}" {% if request.path == '/exhibitions/' %}aria-current="page"{% endif %}>Viewing Rooms</a>
@@ -81,7 +82,7 @@
         <a class="footer-logo" href="/">PADIKI <span>ART GALLERY</span></a>
         <p>{{ gallery_settings.footer_message|default:"Art that preserves heritage, starts conversations and invites us to see the world differently." }}</p>
       </div>
-      <div><h3>Explore</h3><a href="/shop/">Shop Paintings</a><a href="{% url 'art_finder' %}">Find your art</a><a href="/collections/">Collections</a><a href="{% url 'exhibitions' %}">Viewing rooms</a><a href="/about/">About Padiki</a><a href="/journal/">Journal</a><a href="/events/">Events</a><a href="{% url 'viewing_request' %}">Private viewings</a></div>
+      <div><h3>Explore</h3><a href="{% url 'artworks_archive' %}">Art Gallery</a><a href="/shop/">Shop Paintings</a><a href="{% url 'art_finder' %}">Find your art</a><a href="/collections/">Collections</a><a href="{% url 'exhibitions' %}">Viewing rooms</a><a href="/about/">About Padiki</a><a href="/journal/">Journal</a><a href="/events/">Events</a><a href="{% url 'viewing_request' %}">Private viewings</a></div>
       <div><h3>Visit & Connect</h3><p>{{ gallery_settings.address|default:"Labadi Beach Road, near Jokers, Accra, Ghana" }}</p><a href="mailto:{{ gallery_settings.email|default:'padikiartgallery@gmail.com' }}">{{ gallery_settings.email|default:"padikiartgallery@gmail.com" }}</a><a href="tel:+233243634924">{{ gallery_settings.phone|default:"+233 243 634 924" }}</a></div>
       <div><h3>Follow the Journey</h3>
         {% if gallery_settings.instagram_url %}<a href="{{ gallery_settings.instagram_url }}" rel="noopener noreferrer" target="_blank">Instagram ↗</a>{% endif %}

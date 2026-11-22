@@ -8,7 +8,7 @@
 <meta property="og:type" content="product">
 <script type="application/ld+json">{
 "@context":"https://schema.org",
-"@type":"Product",
+"@type":"{% if artwork.for_sale %}Product{% else %}VisualArtwork{% endif %}",
 "name":"{{ artwork.title|escapejs }}",
 "description":"{{ artwork.description|truncatechars:240|escapejs }}",
 "sku":"{{ artwork.sku|escapejs }}",
@@ -21,13 +21,13 @@
   "@context":"https://schema.org","@type":"BreadcrumbList",
   "itemListElement":[
     {"@type":"ListItem","position":1,"name":"Home","item":"https://padikiartgallery.com/"},
-    {"@type":"ListItem","position":2,"name":"Shop Art","item":"https://padikiartgallery.com/shop/"},
+    {"@type":"ListItem","position":2,"name":"Art Gallery","item":"https://padikiartgallery.com/artworks/"},
     {"@type":"ListItem","position":3,"name":"{{ artwork.title|escapejs }}","item":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"}
   ]
 }</script>
 {% endblock %}
 {% block content %}
-<div class="container" style="padding-top:30px"><p class="breadcrumb"><a href="/">Home</a> / <a href="/shop/">Artworks</a> / {{ artwork.title|title }}</p></div>
+<div class="container" style="padding-top:30px"><p class="breadcrumb"><a href="/">Home</a> / <a href="{% url 'artworks_archive' %}">Art Gallery</a> / {{ artwork.title|title }}</p></div>
 <section class="section" style="padding-top:35px"><div class="container detail-layout">
   <div>
     <div class="detail-main-image protected-preview">
@@ -63,7 +63,7 @@
       </form>
       <p class="detail-notes">Your request will be confirmed by our gallery before payment is arranged. Originals are subject to availability.</p>
     {% else %}<a href="/contact/?artwork={{ artwork.slug|urlencode }}" class="button button-wide">Enquire about this artwork <span>↗</span></a>{% endif %}
-    <p style="margin-top:28px"><a class="text-link" href="/shop/">← Back to all artworks</a></p>
+    <p style="margin-top:28px"><a class="text-link" href="{% url 'artworks_archive' %}">← Back to the art gallery</a></p>
   </div>
 </div></section>
 <dialog id="artwork-lightbox" class="artwork-lightbox" aria-label="Watermarked artwork preview">
