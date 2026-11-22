@@ -220,6 +220,24 @@ class PortfolioMigrationTests(TestCase):
         self.assertNotContains(page,"Collected / Sold")
         self.assertContains(page,"noindex")
 
+    def test_repairs_stale_trailing_slash_news_redirect_without_touching_target(self):
+        site = Site.objects.get(is_default_site=True)
+        Redirect.objects.create(site=site, old_path="/old-news-report/",
+                                redirect_link="/journal/gallery-news/",
+                                is_permanent=True)
+        before = self.client.get("/old-news-report/")
+        self.assertEqual(before.status_code, 404)
+        dry = self.command()
+        self.assertIn("LEGACY_REDIRECT_PATHS_TO_REPAIR=1", dry)
+        self.assertTrue(Redirect.objects.filter(old_path="/old-news-report/").exists())
+        result = self.command(apply=True)
+        self.assertIn("LEGACY_REDIRECTS_REPAIRED=1", result)
+        self.assertFalse(Redirect.objects.filter(old_path="/old-news-report/").exists())
+        response = self.client.get("/old-news-report/")
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response["Location"], "/journal/gallery-news/")
+        self.assertIn("LEGACY_REDIRECTS_REPAIRED=0", self.command(apply=True))
+
     def test_unexpected_source_artwork_image_mismatch_aborts_all_changes(self):
         self.stories[0]["title"]="Test Star"
         self.stories[0]["image"]="different.jpg"

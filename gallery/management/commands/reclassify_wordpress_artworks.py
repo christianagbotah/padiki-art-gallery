@@ -78,6 +78,26 @@ def safe_original_description(value):
     return value[:12000]
 
 
+def normalize_site_redirect_paths(site):
+    """Repair historical WP URLs stored with a trailing slash.
+
+    Wagtail normalizes requested paths by removing trailing slashes.
+    Only old_path is changed; targets and permanence are preserved.
+    """
+    fixed = conflicts = 0
+    for record in Redirect.objects.select_for_update().filter(site=site).order_by("pk"):
+        normal = Redirect.normalise_path(record.old_path)
+        if record.old_path == normal:
+            continue
+        if Redirect.objects.filter(site=site, old_path=normal).exclude(pk=record.pk).exists():
+            conflicts += 1
+            continue
+        record.old_path = normal
+        record.save(update_fields=["old_path"])
+        fixed += 1
+    return fixed, conflicts
+
+
 class Command(BaseCommand):
     help = "Audit or safely reclassify WP artwork posts into gallery-only artworks. Default dry-run."
 
@@ -134,6 +154,11 @@ class Command(BaseCommand):
             f"ALREADY_CONVERTED={totals['already gallery-only']} "
             f"EDITORIAL_LEFT_UNTOUCHED={len(stories)-len(plan)}"
         )
+        legacy_redirects = sum(
+            Redirect.normalise_path(r.old_path) != r.old_path
+            for r in Redirect.objects.filter(site=site).only("old_path")
+        )
+        self.stdout.write(f"LEGACY_REDIRECT_PATHS_TO_REPAIR={legacy_redirects}")
         if not options["apply"]:
             self.stdout.write("DRY RUN. No database changes made. Use --apply after reviewing the plan.")
             return
@@ -184,6 +209,11 @@ class Command(BaseCommand):
                         )
                 if article.live:
                     article.unpublish()
+            fixed, conflicts = normalize_site_redirect_paths(site)
+            self.stdout.write(
+                f"LEGACY_REDIRECTS_REPAIRED={fixed} "
+                f"REDIRECT_COLLISIONS_LEFT_FOR_REVIEW={conflicts}"
+            )
             self.stdout.write(self.style.SUCCESS(
                 f"Reclassified {len(plan)} portfolio entries, "
                 f"created {totals['create gallery-only']} non-sale artwork records; "
