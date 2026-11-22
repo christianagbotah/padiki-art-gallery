@@ -263,7 +263,7 @@ class PaymentAttempt(models.Model):
 
 
 class RefundRequest(models.Model):
-    """One full, audited MoMo refund per verified hosted-checkout payment."""
+    """One audited full refund per independently verified gallery payment."""
     STATUS = [
         ("requested", "Awaiting provider submission"),
         ("submitted", "Provider pending confirmation"),
@@ -274,7 +274,9 @@ class RefundRequest(models.Model):
     order = models.ForeignKey(Order, related_name="refund_requests", on_delete=models.PROTECT)
     attempt = models.OneToOneField(PaymentAttempt, related_name="refund_request", on_delete=models.PROTECT)
     amount = models.DecimalField(max_digits=12, decimal_places=2)
-    provider_order_id = models.CharField(max_length=128)
+    provider_order_id = models.CharField(max_length=128, help_text="Hubtel original OrderId (not a checkout ID)")
+    provider_refund_reference = models.CharField(max_length=80, blank=True, help_text="Unique Paystack refund reference")
+    provider_refund_id = models.CharField(max_length=128, blank=True, help_text="Provider-issued Paystack or Flutterwave refund ID")
     reason = models.TextField()
     status = models.CharField(max_length=20, choices=STATUS, default="requested", db_index=True)
     provider_code = models.CharField(max_length=20, blank=True)
@@ -285,7 +287,8 @@ class RefundRequest(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     panels = [FieldPanel("order"), FieldPanel("attempt"), FieldPanel("amount"),
-              FieldPanel("provider_order_id"), FieldPanel("reason"), FieldPanel("status"),
+              FieldPanel("provider_order_id"), FieldPanel("provider_refund_reference", read_only=True),
+              FieldPanel("provider_refund_id", read_only=True), FieldPanel("reason"), FieldPanel("status"),
               FieldPanel("provider_code"), FieldPanel("verified_at")]
     class Meta:
         ordering = ["-created_at"]

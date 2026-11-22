@@ -4,6 +4,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 from gallery.models import PaymentAttempt, RefundRequest
 from gallery.refunds import reconcile_refund, is_refund_ready
+from gallery.gateway_refunds import gateway_refund_ready
 from gallery.payments import reconcile_attempt
 from gallery.payment_gateways import gateway_ready, verify_gateway_attempt
 from gallery.transactional_sms import dispatch_queued_sms, is_sms_ready
@@ -31,7 +32,7 @@ class Command(BaseCommand):
         else:
             self.stdout.write("Padiki payment providers disabled; no payment requests made.")
 
-        if is_refund_ready():
+        if is_refund_ready() or any(gateway_refund_ready(g) for g in ("paystack", "flutterwave")):
             refunds = RefundRequest.objects.filter(
                 status__in=["submitted", "review"]
             ).order_by("created_at")[:30]

@@ -23,10 +23,21 @@ def is_refund_ready():
     return credentials_ready() and getattr(settings, "HUBTEL_REFUND_ENABLED", False)
 
 def refund_eligibility(attempt):
-    if not attempt or attempt.status != "paid":
+    if not attempt or attempt.status != "paid" or not attempt.verified_at:
         return False, "No independently verified payment"
+    if attempt.provider in ("paystack", "flutterwave"):
+        from .gateway_refunds import gateway_refund_ready
+        if not gateway_refund_ready(attempt.provider):
+            return False, "Provider refunds require separate gallery merchant authorization"
+        if attempt.order.status not in ("paid", "fulfilled"):
+            return False, "The order is not eligible for a refund"
+        if not re.fullmatch(r"[0-9]{1,20}", attempt.provider_transaction_id or ""):
+            return False, "Missing verified provider transaction ID"
+        if attempt.amount <= 0 or attempt.amount != attempt.order.subtotal:
+            return False, "Payment amount and order total do not match"
+        return True, ""
     if attempt.provider != "hubtel":
-        return False, "Automated refunds are currently available for eligible Hubtel mobile money payments only"
+        return False, "Unsupported payment provider"
     if attempt.order.status not in ("paid", "fulfilled", "refund_pending"):
         return False, "The order is not paid"
     if (attempt.payment_method or "").strip().lower() not in REFUNDABLE_METHODS:
@@ -39,6 +50,9 @@ def refund_eligibility(attempt):
     return True, ""
 
 def start_refund(order, attempt, reason, provider_order_id, requester):
+    if attempt.provider in ("paystack", "flutterwave"):
+        from .gateway_refunds import start_gateway_refund
+        return start_gateway_refund(order, attempt, reason, requester)
     if not is_refund_ready():
         return None, "Padiki's refund gateway is not enabled"
     if not re.fullmatch(r"[A-Za-z0-9]{8,128}", provider_order_id or ""):
@@ -90,6 +104,9 @@ def start_refund(order, attempt, reason, provider_order_id, requester):
     return refund, ""
 
 def reconcile_refund(refund):
+    if refund.attempt.provider in ("paystack", "flutterwave"):
+        from .gateway_refunds import reconcile_gateway_refund
+        return reconcile_gateway_refund(refund)
     if not is_refund_ready() or refund.status not in ("submitted","review"):
         return False
     data = status_lookup(refund.attempt.reference)

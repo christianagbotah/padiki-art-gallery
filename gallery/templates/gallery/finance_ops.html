@@ -10,8 +10,8 @@
       {% for gateway,ready in gateway_status %}<p>{{ gateway }}: {% if ready %}Enabled{% else %}Disabled — credentials/approval required{% endif %}</p>{% endfor %}
       <p>Never release original art before independent settlement verification.</p></div>
     <div><small>Transactional SMS</small><strong>{% if sms_ready %}Enabled{% else %}Disabled{% endif %}</strong><p>Hubtel SMS sends only after verified payment; business sender approval and dedicated SMS credentials are required.</p></div>
-    <div><small>Mobile Money refunds</small><strong>{% if refund_ready %}Configured{% else %}Not enabled{% endif %}</strong><p>Refunds require authorised staff action and independent Hubtel status confirmation.</p></div>
-    <div><small>Eligibility</small><strong>45 days</strong><p>Full Mobile Money refund only; card and other payment rails require manual handling.</p></div>
+    <div><small>Refund gateways</small><strong>Provider controls</strong>{% for name,ready in refund_status %}<p>{{ name }}: {% if ready %}Refunds enabled{% else %}Disabled — separate approval required{% endif %}</p>{% endfor %}<p>All refunds require staff authorisation and independent status verification.</p></div>
+    <div><small>Refund policy</small><strong>Full refunds only</strong><p>Hubtel supports eligible MoMo payments within 45 days. Paystack and Flutterwave refunds require separate enablement. No artwork is automatically restocked.</p></div>
   </div>
   <div class="ops-pipeline-actions" style="margin-bottom:25px"><a class="text-link" href="{% url 'sales_insights' %}">View Sales &amp; Collector Insights ↗</a><a class="text-link" href="{% url 'commission_ops' %}">Manage Commission Enquiries ↗</a><a class="text-link" href="{% url 'viewing_ops' %}">Private Viewing Appointments ↗</a><a class="text-link" href="{% url 'enquiry_ops' %}">Collector Enquiry Desk ↗</a>{% if perms.gallery.change_artwork %}<a class="text-link" href="{% url 'catalogue_quality' %}">Artwork Content Desk ↗</a>{% endif %}</div>
   <div class="section-head"><div><p class="eyebrow">Recent gallery orders</p><h2>Transaction review.</h2></div><a class="text-link" href="/admin/">Return to CMS ↗</a></div>
@@ -28,13 +28,13 @@
             <small>{{ row.attempt.get_provider_display }} · {{ row.attempt.get_status_display }} · {{ row.attempt.payment_method|default:"Payment channel unverified" }}</small>
             {% for sms in row.order.sms_notices.all %}<small>SMS: {{ sms.get_status_display }}{% if sms.status == "sent" %} (provider accepted; delivery not yet proven){% endif %}</small>{% endfor %}
             {% if row.refund %}<small><strong>Refund:</strong> {{ row.refund.get_status_display }} · Code {{ row.refund.provider_code|default:"Awaiting provider" }}</small>
-            {% elif row.eligible and refund_ready %}
+            {% elif row.eligible and row.refund_ready %}
               <details class="refund-details"><summary>Initiate eligible full refund</summary>
               <form class="refund-form" method="post" action="{% url 'ops_request_refund' row.order.reference %}">{% csrf_token %}
                 <label>Reason <textarea name="reason" rows="3" required minlength="10" maxlength="1000" placeholder="Explain why the artwork purchase is being refunded"></textarea></label>
-                <label>Hubtel provider OrderId <input type="text" name="provider_order_id" value="{{ row.attempt.provider_order_id }}" required pattern="[A-Za-z0-9]{8,128}" placeholder="Exact OrderId from merchant dashboard"></label>
+                {% if row.attempt.provider == "hubtel" %}<label>Hubtel provider OrderId <input type="text" name="provider_order_id" value="{{ row.attempt.provider_order_id }}" required pattern="[A-Za-z0-9]{8,128}" placeholder="Exact OrderId from merchant dashboard"></label>{% else %}<p class="note">This full refund uses the independently verified {{ row.attempt.get_provider_display }} transaction ID. Repeated submissions are blocked.</p>{% endif %}
                 <label>Confirm order reference <input name="confirm" type="text" required placeholder="{{ row.order.reference }}" autocomplete="off"></label>
-                <button class="button" type="submit">Request full MoMo refund</button>
+                <button class="button" type="submit">Request full {{ row.attempt.get_provider_display }} refund</button>
               </form></details>
             {% elif not row.eligible %}<small>{{ row.reason }}</small>{% endif %}
           {% else %}<small>No verified payment</small>{% endif %}
@@ -45,8 +45,8 @@
   {% include "gallery/partials/collector_admin.html" %}
   {% if pending_refunds %}
     <div class="section-head" style="margin-top:65px"><div><p class="eyebrow">Financial controls</p><h2>Refund follow-up.</h2></div></div>
-    <div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>Order</th><th>Hubtel OrderId</th><th>Refund amount</th><th>Processing state</th></tr></thead>
-      <tbody>{% for refund in pending_refunds %}<tr><td>{{ refund.order.reference }}</td><td>{{ refund.provider_order_id }}</td><td>₵{{ refund.amount|floatformat:2|intcomma }}</td><td>{{ refund.get_status_display }}</td></tr>{% endfor %}</tbody>
+    <div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>Order</th><th>Provider reference</th><th>Refund amount</th><th>Processing state</th></tr></thead>
+      <tbody>{% for refund in pending_refunds %}<tr><td>{{ refund.order.reference }}</td><td>{{ refund.attempt.get_provider_display }}<small>{{ refund.provider_order_id|default:refund.provider_refund_reference|default:refund.provider_refund_id|default:"Not acknowledged" }}</small></td><td>₵{{ refund.amount|floatformat:2|intcomma }}</td><td>{{ refund.get_status_display }}</td></tr>{% endfor %}</tbody>
     </table></div>
   {% endif %}
   {% if refund_enquiries %}<div class="section-head" style="margin-top:65px"><div><p class="eyebrow">Customer service</p><h2>Refund enquiries.</h2></div></div><div class="finance-table-wrap"><table class="finance-table"><thead><tr><th>Received</th><th>Customer</th><th>Subject</th><th>Request</th></tr></thead><tbody>{% for item in refund_enquiries %}<tr><td>{{ item.created_at|date:"j M Y, H:i" }}</td><td>{{ item.name }}<small>{{ item.email }}</small></td><td>{{ item.subject }}</td><td>{{ item.message|truncatechars:180 }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}

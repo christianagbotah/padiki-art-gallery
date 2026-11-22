@@ -317,7 +317,7 @@ class MultipleGalleryGatewaysTests(TestCase):
         self.order.save(update_fields=["status"])
         okay,reason=refund_eligibility(attempt)
         self.assertFalse(okay)
-        self.assertIn("Hubtel",reason)
+        self.assertIn("merchant authorization",reason)
 
     @override_settings(**{**PAYSTACK, "EMAIL_HOST": "smtp.example.invalid"})
     def test_staff_confirmation_email_works_with_only_paystack_configured(self):

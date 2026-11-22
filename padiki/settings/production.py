@@ -74,6 +74,8 @@ INSTALLED_APPS.insert(0, "django.contrib.humanize")
 # Strict opt-in; never use another client's Hubtel merchant account.
 HUBTEL_LIVE_ENABLED = os.environ.get("PADIKI_HUBTEL_LIVE_ENABLED", "0") == "1"
 HUBTEL_REFUND_ENABLED = os.environ.get("PADIKI_HUBTEL_REFUND_ENABLED", "0") == "1"
+PAYSTACK_REFUND_ENABLED = os.environ.get("PADIKI_PAYSTACK_REFUND_ENABLED", "0") == "1"
+FLUTTERWAVE_REFUND_ENABLED = os.environ.get("PADIKI_FLUTTERWAVE_REFUND_ENABLED", "0") == "1"
 
 # Padiki merchant accounts only. All outbound operations are strictly opt-in.
 PAYSTACK_SECRET_KEY = os.environ.get("PADIKI_PAYSTACK_SECRET_KEY", "")

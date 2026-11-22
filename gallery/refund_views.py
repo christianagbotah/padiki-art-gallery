@@ -13,6 +13,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from .models import Order, PaymentAttempt, RefundRequest, Enquiry
 from .refunds import start_refund, reconcile_refund, is_refund_ready, refund_eligibility
+from .gateway_refunds import gateway_refund_ready
 from .payments import is_ready
 from .payment_gateways import gateway_ready
 from .transactional_sms import is_sms_ready
@@ -29,6 +30,8 @@ def finance_ops(request):
         attempt=next((a for a in order.payment_attempts.all() if a.status in ("paid","refunded")),None)
         eligible, reason=refund_eligibility(attempt) if attempt else (False, "No verified payment")
         results.append({"order":order, "attempt":attempt, "eligible":eligible,"reason":reason,
+                        "refund_ready": (is_refund_ready() if attempt and attempt.provider == "hubtel"
+                                         else gateway_refund_ready(attempt.provider) if attempt else False),
                         "refund":next(iter(order.refund_requests.all()),None),
                         "fulfilment":getattr(order, "fulfilment_record", None),
                         "lines":list(order.lines.all()),
@@ -40,7 +43,8 @@ def finance_ops(request):
         "payment_ready":is_ready(),
         "gateway_status": [(name, gateway_ready(code)) for code,name in PaymentAttempt.PROVIDERS],
         "sms_ready": is_sms_ready(),
-        "refund_ready":is_refund_ready()
+        "refund_status": [(name, is_refund_ready() if code == "hubtel" else gateway_refund_ready(code))
+                          for code,name in PaymentAttempt.PROVIDERS]
     })
 
 @staff_member_required(login_url="/admin/login/")
@@ -120,7 +124,8 @@ def request_refund(request,reference):
     if error:
         messages.error(request,error)
     elif refund:
-        messages.success(request,"Refund request submitted for processing. Do not issue another until Hubtel confirms.")
+        messages.info(request,"The refund request is recorded for provider verification or staff review. "
+                               "Do not send the refund again without checking the merchant account.")
     return redirect("finance_ops")
 
 @csrf_exempt
