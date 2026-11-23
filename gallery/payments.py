@@ -22,6 +22,15 @@ HOSTS = frozenset({
     "payproxyapi.hubtel.com", "api-txnstatus.hubtel.com", "refund-api.hubtel.com"
 })
 
+
+class _NoHubtelRedirect(urlrequest.HTTPRedirectHandler):
+    """Never forward a merchant Basic-auth request across HTTP redirects."""
+    def redirect_request(self, request, fp, code, msg, headers, newurl):
+        return None
+
+
+_HUBTEL_OPENER = urlrequest.build_opener(_NoHubtelRedirect)
+
 def credentials_ready():
     return all(getattr(settings, attr, "") for attr in
                ("HUBTEL_API_ID", "HUBTEL_API_KEY", "HUBTEL_COLLECTION_ACCOUNT"))
@@ -30,7 +39,10 @@ def is_ready():
     return credentials_ready() and getattr(settings, "HUBTEL_LIVE_ENABLED", False)
 
 def _request(url, method="GET", data=None):
-    if urlparse.urlsplit(url).scheme != "https" or urlparse.urlsplit(url).hostname not in HOSTS:
+    parsed = urlparse.urlsplit(url)
+    if (parsed.scheme != "https" or parsed.hostname not in HOSTS
+            or parsed.username or parsed.password or parsed.fragment
+            or parsed.port not in (None, 443)):
         log.error("Rejected unexpected payment provider destination")
         return None
     if not credentials_ready():
@@ -44,7 +56,7 @@ def _request(url, method="GET", data=None):
                                       "Content-Type": "application/json",
                                       "Accept": "application/json"})
     try:
-        with urlrequest.urlopen(req, timeout=15) as response:
+        with _HUBTEL_OPENER.open(req, timeout=15) as response:
             result = json.loads(response.read(200000).decode())
             if not isinstance(result, dict):
                 raise ValueError("Unexpected Hubtel response")
@@ -62,7 +74,9 @@ def create_checkout(attempt):
     if not is_ready():
         return None
     order = attempt.order
-    if order.status != "confirmed" or order.fulfilment != "pickup":
+    if (attempt.provider != "hubtel" or attempt.status != "pending"
+            or order.status != "confirmed" or order.fulfilment != "pickup"
+            or attempt.amount <= 0 or attempt.amount != order.subtotal):
         return None
     base = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
     body = {
@@ -89,7 +103,11 @@ def create_checkout(attempt):
         log.error("Hubtel checkout reference mismatch")
         return None
     parsed = urlparse.urlsplit(checkout_url) if isinstance(checkout_url, str) else None
-    if not parsed or parsed.scheme != "https" or parsed.hostname != "pay.hubtel.com" or len(checkout_url) > 500:
+    if (not parsed or parsed.scheme != "https"
+            or parsed.hostname != "pay.hubtel.com"
+            or parsed.username or parsed.password or parsed.fragment
+            or parsed.port not in (None, 443)
+            or len(checkout_url) > 500):
         return None
     attempt.checkout_url = checkout_url
     attempt.provider_checkout_id = str(details.get("checkoutId", ""))[:128]
@@ -111,7 +129,8 @@ def status_lookup(reference):
 
 def amount_matches(data, amount):
     try:
-        return Decimal(str(data.get("amount"))).quantize(Decimal("0.01")) == amount
+        actual = Decimal(str(data.get("amount")))
+        return actual.is_finite() and actual == amount
     except (InvalidOperation, ValueError, TypeError):
         return False
 
