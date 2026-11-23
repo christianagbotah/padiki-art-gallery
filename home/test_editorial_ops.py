@@ -101,6 +101,9 @@ class EditorialReadinessTests(TestCase):
         self.assertNotContains(past, "padikiartgallery.comhttps://")
         future = self.public.get("/events/future-workshop/")
         self.assertContains(future, "EventScheduled")
+        self.assertNotContains(future, '"location":{"@type":"Place"')
+        # Unknown venues must not be silently turned into Padiki's address.
+        self.assertNotContains(future, '"name":"Padiki Art Gallery","address"')
 
     def test_noneditors_cannot_access_private_editorial_data(self):
         for path in ("/ops/editorial/", "/ops/editorial/export/"):
