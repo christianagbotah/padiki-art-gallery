@@ -7,7 +7,7 @@
  "startDate":"{{ page.event_date|date:'c' }}",
  "eventStatus":"{% if is_past %}https://schema.org/EventCompleted{% else %}https://schema.org/EventScheduled{% endif %}",
  "eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode",
- "location":{"@type":"Place","name":"{{ page.venue|default:'Padiki Art Gallery'|escapejs }}","address":{"@type":"PostalAddress","addressLocality":"Accra","addressCountry":"GH"}},
+ {% if page.venue %}"location":{"@type":"Place","name":"{{ page.venue|escapejs }}"},{% endif %}
  "organizer":{"@id":"https://padikiartgallery.com/#gallery"},
  "url":"{{ page.full_url }}"{% if page.featured_image %},
  "image":"https://padikiartgallery.com{{ social_image.url }}"{% endif %}
