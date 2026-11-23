@@ -50,6 +50,7 @@ class EditorialReadinessTests(TestCase):
         self.photo.save_revision().publish()
         self.story = journal.add_child(instance=ArticlePage(
             title="Verified news report",slug="verified-news-report",
+            featured_image=self.cover,
             summary="Source-verified words",body="<p>An archived news report.</p>",
             legacy_wp_id=9002,editorial_kind="news",
         ))
