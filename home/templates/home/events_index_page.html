@@ -1,9 +1,29 @@
 {% extends "base.html" %}{% load wagtailimages_tags wagtailcore_tags %}
-{% block title %}Events & Workshops | Padiki Art Gallery{% endblock %}
+{% block title %}Events & Gallery Experiences | Padiki Art Gallery{% endblock %}
 {% block content %}
-<section class="page-hero"><div class="container"><p class="eyebrow">Beyond the canvas</p><h1>Gather. Create.<br>Be inspired.</h1><p>Exhibitions, gallery events, workshops and creative conversations.</p></div></section>
-<section class="section"><div class="container">{% if events %}{% for event in events %}
-  <article class="event-card"><div>{% if event.featured_image %}{% image event.featured_image fill-620x470 as image %}<a href="{% pageurl event %}"><img src="{{ image.url }}" alt="{{ event.title }}" loading="lazy"></a>{% endif %}</div>
-    <div><p class="eyebrow">{% if event.event_date %}{{ event.event_date|date:"j F Y" }}{% else %}Gallery Event{% endif %}{% if event.venue %} · {{ event.venue }}{% endif %}</p><h2><a href="{% pageurl event %}">{{ event.title }}</a></h2><p class="section-subtitle">{{ event.summary|truncatewords:35 }}</p><a href="{% pageurl event %}" class="text-link">View event ↗</a></div>
-  </article>{% endfor %}{% else %}<div class="empty-state"><h2>New experiences are coming.</h2><p>Reach out to ask about our next creative session.</p></div>{% endif %}
+<section class="page-hero"><div class="container"><p class="eyebrow">Beyond the canvas / Experiences</p><h1>Gather. Create.<br>Be inspired.</h1><p>Explore verified upcoming gatherings and the gallery's archive of exhibitions, appearances, workshops and creative experiences.</p></div></section>
+<section class="section event-archive-section"><div class="container">
+  <div class="event-list-heading"><div><p class="eyebrow">Future experiences</p><h2>What’s coming next.</h2><p>We only advertise events with a confirmed date in the future.</p></div><a class="button button-outline" href="/contact/">Ask about a workshop ↗</a></div>
+  {% if upcoming_events %}
+    {% for event in upcoming_events %}
+    <article class="event-card">
+      <div>{% if event.featured_image %}{% image event.featured_image fill-620x470 as image %}<a href="{% pageurl event %}"><img src="{{ image.url }}" alt="{{ event.title }}" loading="lazy" width="{{ image.width }}" height="{{ image.height }}"></a>{% endif %}</div>
+      <div><p class="eyebrow">Confirmed date · <time datetime="{{ event.event_date|date:'c' }}">{{ event.event_date|date:"j F Y" }}</time>{% if event.venue %} · {{ event.venue }}{% endif %}</p><h3><a href="{% pageurl event %}">{{ event.title }}</a></h3>{% if event.summary %}<p class="section-subtitle">{{ event.summary|truncatewords:35 }}</p>{% endif %}<a href="{% pageurl event %}" class="text-link">View details ↗</a></div>
+    </article>{% endfor %}
+  {% else %}
+    <div class="event-upcoming-empty"><h3>No dates announced just yet.</h3><p>There are no confirmed upcoming gallery dates currently published. Contact the gallery to enquire about private viewings, workshops and new exhibitions.</p><a href="/viewing/" class="text-link">Arrange a private viewing ↗</a></div>
+  {% endif %}
+  {% if past_events or undated_events %}
+  <div class="event-list-heading event-archive-heading"><div><p class="eyebrow">Gallery history / {{ total_events }} records</p><h2>Moments worth remembering.</h2><p>Explore earlier gallery activities. Some older WordPress records did not retain a verified event date; those dates are not guessed or promoted as upcoming.</p></div><a href="/journal/?section=events" class="text-link">Past-event stories ↗</a></div>
+  {% for event in past_events %}
+    <article class="event-card">
+      <div>{% if event.featured_image %}{% image event.featured_image fill-620x470 as image %}<a href="{% pageurl event %}"><img src="{{ image.url }}" alt="{{ event.title }}" loading="lazy" width="{{ image.width }}" height="{{ image.height }}"></a>{% endif %}</div>
+      <div><p class="eyebrow">Past event · <time datetime="{{ event.event_date|date:'c' }}">{{ event.event_date|date:"j F Y" }}</time>{% if event.venue %} · {{ event.venue }}{% endif %}</p><h3><a href="{% pageurl event %}">{{ event.title }}</a></h3>{% if event.summary %}<p class="section-subtitle">{{ event.summary|truncatewords:35 }}</p>{% endif %}<a href="{% pageurl event %}" class="text-link">Explore the archive ↗</a></div>
+    </article>{% endfor %}
+  {% for event in undated_events %}
+    <article class="event-card">
+      <div>{% if event.featured_image %}{% image event.featured_image fill-620x470 as image %}<a href="{% pageurl event %}"><img src="{{ image.url }}" alt="{{ event.title }}" loading="lazy" width="{{ image.width }}" height="{{ image.height }}"></a>{% endif %}</div>
+      <div><p class="eyebrow">Historical archive · Date not verified{% if event.venue %} · {{ event.venue }}{% endif %}</p><h3><a href="{% pageurl event %}">{{ event.title }}</a></h3>{% if event.summary %}<p class="section-subtitle">{{ event.summary|truncatewords:35 }}</p>{% endif %}<a href="{% pageurl event %}" class="text-link">Explore the archive ↗</a></div>
+    </article>{% endfor %}
+  {% endif %}
 </div></section>{% endblock %}
