@@ -1,0 +1,64 @@
+# Padiki Art Gallery — final production launch checklist
+
+This checklist applies to https://padikiartgallery.com/ (Django 5.2 / Wagtail 8.1). It is not evidence that missing merchant accounts, artwork facts, or real-money transactions are complete.
+
+## 1. Safe release from one canonical directory
+
+- Repository: christianagbotah/padiki-art-gallery, release branch: master.
+- Canonical VPS directory: /home/lightworld/webapps/padiki-wagtail.
+- Review all local uncommitted files before any merge or deployment. Never discard or stash blindly.
+- Read-only preflight: bash scripts/padiki-release.sh --check. This verifies clean master, exact origin commit and green GitHub CI.
+- Following approved PR merge and reconciliation: bash scripts/padiki-release.sh --deploy, executed by the authorized VPS administrator. This backs up PostgreSQL, verifies the backup contents, runs Django checks/migrations/static files, restarts Wagtail and tests live HTTPS pages.
+- No automatic rollback after schema migration. If smoke checks fail, preserve backup and coordinate a schema-aware recovery.
+- Required services: padiki-wagtail.service, padiki-wagtail-pg.service, padiki-wagtail-reconcile.timer, padiki-wagtail-backup.timer.
+- Required public health: /healthz/ and /sitemap.xml return 200.
+
+## 2. Original artwork records and honest archives
+
+- Staff readiness dashboard: /ops/readiness/.
+- Artwork content checklist: /ops/catalogue/; verified metadata intake: /ops/catalogue/intake/.
+- Journal and event quality desk: /ops/editorial/ after approved release.
+- Last audited inventory: 49 image-backed works, 11 listed for sale, 38 for display only. Validate artist attribution, creation date, description, media, measurements, prices, inventory and provenance from primary records; do not infer from photographs.
+- There are 60 published Journal articles, including 32 photo-only historic posts. Do not invent historical text, quotes, dates or captions.
+- Five legacy EventPages have no verified date. Older appearances must stay in the historical archive and never be promoted as upcoming.
+- Authorized editors can use Wagtail's front-end edit bar and Gallery Operations menu after release.
+
+## 3. Payment credentials — Padiki's own merchant
+
+Never copy Hubtel, Paystack or Flutterwave credentials from another Lightworld client. Store gallery-approved secrets privately in the existing protected production environment, not in GitHub, HTML, screenshots or tickets.
+
+| Gateway | Existing production settings when enabled |
+| --- | --- |
+| Hubtel | PADIKI_HUBTEL_API_ID, PADIKI_HUBTEL_API_KEY, PADIKI_HUBTEL_COLLECTION_ACCOUNT, PADIKI_HUBTEL_LIVE_ENABLED |
+| Paystack | PADIKI_PAYSTACK_SECRET_KEY, PADIKI_PAYSTACK_WEBHOOK_SECRET, PADIKI_PAYSTACK_LIVE_ENABLED |
+| Flutterwave | PADIKI_FLUTTERWAVE_SECRET_KEY, PADIKI_FLUTTERWAVE_WEBHOOK_HASH, PADIKI_FLUTTERWAVE_LIVE_ENABLED |
+| Refund approval | PADIKI_HUBTEL_REFUND_ENABLED, PADIKI_PAYSTACK_REFUND_ENABLED, PADIKI_FLUTTERWAVE_REFUND_ENABLED (separate switches) |
+
+Known routes in padiki/urls.py include:
+- Hubtel callback: https://padikiartgallery.com/payments/hubtel/callback/
+- Paystack webhook: https://padikiartgallery.com/payments/paystack/webhook/
+- Flutterwave webhook: https://padikiartgallery.com/payments/flutterwave/webhook/
+
+Validate currently implemented signature, webhook and callback requirements against the specific merchant account before external registration. Activate one verified gateway at a time, and leave other switches off until tested.
+
+**Real-money sign-off:** explicitly approved small transaction; payment status verified independently from the provider; order and line reference matching; stock decremented only after verified settlement; duplicate callbacks safely idempotent; correct status shown to customer and staff; refunds tested separately with staff authorization and reconciliation. Automated unit tests alone do not certify live commerce.
+
+## 4. Email and transactional SMS
+
+SMTP settings: PADIKI_SMTP_HOST, PADIKI_SMTP_PORT, PADIKI_SMTP_TLS, PADIKI_SMTP_USER, PADIKI_SMTP_PASSWORD, PADIKI_FROM_EMAIL. Verify sender domain authentication and actual delivery for account verification, password reset, checkout, and enquiries.
+
+Hubtel SMS settings: PADIKI_HUBTEL_SMS_CLIENT_ID, PADIKI_HUBTEL_SMS_CLIENT_SECRET, PADIKI_HUBTEL_SMS_SENDER, PADIKI_HUBTEL_SMS_ENABLED. Verify sender registration and delivery to a consented Ghana recipient. Many SMS gateways fail to preserve the Ghana cedi glyph; use GHS or GHC **in SMS only** if required by provider encoding. Website prices stay formatted with **₵**.
+
+If SMTP, SMS or merchant credentials are missing, keep the related feature disabled; never claim messages or payments succeeded without independent confirmation.
+
+## 5. Mobile, SEO and privacy acceptance
+
+Check public pages on actual phones and desktops: /, /artworks/, /shop/, /collections/, /journal/, /events/, /exhibitions/, /contact/, and sample product/story pages. Check touch targets, responsive filters, checkout inputs, focus states, and forms. Validate sitemap and canonical URLs.
+
+All original artwork previews must remain watermarked, including Paint-A-Thon painting photos. Portraits and genuine event/news photographs remain unwatermarked. Public originals must not bypass the protected image gateway.
+
+Anonymous visitors must be redirected to login for /ops/readiness/, /ops/catalogue/, and /ops/editorial/. Staff permissions must prevent unauthorized access to collector enquiries, payment details, and refund operations.
+
+## 6. Commercial launch declaration
+
+Commercial readiness requires recorded staff-approved catalogue facts, signed merchant credentials, live checkout/refund validation, email and SMS delivery, backup freshness, successful GitHub CI, a clean release, and production smoke tests. A functioning public gallery is **not** equivalent to fully activated commercial checkout.
