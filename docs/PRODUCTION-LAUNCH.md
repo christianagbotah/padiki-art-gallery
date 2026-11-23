@@ -12,6 +12,8 @@ This checklist applies to https://padikiartgallery.com/ (Django 5.2 / Wagtail 8.
 - No automatic rollback after schema migration. If smoke checks fail, preserve backup and coordinate a schema-aware recovery.
 - Required services: padiki-wagtail.service, padiki-wagtail-pg.service, padiki-wagtail-reconcile.timer, padiki-wagtail-backup.timer.
 - Required public health: /healthz/ and /sitemap.xml return 200.
+- **Canonical-host migration gate:** Check both https://padikiartgallery.com/ and https://www.padikiartgallery.com/ in a real browser and via HTTPS HEAD/GET. The www host must permanently redirect (301) to the apex, preserving path/query where appropriate. Google-indexed WordPress snippets for www may be stale; they are not proof of present routing. Check Cloudflare DNS/redirect rules, origin routing and TLS. Django middleware can redirect a www request only if that request reaches Wagtail; it cannot replace a redirect on an unrelated legacy WordPress server. Avoid redirect loops.
+- Check all legacy WordPress post URLs under www as well as apex after routing changes, including 301 to their corresponding new journal or artwork page. Submit the canonical sitemap to Search Console after verified redirects; never delete old content solely because of stale snippets.
 
 ## 2. Original artwork records and honest archives
 
