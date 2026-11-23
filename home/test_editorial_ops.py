@@ -132,6 +132,16 @@ class EditorialReadinessTests(TestCase):
         self.assertEqual(self.editor.get("/ops/editorial/?focus=photo_only").context["total_matching"], 1)
         self.assertEqual(self.editor.get("/ops/editorial/?focus=all&q=9002").context["total_matching"], 1)
 
+    def test_wagtail_admin_exposes_staff_operations_and_public_pages_render(self):
+        # The editor sees protected navigation inside the native Wagtail CMS.
+        dashboard = self.editor.get("/admin/")
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertContains(dashboard, "Gallery operations")
+        self.assertContains(dashboard, "Artwork content")
+        # The Wagtail front-end userbar must not break visitor-facing pages.
+        self.assertEqual(self.public.get("/events/").status_code, 200)
+        self.assertEqual(self.editor.get("/events/").status_code, 200)
+
     def test_csv_export_is_safe_and_filter_preserving(self):
         response = self.editor.get("/ops/editorial/export/?focus=all")
         self.assertEqual(response.status_code, 200)
