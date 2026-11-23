@@ -40,9 +40,8 @@ def is_ready():
 
 def _request(url, method="GET", data=None):
     parsed = urlparse.urlsplit(url)
-    if (parsed.scheme != "https" or parsed.hostname not in HOSTS
-            or parsed.username or parsed.password or parsed.fragment
-            or parsed.port not in (None, 443)):
+    if (parsed.scheme != "https" or parsed.netloc not in HOSTS
+            or parsed.fragment):
         log.error("Rejected unexpected payment provider destination")
         return None
     if not credentials_ready():
@@ -104,9 +103,8 @@ def create_checkout(attempt):
         return None
     parsed = urlparse.urlsplit(checkout_url) if isinstance(checkout_url, str) else None
     if (not parsed or parsed.scheme != "https"
-            or parsed.hostname != "pay.hubtel.com"
-            or parsed.username or parsed.password or parsed.fragment
-            or parsed.port not in (None, 443)
+            or parsed.netloc != "pay.hubtel.com"
+            or parsed.fragment
             or len(checkout_url) > 500):
         return None
     attempt.checkout_url = checkout_url
