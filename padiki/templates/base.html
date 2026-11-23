@@ -1,4 +1,4 @@
-{% load static wagtailcore_tags wagtailimages_tags %}
+{% load static wagtailcore_tags wagtailimages_tags wagtailuserbar %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -42,6 +42,7 @@
   {% block extra_css %}{% endblock %}
 </head>
 <body>
+  {% wagtailuserbar %}
   <a class="skip-link" href="#main">Skip to content</a>
   <div class="top-notice"><span class="top-notice-star">✦</span> {{ gallery_settings.announcement|default:"Original African art, rooted in heritage." }} <span class="top-notice-star">✦</span></div>
   <header class="site-header">
