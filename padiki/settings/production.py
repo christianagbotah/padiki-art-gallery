@@ -9,7 +9,8 @@ ALLOWED_HOSTS = [h.strip() for h in os.environ.get("PADIKI_ALLOWED_HOSTS", "127.
 CSRF_TRUSTED_ORIGINS = ["https://padikiartgallery.com", "https://www.padikiartgallery.com"]
 INSTALLED_APPS = ["wagtail.contrib.settings", "gallery"] + INSTALLED_APPS
 MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
-MIDDLEWARE.insert(2, "gallery.middleware.ArtworkProtectionHeadersMiddleware")
+MIDDLEWARE.insert(2, "gallery.middleware.CanonicalHostRedirectMiddleware")
+MIDDLEWARE.insert(3, "gallery.middleware.ArtworkProtectionHeadersMiddleware")
 TEMPLATES[0]["OPTIONS"]["context_processors"].append("wagtail.contrib.settings.context_processors.settings")
 WAGTAIL_SITE_NAME = "Padiki Art Gallery"
 WAGTAILADMIN_BASE_URL = os.environ.get("PADIKI_PUBLIC_URL", "https://padikiartgallery.com")
