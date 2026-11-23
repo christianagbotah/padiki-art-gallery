@@ -82,8 +82,8 @@ def readiness_snapshot():
             journal.filter(summary="").exists() or
             events.filter(search_description="").exists()) else "ready",
          "result": f"{journal.count()} live stories · {events.count()} events",
-         "detail":"Review missing story summaries, event SEO text and media without inventing facts.",
-         "link":"/admin/pages/", "action":"Edit Wagtail pages"},
+         "detail":"Review photo-only WordPress archives and undated historical event records without inventing facts.",
+         "link":"/ops/editorial/", "action":"Review editorial content"},
         {"title":"Online payment checkout", "status": "ready" if any(enabled.values()) else "blocked",
          "result": f"{sum(enabled.values())} of 3 providers enabled",
          "detail":"Merchant credentials, provider account approval and small-value controlled tests are needed.",
