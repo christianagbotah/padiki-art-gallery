@@ -26,7 +26,9 @@ class HomePage(Page):
                           "cover_artwork":item.cover_artwork or entries[0].artwork})
         ctx["featured_viewing_rooms"] = rooms
         ctx["latest_stories"] = ArticlePage.objects.live().public().order_by("-first_published_at")[:3]
-        ctx["upcoming_events"] = EventPage.objects.live().public().order_by("-first_published_at")[:3]
+        from django.utils import timezone
+        ctx["upcoming_events"] = EventPage.objects.live().public().filter(
+            event_date__gte=timezone.now()).order_by("event_date")[:3]
         return ctx
 
 class JournalIndexPage(Page):
@@ -130,8 +132,14 @@ class EventsIndexPage(Page):
     parent_page_types = ["home.HomePage"]
     max_count = 1
     def get_context(self, request):
+        from django.utils import timezone
         ctx = super().get_context(request)
-        ctx["events"] = EventPage.objects.live().public().descendant_of(self).order_by("-first_published_at")
+        events = EventPage.objects.live().public().descendant_of(self)
+        now = timezone.now()
+        ctx["upcoming_events"] = events.filter(event_date__gte=now).order_by("event_date")
+        ctx["past_events"] = events.filter(event_date__lt=now).order_by("-event_date")
+        ctx["undated_events"] = events.filter(event_date__isnull=True).order_by("-first_published_at", "-pk")
+        ctx["total_events"] = events.count()
         return ctx
 
 class EventPage(Page):
@@ -145,6 +153,13 @@ class EventPage(Page):
     legacy_wp_id = models.PositiveIntegerField(null=True, blank=True, unique=True)
     content_panels = Page.content_panels + [FieldPanel("event_date"), FieldPanel("venue"), FieldPanel("summary"),
                                             FieldPanel("featured_image"), FieldPanel("body")]
+
+    def get_context(self, request):
+        from django.utils import timezone
+        ctx = super().get_context(request)
+        ctx["is_upcoming"] = bool(self.event_date and self.event_date >= timezone.now())
+        ctx["is_past"] = bool(self.event_date and self.event_date < timezone.now())
+        return ctx
 
 class StandardPage(Page):
     parent_page_types = ["home.HomePage"]

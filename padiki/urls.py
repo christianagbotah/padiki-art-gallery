@@ -7,6 +7,7 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail import urls as wagtail_urls
 from wagtail.documents import urls as wagtaildocs_urls
 from gallery.sitemaps import gallery_sitemap
+from home import editorial_ops
 from gallery import views, payment_views, protected_media, refund_views, pwa_views, collector_views, collector_accounts, commissions, ops_insights, commission_staff, collector_services, viewing, enquiry_ops, exhibitions, art_finder, catalogue_quality, catalogue_intake, multi_gateway_views, launch_readiness, health
 
 urlpatterns = [
@@ -40,6 +41,8 @@ urlpatterns = [
     path("ops/commissions/", commission_staff.commission_ops, name="commission_ops"),
     path("ops/commissions/<str:reference>/status/", commission_staff.commission_status, name="commission_status"),
     path("ops/commission-photo/<str:reference>/", commissions.commission_reference_photo, name="commission_reference_photo"),
+    path("ops/editorial/", editorial_ops.editorial_desk, name="editorial_desk"),
+    path("ops/editorial/export/", editorial_ops.editorial_export, name="editorial_export"),
     path("ops/catalogue/", catalogue_quality.catalogue_quality, name="catalogue_quality"),
     path("ops/catalogue/export/", catalogue_quality.catalogue_quality_export, name="catalogue_quality_export"),
     path("ops/catalogue/intake/", catalogue_intake.catalogue_intake, name="catalogue_intake"),

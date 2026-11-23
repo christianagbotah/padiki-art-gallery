@@ -68,3 +68,69 @@
 
 .journal-photo-pagination{margin:25px 0 0;flex-wrap:wrap;gap:8px}
 #story-gallery{scroll-margin-top:40px}
+
+
+/* Verified upcoming dates remain separate from historical/undated events. */
+.event-list-heading{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:30px}
+.event-list-heading h2{font:500 clamp(43px,4.7vw,68px)/1.03 var(--serif);margin:10px 0;color:#2e392f}
+.event-list-heading p:not(.eyebrow){font-size:13px;line-height:1.8;color:#776e62;max-width:710px}
+.event-list-heading>.button,.event-list-heading>.text-link{flex-shrink:0}
+.event-archive-heading{border-top:1px solid #d5cab9;padding-top:50px;margin-top:70px}
+.event-upcoming-empty{padding:clamp(27px,4.5vw,48px);border:1px solid #d3c9b6;background:#eee8dc}
+.event-upcoming-empty h3{font:500 clamp(31px,3vw,46px)/1.1 var(--serif);margin-bottom:12px}
+.event-upcoming-empty p{font-size:13px;line-height:1.8;max-width:650px;color:#625e53}
+.event-date-disclaimer{font-size:13px!important;max-width:650px;color:#e0d7bf!important;border-left:2px solid #a48b5e;padding:7px 15px;margin-top:17px}
+
+/* Protected staff-only content quality desk. */
+.editorial-desk-hero{background:#20332c}
+.editorial-desk-hero h1{max-width:1000px}
+.editorial-desk-hero p:not(.eyebrow){max-width:800px;line-height:1.8}
+.editorial-desk-links{display:flex;align-items:center;gap:28px;flex-wrap:wrap;margin-top:25px}
+.editorial-desk-links .text-link{color:#e8dfc8}
+.editorial-desk-section{background:#f8f6f1}
+.editorial-desk-intro{display:flex;align-items:flex-end;justify-content:space-between;gap:22px;margin-bottom:32px}
+.editorial-desk-intro h2,.editorial-worklist-head h2{font:500 clamp(39px,4.2vw,62px)/1.04 var(--serif);margin:10px 0;color:#293b30}
+.editorial-desk-intro p:not(.eyebrow){font-size:13px;line-height:1.8;color:#676154;max-width:740px}
+.editorial-desk-intro>.button{flex-shrink:0}
+.editorial-desk-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:26px}
+.editorial-desk-stats>div{border:1px solid #d7cfc2;background:white;padding:clamp(16px,2.3vw,26px);min-width:0}
+.editorial-desk-stats span,.editorial-desk-stats small{display:block}
+.editorial-desk-stats span{font-size:10px;font-weight:700;letter-spacing:.1em;color:#5b655b;min-height:28px}
+.editorial-desk-stats strong{font:500 clamp(43px,4vw,65px)/1 var(--serif);display:block;margin:13px 0;color:#25372d}
+.editorial-desk-stats small{font-size:11px;line-height:1.6;color:#777063}
+.editorial-desk-note{padding:clamp(21px,3vw,36px);border-left:4px solid #977c4b;background:#eee8dc}
+.editorial-desk-note h3{font:500 32px/1.1 var(--serif);margin:8px 0}
+.editorial-desk-note p:last-child{font-size:13px;line-height:1.8;max-width:1000px;color:#615c52}
+.editorial-worklist-head{margin:55px 0 23px}
+.editorial-worklist-head p:not(.eyebrow){color:#6b655b;font-size:13px}
+.editorial-desk-filters{display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:24px;background:#eee9de;border:1px solid #d9d1c3;padding:18px}
+.editorial-desk-filters>div{flex:1;min-width:200px}
+.editorial-desk-filters label{display:block;font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:7px;color:#4d594d}
+.editorial-desk-filters input,.editorial-desk-filters select{display:block;width:100%;min-height:48px;border:1px solid #c5bbab;border-radius:0;background:#fff;padding:10px 13px;font-size:13px;color:#263b2d}
+.editorial-desk-filters .button{min-height:48px}
+.editorial-desk-filters .text-link{margin:0 5px 13px}
+.editorial-worklist{display:grid;gap:13px}
+.editorial-work-card{display:grid;grid-template-columns:185px minmax(0,1fr);gap:24px;background:white;border:1px solid #ddd5c9;padding:18px;align-items:start}
+.editorial-work-image{aspect-ratio:5/4;background:#e7dfd3;overflow:hidden}
+.editorial-work-image img{width:100%;height:100%;object-fit:cover;display:block;user-select:none;-webkit-user-drag:none}
+.editorial-work-no-image{display:flex;align-items:center;justify-content:center;font-size:12px;color:#70695d;padding:15px;text-align:center}
+.editorial-work-body{min-width:0;padding:8px 7px 7px 0}
+.editorial-work-body h3{font:500 clamp(27px,3vw,38px)/1.1 var(--serif);margin:10px 0 12px;color:#24372c;overflow-wrap:anywhere}
+.editorial-work-flags{display:flex;flex-wrap:wrap;gap:7px}
+.editorial-work-flags span{background:#f2eee7;border:1px solid #d6cbb6;font-size:10px;padding:6px 9px;color:#5f5444}
+.editorial-work-flags .editorial-work-complete{background:#e9ede6;border-color:#c8d4c4;color:#345b3d}
+.editorial-work-facts{font-size:12px;color:#726b61;margin:15px 0}
+.editorial-work-actions{display:flex;flex-wrap:wrap;align-items:center;gap:17px}
+.editorial-work-actions .button{padding:12px 15px;font-size:11px}
+.editorial-work-actions .text-link{font-size:12px}
+.editorial-desk-pagination{margin-top:28px}
+.editorial-desk-empty{padding:34px;border:1px solid #d9cfc0}
+.editorial-desk-empty h3{font:500 35px/1.1 var(--serif)}
+.editorial-desk-privacy{font-size:11px;color:#746d63;line-height:1.7;margin-top:26px}
+@media(max-width:900px){.editorial-desk-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.editorial-desk-intro{flex-direction:column;align-items:flex-start}}
+@media(max-width:700px){.event-list-heading{align-items:start;flex-direction:column}.event-archive-heading{margin-top:45px;padding-top:35px}}
+@media(max-width:620px){.editorial-work-card{grid-template-columns:98px minmax(0,1fr);gap:13px;padding:12px}.editorial-work-body{padding:0}.editorial-work-body h3{font-size:26px}.editorial-work-actions{gap:10px}.editorial-work-actions .button{width:100%;text-align:center}.editorial-desk-filters>div{min-width:100%}.editorial-desk-filters .button{width:100%}.editorial-desk-filters .text-link{margin:3px 0 7px}.editorial-desk-stats>div{padding:15px}.editorial-desk-stats span{font-size:9px}}
+
+/* Consistent typography for nested event cards with semantic h3 headings. */
+.event-card h3{font:500 clamp(29px,3.1vw,38px)/1.1 var(--serif);margin:8px 0 13px;color:#26382d;overflow-wrap:anywhere}
+.event-card h3 a:hover{text-decoration:underline;text-underline-offset:5px}
