@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% load wagtailimages_tags %}
+{% block title %}Editorial Content Desk | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block content %}
+<section class="page-hero dark editorial-desk-hero"><div class="container">
+  <p class="eyebrow light">PADIKI / STAFF EDITORIAL WORKSPACE</p>
+  <h1>Every story deserves<br><em>careful context.</em></h1>
+  <p>Review original gallery news, photographic archives and historical events. Edit only verified information. No article, caption, date or venue is generated automatically.</p>
+  <div class="editorial-desk-links"><a class="button button-light" href="#review-list">Review the worklist ↗</a><a href="/ops/catalogue/" class="text-link">Artwork Content Desk ↗</a></div>
+</div></section>
+<section class="section editorial-desk-section"><div class="container">
+  <div class="editorial-desk-intro"><div><p class="eyebrow">Editorial audit / authorised editors</p>
+    <h2>Know what still needs review.</h2>
+    <p>The original WordPress import contained photo-only updates and older event posts with no reliable date. Those records are preserved, not automatically rewritten. This private list links to each Wagtail page.</p></div>
+    <a class="button button-outline" href="{% url 'editorial_export' %}?focus={{ focus|urlencode }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}">Export review checklist ↗</a>
+  </div>
+  <div class="editorial-desk-stats">
+    <div><span>PUBLISHED JOURNAL STORIES</span><strong>{{ totals.articles }}</strong><small>Across five sections</small></div>
+    <div><span>PHOTO-ONLY ARCHIVES</span><strong>{{ totals.photo_only }}</strong><small>Original source lacks an article</small></div>
+    <div><span>EVENT ARCHIVE RECORDS</span><strong>{{ totals.events }}</strong><small>{{ totals.undated_events }} need verified dates</small></div>
+    <div><span>SUMMARIES TO REVIEW</span><strong>{{ totals.no_summary }}</strong><small>Not provided in original source</small></div>
+  </div>
+  <aside class="editorial-desk-note"><p class="eyebrow">Editorial policy</p><h3>Respect the original record.</h3><p>Photo-only archives are valid historical content. Confirm names, dates, venues and descriptions against gallery records before publishing additions. Undated event records never appear as upcoming events.</p></aside>
+  <div class="editorial-worklist-head" id="review-list"><p class="eyebrow">Content worklist</p><h2>Review and complete.</h2><p>{{ total_matching }} record{{ total_matching|pluralize }} match your filters.</p></div>
+  <form class="editorial-desk-filters" method="get" action="{% url 'editorial_desk' %}">
+    <div><label for="editorial-search">Search title, section or source ID</label><input id="editorial-search" name="q" type="search" maxlength="100" value="{{ search }}" placeholder="Title or WordPress ID"></div>
+    <div><label for="editorial-focus">Review focus</label><select id="editorial-focus" name="focus">{% for value,label in filter_options %}<option value="{{ value }}" {% if focus == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    <button class="button button-outline" type="submit">Apply filters ↗</button><a class="text-link" href="{% url 'editorial_desk' %}">Reset</a>
+  </form>
+  <div class="editorial-worklist">
+  {% for row in items %}
+    <article class="editorial-work-card">
+      {% if row.image %}<div class="editorial-work-image">{% image row.image fill-270x220 as preview %}<img src="{{ preview.url }}" alt="Archive preview of {{ row.title }}" loading="lazy" width="{{ preview.width }}" height="{{ preview.height }}" draggable="false"></div>
+      {% else %}<div class="editorial-work-image editorial-work-no-image">No cover image</div>{% endif %}
+      <div class="editorial-work-body">
+        <p class="eyebrow">{{ row.kind_label }} {% if row.source_id %} / WP #{{ row.source_id }}{% endif %}{% if row.published_on %} / {{ row.published_on|date:"j M Y" }}{% endif %}</p>
+        <h3>{{ row.title }}</h3>
+        <div class="editorial-work-flags">{% for flag in row.flags %}<span>{{ flag }}</span>{% empty %}<span class="editorial-work-complete">No missing fields detected</span>{% endfor %}</div>
+        <p class="editorial-work-facts">{% if row.kind == "article" %}{{ row.photo_count }} archived photograph{{ row.photo_count|pluralize }}{% elif row.undated_event %}Date unknown — historical record{% else %}Event date recorded{% endif %}</p>
+        <div class="editorial-work-actions"><a class="button button-outline" href="{{ row.editor_url }}">Edit in Wagtail ↗</a><a class="text-link" href="{{ row.public_url }}" target="_blank" rel="noopener noreferrer">View public page ↗</a></div>
+      </div>
+    </article>
+  {% empty %}<div class="editorial-desk-empty"><h3>No records match this view.</h3><p>Try another filter or browse the full editorial archive.</p><a class="button button-outline" href="{% url 'editorial_desk' %}?focus=all">Show all records ↗</a></div>{% endfor %}
+  </div>
+  {% if items.has_other_pages %}<nav class="pagination editorial-desk-pagination" aria-label="Editorial review pages">
+    {% if items.has_previous %}<a rel="prev" href="?page={{ items.previous_page_number }}&amp;focus={{ focus|urlencode }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}">←</a>{% endif %}
+    {% for n in items.paginator.page_range %}{% if n == items.number %}<span class="current" aria-current="page">{{ n }}</span>{% else %}<a href="?page={{ n }}&amp;focus={{ focus|urlencode }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}">{{ n }}</a>{% endif %}{% endfor %}
+    {% if items.has_next %}<a rel="next" href="?page={{ items.next_page_number }}&amp;focus={{ focus|urlencode }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}">→</a>{% endif %}
+  </nav>{% endif %}
+  <p class="editorial-desk-privacy">Authorised editors only. This private, non-indexable worklist does not modify public pages, customer records or publication status.</p>
+</div></section>
+{% endblock %}
