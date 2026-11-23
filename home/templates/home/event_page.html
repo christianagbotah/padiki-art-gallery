@@ -5,15 +5,15 @@
  "name":"{{ page.title|escapejs }}",
  "description":"{{ page.summary|truncatechars:200|escapejs }}",
  "startDate":"{{ page.event_date|date:'c' }}",
- "eventStatus":"https://schema.org/EventScheduled",
+ "eventStatus":"{% if is_past %}https://schema.org/EventCompleted{% else %}https://schema.org/EventScheduled{% endif %}",
  "eventAttendanceMode":"https://schema.org/OfflineEventAttendanceMode",
  "location":{"@type":"Place","name":"{{ page.venue|default:'Padiki Art Gallery'|escapejs }}","address":{"@type":"PostalAddress","addressLocality":"Accra","addressCountry":"GH"}},
  "organizer":{"@id":"https://padikiartgallery.com/#gallery"},
- "url":"https://padikiartgallery.com{{ page.url }}"{% if page.featured_image %},
+ "url":"{{ page.full_url }}"{% if page.featured_image %},
  "image":"https://padikiartgallery.com{{ social_image.url }}"{% endif %}
 }</script>{% endif %}{% endblock %}
 {% block content %}
-<section class="page-hero"><div class="container"><p class="eyebrow">Experience Padiki</p><h1>{{ page.title }}</h1><p>{% if page.event_date %}{{ page.event_date|date:"l, j F Y" }}{% endif %}{% if page.venue %} · {{ page.venue }}{% endif %}</p></div></section>
+<section class="page-hero"><div class="container"><p class="eyebrow">{% if is_upcoming %}Upcoming gallery experience{% elif is_past %}Past gallery event{% else %}Historical gallery archive / Date not verified{% endif %}</p><h1>{{ page.title }}</h1><p>{% if page.event_date %}{{ page.event_date|date:"l, j F Y" }}{% endif %}{% if page.venue %}{% if page.event_date %} · {% endif %}{{ page.venue }}{% endif %}</p>{% if not page.event_date %}<p class="event-date-disclaimer">This archival entry has no verified event date and is not an upcoming event announcement.</p>{% endif %}</div></section>
 <section class="section"><div class="container story-page-layout">
   <article>{% if page.featured_image %}{% image page.featured_image width-1150 as image %}<img class="article-cover" src="{{ image.url }}" alt="{{ page.title }}">{% endif %}
   {% if page.summary %}<p class="section-subtitle" style="font-size:18px;margin-bottom:30px">{{ page.summary }}</p>{% endif %}
