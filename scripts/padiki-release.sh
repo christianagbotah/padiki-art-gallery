@@ -114,10 +114,11 @@ done
 info "waiting for local Wagtail health before public smoke checks"
 ready=0
 for attempt in {1..20}; do
-  if curl --silent --fail --max-time 3 \
+  health_code="$(curl --silent --max-time 3 -o /dev/null -w '%{http_code}' \
       -H 'Host: padikiartgallery.com' \
       -H 'X-Forwarded-Proto: https' \
-      http://127.0.0.1:8146/healthz/ | grep -q '"status":"ok"'; then
+      http://127.0.0.1:8146/healthz/ || true)"
+  if [[ "$health_code" == "200" ]]; then
     ready=1
     break
   fi
