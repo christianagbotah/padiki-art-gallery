@@ -59,8 +59,12 @@ PY
 )"
 [[ "$db_name" == "padiki_gallery" ]] || fail "unexpected database target; review configuration before backup"
 
-mkdir -p "$BACKUPS"
-chmod 700 "$BACKUPS"
+# The privileged deployer must not leave a root-owned 0700 backup
+# directory that the unprivileged PostgreSQL backup user cannot enter.
+[[ ! -L "$BACKUPS" ]] || fail "backup directory must not be a symlink"
+id -u lightworld >/dev/null 2>&1 || fail "database backup user missing"
+command -v install >/dev/null || fail "install command unavailable"
+install -d -m 0700 -o lightworld -g lightworld "$BACKUPS"
 runuser -u lightworld -- test -w "$BACKUPS" || fail "backup folder not writable by database backup user"
 backup="$BACKUPS/pg-before-release-$(date -u +%Y%m%d-%H%M%S).dump"
 [[ ! -e "$backup" ]] || fail "backup filename collision"
