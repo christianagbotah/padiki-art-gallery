@@ -90,6 +90,10 @@ def filtered_catalogue(query_params):
         queryset = queryset.filter(medium__icontains=medium)
 
     effective = Case(
+        # Historic/incorrect admin prices must not become negative or free
+        # purchase offers through filtering, sorting, or checkout.
+        When(Q(price__isnull=True) | Q(price__lte=0), then=Value(None)),
+        When(sale_price__isnull=False, sale_price__lte=0, then=Value(None)),
         When(sale_price__isnull=False, sale_price__lt=F("price"), then=F("sale_price")),
         default=F("price"), output_field=DecimalField(max_digits=12, decimal_places=2)
     )
@@ -121,7 +125,8 @@ def filtered_catalogue(query_params):
         queryset = queryset.annotate(
             catalogue_held=Coalesce(Subquery(holds), Value(0), output_field=IntegerField())
         ).filter(
-            available=True, inventory__gt=F("catalogue_held"), price__isnull=False,
+            available=True, inventory__gt=F("catalogue_held"),
+            catalogue_price__gt=0,
         )
 
     sort = data.get("sort") or "recent"

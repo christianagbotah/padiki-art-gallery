@@ -25,9 +25,10 @@ AUDITED_FIELDS = (
 )
 POTENTIAL_ISSUES = (
     ("missing_photo", "Missing primary image"),
-    ("missing_price", "Missing asking price"),
+    ("missing_price", "Missing asking price (or non-positive price)"),
     ("no_stock", "No available units"),
     ("sale_price", "Discount not below regular price"),
+    ("invalid_sale_price", "Special price is zero or negative"),
 )
 
 
@@ -54,7 +55,9 @@ def assess_artwork(item):
             flags.append(POTENTIAL_ISSUES[1][1])
         if item.inventory <= 0:
             flags.append(POTENTIAL_ISSUES[2][1])
-        if item.sale_price is not None and item.price is not None and item.sale_price >= item.price:
+        if item.sale_price is not None and item.sale_price <= 0:
+            flags.append(POTENTIAL_ISSUES[4][1])
+        elif item.sale_price is not None and item.price is not None and item.sale_price >= item.price:
             flags.append(POTENTIAL_ISSUES[3][1])
     return {
         "artwork":item,

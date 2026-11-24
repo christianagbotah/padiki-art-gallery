@@ -6,7 +6,7 @@ Never expose order or finance counts to users without matching permissions.
 """
 from datetime import timedelta
 
-from django.db.models import Q
+from django.db.models import F, Q
 from django.urls import reverse
 from django.utils import timezone
 from wagtail.admin.ui.components import Component
@@ -78,20 +78,36 @@ def action_items(user):
             },
         ))
     if "catalogue" in sections:
-        incomplete = Artwork.objects.filter(for_sale=True).filter(
+        sale_list = Artwork.objects.filter(for_sale=True)
+        incomplete = sale_list.filter(
             Q(description__isnull=True) | Q(description="") |
             Q(medium__isnull=True) | Q(medium="") |
             Q(dimensions__isnull=True) | Q(dimensions="") |
             Q(year__isnull=True) | Q(year="") |
-            Q(image__isnull=True) |
-            Q(price__isnull=True) | Q(price__lte=0)
+            Q(sku__isnull=True) | Q(sku="") |
+            Q(artist_name__isnull=True) | Q(artist_name="") |
+            Q(image__isnull=True)
         ).distinct().count()
-        rows.append({
-            "name": "Sale-listed artworks requiring factual content",
-            "count": incomplete,
-            "url": reverse("catalogue_quality") + "?status=needs_details",
-            "group": "Catalogue",
-        })
+        commerce_issues = sale_list.filter(
+            Q(image__isnull=True) | Q(price__isnull=True) |
+            Q(price__lte=0) | Q(inventory__lte=0) |
+            Q(sale_price__isnull=False, sale_price__lte=0) |
+            Q(sale_price__isnull=False, sale_price__gte=F("price"))
+        ).distinct().count()
+        rows.extend((
+            {
+                "name": "Sale-listed artworks requiring factual content",
+                "count": incomplete,
+                "url": reverse("catalogue_quality") + "?status=needs_details",
+                "group": "Catalogue",
+            },
+            {
+                "name": "Artwork sale setup concerns",
+                "count": commerce_issues,
+                "url": reverse("catalogue_quality") + "?status=commerce_issues",
+                "group": "Catalogue",
+            },
+        ))
     if "editorial" in sections:
         rows.extend((
             {

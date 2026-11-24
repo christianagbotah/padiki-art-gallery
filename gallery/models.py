@@ -1,5 +1,6 @@
 from decimal import Decimal
 import uuid
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
 from django.utils.text import slugify
@@ -61,15 +62,40 @@ class Artwork(index.Indexed, ClusterableModel):
         return self.title
     @property
     def selling_price(self):
-        if self.sale_price is not None and self.price is not None and self.sale_price < self.price:
-            return self.sale_price
+        """Never advertise a zero/negative amount or an invalid promotion."""
+        if self.price is None or self.price <= 0:
+            return None
+        if self.sale_price is not None:
+            if self.sale_price <= 0:
+                return None
+            if self.sale_price < self.price:
+                return self.sale_price
         return self.price
     @property
     def on_sale(self):
-        return self.price is not None and self.sale_price is not None and self.sale_price < self.price
+        return (self.price is not None and self.price > 0
+                and self.sale_price is not None and 0 < self.sale_price < self.price)
     @property
     def can_buy(self):
-        return self.for_sale and self.available and self.available_quantity > 0 and self.selling_price is not None
+        price = self.selling_price
+        return (self.for_sale and self.available and price is not None
+                and price > 0 and self.available_quantity > 0)
+
+    def clean(self):
+        """Protect Wagtail editors from publishing an invalid asking price."""
+        super().clean()
+        errors = {}
+        if self.price is not None and self.price <= 0:
+            errors["price"] = "Enter a positive asking price or leave it blank until verified."
+        if self.sale_price is not None:
+            if self.sale_price <= 0:
+                errors["sale_price"] = "A special price must be greater than zero."
+            elif self.price is None or self.price <= 0:
+                errors["sale_price"] = "Set a valid regular price before adding a special price."
+            elif self.sale_price >= self.price:
+                errors["sale_price"] = "A special price must be lower than the regular price."
+        if errors:
+            raise ValidationError(errors)
     @property
     def available_quantity(self):
         from .reservations import available_quantity

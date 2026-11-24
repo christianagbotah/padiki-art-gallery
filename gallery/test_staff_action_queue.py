@@ -74,6 +74,16 @@ class StaffGalleryActionQueueTests(TestCase):
         self.assertNotIn("privatecollector@example.invalid", str(editor_rows))
         self.assertNotIn("0240000000", str(editor_rows))
 
+    def test_catalogue_content_and_sale_setup_link_to_matching_worklists(self):
+        rows = action_items(self.editor)
+        content = next(row for row in rows if row["name"].startswith("Sale-listed artworks"))
+        concerns = next(row for row in rows if row["name"] == "Artwork sale setup concerns")
+        self.assertEqual(content["count"], 1)
+        self.assertEqual(content["url"], "/ops/catalogue/?status=needs_details")
+        # This test original has no main image, which is also a sale setup issue.
+        self.assertEqual(concerns["count"], 1)
+        self.assertEqual(concerns["url"], "/ops/catalogue/?status=commerce_issues")
+
     def test_enquiry_user_only_sees_inbox_and_due_followups(self):
         rows = action_items(self.enquiry_staff)
         self.assertEqual(len(rows), 2)

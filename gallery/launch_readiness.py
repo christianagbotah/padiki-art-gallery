@@ -57,11 +57,15 @@ def readiness_snapshot():
         "Creation year / period": sale_list.filter(Q(year__isnull=True) | Q(year__exact="")).count(),
         "Main artwork image": sale_list.filter(image__isnull=True).count(),
         "Price": sale_list.filter(Q(price__isnull=True) | Q(price__lte=0)).count(),
+        "Special price invalid": sale_list.filter(
+            sale_price__isnull=False, sale_price__lte=0
+        ).count(),
     }
     incomplete_count = sale_list.filter(
         Q(description__exact="") | Q(medium__exact="") |
         Q(dimensions__exact="") | Q(year__exact="") | Q(image__isnull=True) |
-        Q(price__isnull=True) | Q(price__lte=0)
+        Q(price__isnull=True) | Q(price__lte=0) |
+        Q(sale_price__isnull=False, sale_price__lte=0)
     ).distinct().count()
     enabled = {name: gateway_ready(name) for name in ("hubtel","paystack","flutterwave")}
     refunds = {"hubtel": is_refund_ready(),
