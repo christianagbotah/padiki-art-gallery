@@ -49,7 +49,9 @@
         <p class="note">This checks the payment provider securely; it does not create a new charge. Please do not pay again while your first payment is being confirmed.</p>
       </div>
       {% endif %}
-      {% if available_gateways and payable_total %}
+      {% if payment_review %}
+      <p class="note">Your payment provider may already have received a checkout request. Please use “Check payment status” or contact the gallery. Do not create another payment until this request is reconciled.</p>
+      {% elif available_gateways and payable_total %}
       <div class="padiki-payment-options">
         <p class="eyebrow">Choose a secure payment provider</p>
         <p>Use your preferred hosted checkout. The gallery will verify the payment independently before marking your order paid. Payment links never change the amount shown above.</p>
