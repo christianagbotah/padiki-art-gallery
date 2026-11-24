@@ -17,6 +17,7 @@ from .forms import CheckoutForm, ContactForm
 from .rate_controls import allow_request
 from .catalogue import filtered_catalogue
 from .models import Artwork, CATEGORY_CHOICES, Enquiry, Order, OrderLine
+from .order_amounts import approved_checkout_total
 
 logger = logging.getLogger(__name__)
 
@@ -245,6 +246,7 @@ def order_complete(request, reference):
         "order": order,
         "hubtel_ready": is_ready(), "available_gateways": available_gateways(),
         "payment_started": current is not None and order.status != "paid",
+        "payable_total": approved_checkout_total(order),
         "fulfilment_record": getattr(order, "fulfilment_record", None),
         "certificates": [getattr(line,"authenticity_certificate",None) for line in order.lines.all()],
     })
@@ -262,6 +264,7 @@ def secure_order(request, reference, token):
     current = order.payment_attempts.filter(status="initiated").order_by("-created_at").first()
     response = render(request, "gallery/order_complete.html", {
         "order":order,"hubtel_ready":is_ready(),"available_gateways":available_gateways(),"payment_started":current is not None and order.status != "paid",
+        "payable_total": approved_checkout_total(order),
         "secure_token":token,
         "fulfilment_record": getattr(order, "fulfilment_record", None),
         "certificates": [getattr(line,"authenticity_certificate",None) for line in order.lines.all()],
