@@ -155,6 +155,17 @@ class CollectorPaymentRecoveryTests(TestCase):
             self.assertEqual(guarded.get(self.check_url).status_code, 405)
             provider.assert_not_called()
 
+    def test_hubtel_webhook_rejects_non_object_json_without_server_error(self):
+        for payload in ("[]", "123", "null", '"str"', '{"Data": []}'):
+            with self.subTest(payload=payload):
+                with patch("gallery.payment_views.reconcile_attempt") as verify:
+                    response = self.outsider.post(
+                        "/payments/hubtel/callback/",
+                        data=payload, content_type="application/json",
+                    )
+                self.assertEqual(response.status_code, 400)
+                verify.assert_not_called()
+
     def test_paid_order_does_not_issue_further_checks(self):
         self.order.status = "paid"
         self.order.save(update_fields=["status"])
