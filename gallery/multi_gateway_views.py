@@ -23,6 +23,7 @@ from .payment_gateways import (available_gateways, gateway_ready,
                                initiate_checkout, verify_gateway_attempt)
 from .payments import create_checkout, reconcile_attempt
 from .order_amounts import approved_checkout_total
+from .checkout_claims import is_claimed_pending
 
 log = logging.getLogger(__name__)
 VALID_REFERENCE = re.compile(r"PA-[A-F0-9]{24}\Z")
@@ -127,6 +128,9 @@ def start_gateway(request, provider, reference, token=None):
         prior = locked.payment_attempts.filter(
             status__in=("initiated","pending")
         ).order_by("-created_at").first()
+        if prior and is_claimed_pending(prior):
+            messages.warning(request, "An earlier payment request may have reached the provider. The gallery is checking its status; do not start another payment.")
+            return _order_redirect(request, reference, token)
         if prior and prior.status == "initiated":
             if not _safe_started(prior):
                 messages.error(request, "Existing checkout needs gallery review; do not pay twice.")
@@ -157,7 +161,7 @@ def start_gateway(request, provider, reference, token=None):
         return _order_redirect(request, reference, token)
     url = create_checkout(attempt) if provider == "hubtel" else initiate_checkout(attempt)
     if not url:
-        messages.error(request, "Could not start checkout. No payment has been confirmed; retry or contact the gallery.")
+        messages.error(request, "Checkout could not be confirmed. Do not retry payment initiation; the gallery will reconcile the provider request first.")
         return _order_redirect(request, reference, token)
     if token:
         request.session["padiki_payment_token_" + attempt.reference] = token
@@ -180,7 +184,11 @@ def check_order_payment(request, reference, token=None):
     if order.status != "confirmed":
         messages.info(request, "There is no payment awaiting verification for this order.")
         return _order_redirect(request, reference, token)
-    attempt = order.payment_attempts.filter(status="initiated").order_by("-created_at").first()
+    attempt = order.payment_attempts.filter(
+        status__in=("initiated","pending")
+    ).order_by("-created_at").first()
+    if attempt is not None and attempt.status == "pending" and not is_claimed_pending(attempt):
+        attempt = None
     if attempt is None:
         messages.info(request, "No checkout payment is awaiting verification.")
         return _order_redirect(request, reference, token)
@@ -215,7 +223,7 @@ def gateway_return(request, provider, reference):
     ):
         # Never disclose a private order by a bare provider reference.
         raise Http404
-    if attempt.status == "initiated" and cache.add(
+    if (attempt.status == "initiated" or is_claimed_pending(attempt)) and cache.add(
         "padiki-gateway-return:" + reference, True, timeout=10
     ):
         if provider == "hubtel":
@@ -262,7 +270,7 @@ def gateway_webhook(request, provider):
     if not attempt:
         return HttpResponse(status=404)
     # Provider events are hints only; status must be authenticated with the API.
-    if attempt.status == "initiated":
+    if attempt.status == "initiated" or is_claimed_pending(attempt):
         if provider == "paystack":
             verify_gateway_attempt(attempt)
         else:
