@@ -1,21 +1,104 @@
 {% extends "base.html" %}
-{% load humanize %}
-{% load wagtailimages_tags %}
+{% load humanize wagtailimages_tags %}
 {% block title %}Your Collection Bag | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
-<section class="page-hero"><div class="container"><p class="eyebrow">Your selected works</p><h1>Collection bag.</h1><p>Great art stays with us. Review the pieces you would like to acquire.</p></div></section>
+<section class="page-hero"><div class="container">
+  <p class="eyebrow">Your selected works</p>
+  <h1>Collection bag.</h1>
+  <p>Great art stays with us. Review your paintings, quantities and availability before requesting a purchase.</p>
+</div></section>
 <section class="section"><div class="container">
-{% if cart_items %}<div class="bag-layout">
-  <div><table class="bag-table"><thead><tr><th>Artwork</th><th>Quantity</th><th>Total</th><th></th></tr></thead><tbody>
-  {% for entry in cart_items %}<tr><td><div class="bag-item">
-    {% if entry.artwork.image %}{% image entry.artwork.image fill-160x190 as image %}<img class="bag-image" src="{{ image.url }}" alt="{{ entry.artwork.title }}">{% endif %}
-    <div><h3><a href="{% url 'artwork_detail' entry.artwork.slug %}">{{ entry.artwork.title|title }}</a></h3><small>{{ entry.artwork.get_category_display }}</small></div>
-  </div></td><td>{{ entry.quantity }}</td><td>₵{{ entry.total|floatformat:2|intcomma }}</td><td><form method="post" action="{% url 'remove_from_cart' entry.artwork.pk %}">{% csrf_token %}<button type="submit" class="link-button" aria-label="Remove {{ entry.artwork.title }}">Remove</button></form></td></tr>{% endfor %}
-  </tbody></table><p style="margin-top:32px"><a class="text-link" href="/shop/">← Continue exploring</a></p></div>
-  <aside class="summary-box"><h2>Order summary</h2>{% for entry in cart_items %}<div class="summary-row"><span>{{ entry.artwork.title|title }} × {{ entry.quantity }}</span><span>₵{{ entry.total|floatformat:2|intcomma }}</span></div>{% endfor %}
-    <div class="summary-row total"><span>Subtotal</span><span>₵{{ subtotal|floatformat:2|intcomma }}</span></div>
-    <p class="note">Delivery is quoted individually. Your artwork is not reserved or paid for until the gallery confirms your order.</p>
-    <a class="button button-wide" href="/checkout/">Request your artworks <span>↗</span></a></aside>
-</div>{% else %}<div class="empty-state"><p class="eyebrow">Your bag is empty</p><h2>Every collection starts somewhere.</h2><p>Discover a piece you’ll want to live with.</p><a class="button" href="/shop/">Explore the collection ↗</a></div>{% endif %}
+{% if unavailable_items %}
+  <div class="bag-availability-notice" role="status">
+    <strong>Some original works need your attention.</strong>
+    <p>{{ unavailable_items|length }} painting{{ unavailable_items|length|pluralize }} in your bag {{ unavailable_items|length|pluralize:"is,are" }} no longer available to acquire. {{ unavailable_items|length|pluralize:"It is,They are" }} excluded from the amount below; you may remove {{ unavailable_items|length|pluralize:"it,them" }} or enquire with the gallery.</p>
+  </div>
+{% endif %}
+{% if cart_items %}
+<div class="bag-layout">
+  <div>
+    <table class="bag-table">
+      <thead><tr><th scope="col">Artwork</th><th scope="col">Quantity</th><th scope="col">Total</th><th scope="col">Action</th></tr></thead>
+      <tbody>
+      {% for entry in cart_items %}
+      <tr>
+        <td>
+          <div class="bag-item">
+          {% if entry.artwork.image %}
+            {% image entry.artwork.image fill-160x190 as image %}
+            <img class="bag-image" src="{{ image.url }}" alt="Watermarked preview of {{ entry.artwork.title }}" loading="lazy" draggable="false">
+          {% endif %}
+          <div><h3><a href="{% url 'artwork_detail' entry.artwork.slug %}">{{ entry.artwork.title|title }}</a></h3>
+            <small>{{ entry.artwork.get_category_display }}</small>
+            {% if entry.adjusted %}<p class="bag-adjusted" role="status">Quantity adjusted from {{ entry.requested_quantity }} to {{ entry.quantity }} because availability changed.</p>{% endif %}
+          </div>
+          </div>
+        </td>
+        <td>
+          <form class="bag-quantity-form" method="post" action="{% url 'update_cart' entry.artwork.pk %}">
+            {% csrf_token %}
+            <label class="sr-only" for="bag-qty-{{ entry.artwork.pk }}">Quantity for {{ entry.artwork.title }}</label>
+            <input id="bag-qty-{{ entry.artwork.pk }}" type="number" name="quantity" min="1" max="{{ entry.available_quantity }}" step="1" inputmode="numeric" value="{{ entry.quantity }}" required>
+            <button type="submit" class="bag-update-button" aria-label="Update quantity of {{ entry.artwork.title }}">Update</button>
+          </form>
+        </td>
+        <td class="bag-line-price" data-label="Artwork total">₵{{ entry.total|floatformat:2|intcomma }}</td>
+        <td>
+          <form method="post" action="{% url 'remove_from_cart' entry.artwork.pk %}">
+            {% csrf_token %}<button type="submit" class="link-button" aria-label="Remove {{ entry.artwork.title }} from bag">Remove</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="bag-continue"><a class="text-link" href="{% url 'shop' %}">← Continue exploring paintings</a></p>
+  </div>
+  <aside class="summary-box"><h2>Order summary</h2>
+    {% for entry in cart_items %}
+    <div class="summary-row"><span>{{ entry.artwork.title|title }} × {{ entry.quantity }}</span><span>₵{{ entry.total|floatformat:2|intcomma }}</span></div>
+    {% endfor %}
+    <div class="summary-row total"><span>Artwork subtotal</span><span>₵{{ subtotal|floatformat:2|intcomma }}</span></div>
+    <p class="note">This is a purchase request, not a payment. For delivery orders, the gallery will approve and add protective packing and shipping costs before any secure checkout. Original works are reserved only after gallery confirmation.</p>
+    <a class="button button-wide" href="{% url 'checkout' %}">Request available artworks <span aria-hidden="true">↗</span></a>
+  </aside>
+</div>
+{% elif unavailable_items %}
+  <div class="empty-state">
+    <p class="eyebrow">No original currently ready to acquire</p>
+    <h2>Explore another painting.</h2>
+    <p>Your selected works are shown below for review, but none can be requested for purchase right now.</p>
+    <a class="button" href="{% url 'shop' %}">Discover available works ↗</a>
+  </div>
+{% else %}
+  <div class="empty-state"><p class="eyebrow">Your bag is empty</p><h2>Every collection starts somewhere.</h2>
+    <p>Discover a piece you’ll want to live with.</p><a class="button" href="{% url 'shop' %}">Explore the collection ↗</a>
+  </div>
+{% endif %}
+{% if unavailable_items %}
+<section class="bag-unavailable" aria-labelledby="bag-unavailable-title">
+  <p class="eyebrow">Paintings on hold or no longer available</p>
+  <h2 id="bag-unavailable-title">Your saved selections.</h2>
+  <p>These works are not included in checkout. You can ask the gallery for an update or remove them from your bag.</p>
+  <div class="bag-unavailable-grid">
+    {% for entry in unavailable_items %}
+    <article class="bag-unavailable-card">
+      {% if entry.artwork.image %}{% image entry.artwork.image fill-180x180 as photo %}<img src="{{ photo.url }}" alt="Watermarked preview of {{ entry.artwork.title }}" loading="lazy" draggable="false">{% endif %}
+      <div>
+        <h3><a href="{% url 'artwork_detail' entry.artwork.slug %}">{{ entry.artwork.title|title }}</a></h3>
+        <p>{{ entry.reason }} · Requested quantity {{ entry.quantity }}</p>
+        <div class="bag-unavailable-actions">
+          <a class="text-link" href="{% url 'artwork_detail' entry.artwork.slug %}">View artwork ↗</a>
+          <form method="post" action="{% url 'remove_from_cart' entry.artwork.pk %}">{% csrf_token %}
+            <button class="link-button" type="submit" aria-label="Remove unavailable {{ entry.artwork.title }}">Remove</button>
+          </form>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
 </div></section>
 {% endblock %}
