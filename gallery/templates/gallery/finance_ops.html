@@ -47,6 +47,9 @@
               </form></details>
             {% elif not row.eligible %}<small>{{ row.reason }}</small>{% endif %}
           {% else %}<small>No verified payment</small>{% endif %}
+          {% if row.payment_needs_review %}
+            <p class="note"><strong>Merchant checkout initiation uncertain</strong> — {{ row.payment_needs_review.get_provider_display }} · {{ row.payment_needs_review.reference }}. Verify provider status before allowing another payment or cancelling the artwork reservation.</p>
+          {% endif %}
         </td>
       </tr>
     {% empty %}<tr><td colspan="5">There are no recent orders yet.</td></tr>{% endfor %}</tbody>
