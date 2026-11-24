@@ -17,7 +17,8 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from .models import Order, PaymentAttempt, Artwork
 from .order_amounts import approved_checkout_total
-from .checkout_claims import claim_checkout, is_claimed_pending, INITIATION_CLAIM
+from .checkout_claims import (claim_checkout, finalize_checkout,
+                              is_claimed_pending, INITIATION_CLAIM)
 
 log = logging.getLogger(__name__)
 HOSTS = frozenset({
@@ -111,11 +112,7 @@ def create_checkout(attempt):
             or parsed.fragment
             or len(checkout_url) > 500):
         return None
-    attempt.checkout_url = checkout_url
-    attempt.provider_checkout_id = str(details.get("checkoutId", ""))[:128]
-    attempt.status = "initiated"
-    attempt.save(update_fields=["checkout_url","provider_checkout_id","status","updated_at"])
-    return checkout_url
+    return finalize_checkout(attempt, checkout_url, details.get("checkoutId", ""))
 
 def status_lookup(reference):
     if not credentials_ready() or not re.fullmatch(r"PA-[A-F0-9]{24}", reference):
@@ -176,11 +173,14 @@ def settle_verified_payment(attempt, *, provider_transaction_id, provider_order_
     if paid_at and timezone.is_naive(paid_at):
         paid_at = timezone.make_aware(paid_at)
     with transaction.atomic():
+        # All checkout/refund/reservation paths acquire order BEFORE attempt.
+        # This avoids opposite lock order deadlocks against checkout claims.
+        parent_order_id = PaymentAttempt.objects.only("order_id").get(pk=attempt.pk).order_id
+        order = Order.objects.select_for_update().get(pk=parent_order_id)
         current = PaymentAttempt.objects.select_for_update().get(pk=attempt.pk)
-        order = Order.objects.select_for_update().get(pk=current.order_id)
         if current.status == "paid":
             return True
-        if (current.status != "initiated" and not is_claimed_pending(current)
+        if ((current.status != "initiated" and not is_claimed_pending(current))
                 or order.status != "confirmed"
                 or approved_checkout_total(order) != current.amount):
             log.warning("Payment state inconsistent for %s", current.reference)
