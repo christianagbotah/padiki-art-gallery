@@ -14,6 +14,7 @@ from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
 from gallery.models import Artwork, Order, OrderLine, PaymentAttempt
+from gallery.checkout_claims import INITIATION_CLAIM
 from gallery.payments import (create_checkout, reconcile_attempt, status_lookup,
                               amount_matches, _HUBTEL_OPENER, _NoHubtelRedirect)
 from gallery.payment_views import hubtel_callback
@@ -112,11 +113,17 @@ class HubtelOnlineCheckoutContractTests(TestCase):
             {"responseCode":"4000", "data":{"checkoutUrl":"https://pay.hubtel.com/pay"}},
         ):
             with self.subTest(response=response):
-                with patch("gallery.payments._request", return_value=response):
+                with patch("gallery.payments._request", return_value=response) as provider:
                     self.assertIsNone(create_checkout(self.attempt))
+                    provider.assert_called_once()
                 self.attempt.refresh_from_db()
                 self.assertEqual(self.attempt.status, "pending")
                 self.assertFalse(self.attempt.checkout_url)
+                self.assertEqual(self.attempt.provider_checkout_id, INITIATION_CLAIM)
+                # Fresh independent invalid-response scenario, NOT a production
+                # retry. A real uncertain request must keep this marker.
+                self.attempt.provider_checkout_id = ""
+                self.attempt.save(update_fields=["provider_checkout_id"])
 
     def test_paid_order_cannot_start_new_checkout_and_mismatched_attempt_rejected(self):
         self.attempt.status = "initiated"
