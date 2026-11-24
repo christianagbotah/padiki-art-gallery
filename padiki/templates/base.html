@@ -53,20 +53,22 @@
       </a>
       <button class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" id="menu-toggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
       <nav class="site-nav" id="site-nav" aria-label="Main navigation">
-        <a href="{% url 'artworks_archive' %}" {% if request.path == '/artworks/' %}aria-current="page"{% endif %}>Art Gallery</a>
-        <a href="/shop/" {% if request.path == '/shop/' %}aria-current="page"{% endif %}>Shop Art</a>
-        <a href="/collections/" {% if request.path == '/collections/' %}aria-current="page"{% endif %}>Collections</a>
-        <a href="{% url 'exhibitions' %}" {% if request.path == '/exhibitions/' %}aria-current="page"{% endif %}>Viewing Rooms</a>
-        <a href="/about/">Our Story</a>
-        <a href="/journal/">Journal</a>
-        <a href="/events/">Events</a>
-        <a href="{% url 'viewing_request' %}" {% if request.path == '/viewing/' %}aria-current="page"{% endif %}>Viewings</a>
-        <a href="/commission/">Commission</a>
-        <a href="/contact/">Contact</a>
-        <a href="{% if request.user.is_authenticated %}{% url 'collector_home' %}{% else %}{% url 'collector_saved' %}{% endif %}">My gallery</a>
-        {% if perms.gallery.change_artwork %}<a href="{% url 'catalogue_quality' %}">Catalogue desk</a>{% endif %}{% if perms.gallery.change_enquiry %}<a href="{% url 'enquiry_ops' %}">Enquiry desk</a>{% endif %}{% if perms.gallery.change_order %}<a href="{% url 'launch_readiness' %}">Launch desk</a><a href="/ops/finance/">Finance desk</a>{% endif %}
+        <a href="{% url 'artworks_archive' %}" {% if nav_section == 'artworks' %}aria-current="page"{% endif %}>Art Gallery</a>
+        <a href="/shop/" {% if nav_section == 'shop' %}aria-current="page"{% endif %}>Shop Art</a>
+        <a href="/collections/" {% if nav_section == 'collections' %}aria-current="page"{% endif %}>Collections</a>
+        <a href="{% url 'exhibitions' %}" {% if nav_section == 'exhibitions' %}aria-current="page"{% endif %}>Viewing Rooms</a>
+        <a href="/about/" {% if nav_section == 'about' %}aria-current="page"{% endif %}>Our Story</a>
+        <a href="/journal/" {% if nav_section == 'journal' %}aria-current="page"{% endif %}>Journal</a>
+        <a href="/events/" {% if nav_section == 'events' %}aria-current="page"{% endif %}>Events</a>
+        <a href="{% url 'viewing_request' %}" {% if nav_section == 'viewings' %}aria-current="page"{% endif %}>Viewings</a>
+        <a href="/commission/" {% if nav_section == 'commission' %}aria-current="page"{% endif %}>Commission</a>
+        <a href="/contact/" {% if nav_section == 'contact' %}aria-current="page"{% endif %}>Contact</a>
+        <a href="{% if request.user.is_authenticated %}{% url 'collector_home' %}{% else %}{% url 'collector_saved' %}{% endif %}" {% if nav_section == 'collector' %}aria-current="page"{% endif %}>My gallery</a>
+        {% if perms.gallery.change_artwork %}<a href="{% url 'catalogue_quality' %}" {% if nav_section == 'catalogue' %}aria-current="page"{% endif %}>Catalogue desk</a>{% endif %}
+        {% if perms.gallery.change_enquiry %}<a href="{% url 'enquiry_ops' %}" {% if nav_section == 'enquiries' %}aria-current="page"{% endif %}>Enquiry desk</a>{% endif %}
+        {% if perms.gallery.change_order %}<a href="{% url 'launch_readiness' %}" {% if nav_section == 'launch' %}aria-current="page"{% endif %}>Launch desk</a><a href="/ops/finance/" {% if nav_section == 'finance' %}aria-current="page"{% endif %}>Finance desk</a>{% endif %}
       </nav>
-      <a href="/cart/" class="cart-link" aria-label="View collection bag with {{ cart_count }} items">Bag <span class="cart-count">{{ cart_count }}</span></a>
+      <a href="/cart/" class="cart-link" aria-label="View collection bag with {{ cart_count }} items" {% if nav_section == "bag" %}aria-current="page"{% endif %}>Bag <span class="cart-count">{{ cart_count }}</span></a>
     </div>
   </header>
   {% if messages %}<div class="messages container" role="status">{% for message in messages %}<p class="message message-{{ message.tags|default:'info' }}">{{ message }}</p>{% endfor %}</div>{% endif %}
@@ -96,19 +98,19 @@
     <div class="container footer-bottom"><span>© {% now "Y" %} Padiki Art Gallery. All rights reserved.</span><span>Made with care in Accra, Ghana.</span></div>
   </footer>
   <nav class="mobile-dock" aria-label="Mobile quick navigation">
-    <a href="/" class="dock-link" {% if request.path == '/' %}aria-current="page"{% endif %}>
+    <a href="/" class="dock-link" {% if nav_dock_section == 'home' %}aria-current="page"{% endif %}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg><span>Home</span>
     </a>
-    <a href="{% url 'artworks_archive' %}" class="dock-link" {% if request.path == '/artworks/' or request.path == '/shop/' or request.path == '/collections/' or request.path == '/exhibitions/' %}aria-current="page"{% endif %}>
+    <a href="{% url 'artworks_archive' %}" class="dock-link" {% if nav_dock_section == 'explore' %}aria-current="page"{% endif %}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M7 17l4-5 3 3 2-2 3 4M8 8h.01"/></svg><span>Explore</span>
     </a>
-    <a href="/collector/saved/" class="dock-link" {% if request.path == '/collector/saved/' %}aria-current="page"{% endif %}>
+    <a href="/collector/saved/" class="dock-link" {% if nav_dock_section == 'saved' %}aria-current="page"{% endif %}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.5a5.3 5.3 0 0 0-7.5 0L12 5.8l-1.3-1.3a5.3 5.3 0 0 0-7.5 7.5L12 20.8l8.8-8.8a5.3 5.3 0 0 0 0-7.5z"/></svg><span>Saved{% if saved_count %}<sup>{{ saved_count }}</sup>{% endif %}</span>
     </a>
-    <a href="{% url 'viewing_request' %}" class="dock-link" {% if request.path == '/viewing/' %}aria-current="page"{% endif %}>
+    <a href="{% url 'viewing_request' %}" class="dock-link" {% if nav_dock_section == 'visit' %}aria-current="page"{% endif %}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M7 14h4"/></svg><span>Visit</span>
     </a>
-    <a href="/cart/" class="dock-link" {% if request.path == '/cart/' %}aria-current="page"{% endif %}>
+    <a href="/cart/" class="dock-link" {% if nav_dock_section == 'bag' %}aria-current="page"{% endif %}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l-1.3 12H5.3zM8 9V6a4 4 0 0 1 8 0v3"/></svg><span>Bag{% if cart_count %}<sup>{{ cart_count }}</sup>{% endif %}</span>
     </a>
   </nav>
