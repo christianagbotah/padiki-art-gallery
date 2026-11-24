@@ -16,6 +16,7 @@ from django.db import DatabaseError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from .models import Order, PaymentAttempt, Artwork
+from .order_amounts import approved_checkout_total
 
 log = logging.getLogger(__name__)
 HOSTS = frozenset({
@@ -74,12 +75,12 @@ def create_checkout(attempt):
         return None
     order = attempt.order
     if (attempt.provider != "hubtel" or attempt.status != "pending"
-            or order.status != "confirmed" or order.fulfilment != "pickup"
-            or attempt.amount <= 0 or attempt.amount != order.subtotal):
+            or order.status != "confirmed"
+            or attempt.amount <= 0 or attempt.amount != approved_checkout_total(order)):
         return None
     base = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
     body = {
-        "totalAmount": float(order.subtotal.quantize(Decimal("0.01"))),
+        "totalAmount": float(attempt.amount.quantize(Decimal("0.01"))),
         "description": clean_description("Padiki artwork order " + order.reference),
         "clientReference": attempt.reference,
         "callbackUrl": base + "/payments/hubtel/callback/",
@@ -176,7 +177,8 @@ def settle_verified_payment(attempt, *, provider_transaction_id, provider_order_
         order = Order.objects.select_for_update().get(pk=current.order_id)
         if current.status == "paid":
             return True
-        if current.status != "initiated" or order.status != "confirmed" or order.subtotal != current.amount:
+        if (current.status != "initiated" or order.status != "confirmed"
+                or approved_checkout_total(order) != current.amount):
             log.warning("Payment state inconsistent for %s", current.reference)
             return False
         if PaymentAttempt.objects.filter(order=order,status__in=["paid","refunded"]).exclude(pk=current.pk).exists():
