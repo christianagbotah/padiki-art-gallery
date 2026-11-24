@@ -7,11 +7,11 @@
   <meta name="theme-color" content="#171714">
   <title>{% block title %}{% if page %}{{ page.seo_title|default:page.title }} | {% endif %}Padiki Art Gallery{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}{% if page.search_description %}{{ page.search_description }}{% else %}Original African artworks by Sharon Dede Padi. Discover paintings, collections and stories from Padiki Art Gallery in Accra, Ghana.{% endif %}{% endblock %}">
-  <link rel="canonical" href="https://padikiartgallery.com{{ request.path }}">
+  {% block canonical_link %}<link rel="canonical" href="https://padikiartgallery.com{{ request.path }}">{% endblock %}
   <meta property="og:site_name" content="Padiki Art Gallery">
   <meta property="og:type" content="website">
   <meta property="og:title" content="{% if artwork %}{{ artwork.title }}{% elif page %}{{ page.title }}{% else %}Padiki Art Gallery{% endif %}">
-  <meta property="og:url" content="https://padikiartgallery.com{{ request.path }}">
+  {% block open_graph_url %}<meta property="og:url" content="https://padikiartgallery.com{{ request.path }}">{% endblock %}
   <meta name="twitter:card" content="summary_large_image">
   {% include "gallery/partials/structured_org.html" %}
   {% block extra_meta %}{% endblock %}

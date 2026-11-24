@@ -1,7 +1,11 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load humanize static %}
 {% block title %}Artwork Order {{ order.reference }} | Padiki Art Gallery{% endblock %}
-{% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
+{% block meta_description %}Private Padiki Art Gallery artwork order status. Not a proof of payment.{% endblock %}
+{% block canonical_link %}{% endblock %}
+{% block open_graph_url %}{% endblock %}
+{% block extra_meta %}<meta name="robots" content="noindex, nofollow, noarchive">{% endblock %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'css/order-save-link.css' %}">{% endblock %}
 {% block content %}
 <section class="page-hero dark"><div class="container">
   <p class="eyebrow light">Private collector order</p>
@@ -13,6 +17,24 @@
     <p class="eyebrow">Order details</p>
     <h2>Thank you for choosing Padiki.</h2>
     <p>Dear {{ order.customer_name }}, we have recorded your interest in these original works.</p>
+    {% if private_order_url %}
+      <section class="order-save-link" aria-labelledby="order-save-link-title">
+        <p class="eyebrow">Keep your order details safe</p>
+        <h3 id="order-save-link-title">Save your private order link.</h3>
+        <p>Use this link to check your artwork request even if you leave this browser or lose your session. It expires 30 days after it is issued.</p>
+        <div class="order-save-link-control">
+          <label for="padiki-order-private-url">Your private tracking link</label>
+          <div class="order-save-link-row">
+            <input type="text" id="padiki-order-private-url" value="{{ private_order_url }}" readonly autocomplete="off" spellcheck="false" aria-describedby="order-link-privacy" data-padiki-order-link>
+            <button type="button" class="button button-outline" data-padiki-copy-order-link>Copy link</button>
+          </div>
+          <p class="order-copy-feedback" data-padiki-copy-status role="status" aria-live="polite"></p>
+        </div>
+        <p class="order-link-privacy" id="order-link-privacy"><strong>Private:</strong> Anyone with this link can view your order details and, if the gallery later approves the order, access its payment options. Keep it confidential. This link is not proof of payment.</p>
+      </section>
+    {% elif secure_token %}
+      <p class="order-link-privacy">You opened this order with a private access link. Keep your link confidential; it expires 30 days after it was issued and is not proof of payment.</p>
+    {% endif %}
     <div class="order-list">
       {% for item in order.lines.all %}
         <div class="order-line">
@@ -135,3 +157,4 @@
   </aside>
 </div></section>
 {% endblock %}
+{% block extra_js %}{% if private_order_url %}<script src="{% static 'js/order-save-link.js' %}" defer></script>{% endif %}{% endblock %}

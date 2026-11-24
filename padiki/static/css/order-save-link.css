@@ -1,0 +1,36 @@
+/* Secure, readable collector link keeper — only on private order pages. */
+.order-save-link{
+  margin:26px 0 32px;
+  padding:clamp(20px,3.2vw,32px);
+  border:1px solid #d8cbb5;
+  border-left:4px solid #aa8957;
+  background:linear-gradient(145deg,#fcfaf5,#f6f0e6);
+  border-radius:8px;
+}
+.order-save-link .eyebrow{margin:0 0 9px}
+.order-save-link h3{margin:0 0 12px;font-family:"Cormorant Garamond",Georgia,serif;font-size:clamp(29px,3.1vw,38px);line-height:1.15;color:#222820}
+.order-save-link>p:not(.eyebrow){line-height:1.7;font-size:14px;max-width:720px;color:#4a4c43}
+.order-save-link-control{margin-top:22px}
+.order-save-link-control label{display:block;font-size:12px;font-weight:700;letter-spacing:.03em;margin-bottom:9px}
+.order-save-link-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:11px;align-items:stretch}
+.order-save-link-row input{
+  width:100%;min-width:0;display:block;padding:13px 14px;
+  background:#fff;border:1px solid #bcb4a7;border-radius:3px;
+  color:#252823;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.4;
+  text-overflow:ellipsis;
+}
+.order-save-link-row input:focus-visible{outline:2px solid #ac8550;outline-offset:2px}
+.order-save-link-row button{margin:0;min-width:116px;min-height:45px;white-space:nowrap;cursor:pointer}
+.order-copy-feedback{min-height:20px;font-size:12px;line-height:1.6;color:#4c6246;margin:10px 0 0}
+.order-link-privacy{
+  margin:15px 0 0;padding:12px 14px;
+  font-size:12px!important;line-height:1.65!important;
+  color:#594d3d!important;background:#f5ebd8;border-radius:4px;
+}
+.order-link-privacy strong{color:#382d20}
+@media(max-width:520px){
+  .order-save-link-row{grid-template-columns:minmax(0,1fr)}
+  .order-save-link-row button{width:100%;min-height:47px}
+  .order-save-link{padding:20px 16px}
+}
+@media(prefers-reduced-motion:reduce){.order-save-link-row button{transition:none}}

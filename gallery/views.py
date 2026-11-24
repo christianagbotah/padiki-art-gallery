@@ -302,11 +302,12 @@ def checkout(request):
             request.session.modified = True
             if settings.EMAIL_HOST:
                 try:
+                    from .order_access import link_for_order
                     send_mail("Padiki artwork order " + order.reference,
                         f"New gallery order {order.reference}\nCustomer: {order.customer_name}\nEmail: {order.email}\nPhone: {order.phone}\nAmount: ₵{order.subtotal:,.2f}\nView in Wagtail administration.",
                         settings.DEFAULT_FROM_EMAIL, [settings.SHOP_NOTIFICATION_EMAIL], fail_silently=False)
                     send_mail("Your Padiki Art Gallery order " + order.reference,
-                        f"Thank you for your interest in our artwork. Your reference is {order.reference}.\nTotal: ₵{order.subtotal:,.2f}.\nThis is a reservation request, not a payment confirmation. Our gallery will contact you to confirm availability and payment or collection arrangements.",
+                        f"Thank you for your interest in our artwork. Your reference is {order.reference}.\nTotal: ₵{order.subtotal:,.2f}.\nThis is a purchase request, not a payment confirmation. Our gallery will contact you to confirm availability and payment or collection arrangements.\n\nKeep your private 30-day order status link:\n{link_for_order(order)}\nAnyone with this link can see your private order details. Keep it confidential.",
                         settings.DEFAULT_FROM_EMAIL, [order.email], fail_silently=False)
                 except Exception:
                     logger.exception("Order %s created but notification mail failed", order.reference)
@@ -339,8 +340,10 @@ def order_complete(request, reference):
         and _safe_started(current) and gateway_ready(current.provider)
         else None
     )
+    from .order_access import link_for_order
     response = render(request, "gallery/order_complete.html", {
         "order": order,
+        "private_order_url": link_for_order(order),
         "hubtel_ready": is_ready(), "available_gateways": available_gateways(),
         "payment_started": current is not None and order.status != "paid",
         "payment_review": bool(current and is_claimed_pending(current)),
@@ -351,6 +354,8 @@ def order_complete(request, reference):
     })
     response["Cache-Control"] = "private, no-store, max-age=0"
     response["X-Robots-Tag"] = "noindex, nofollow"
+    response["Referrer-Policy"] = "no-referrer"
+    response["Pragma"] = "no-cache"
     return response
 
 def secure_order(request, reference, token):
@@ -380,6 +385,8 @@ def secure_order(request, reference, token):
     })
     response["Cache-Control"]="private, no-store, max-age=0"
     response["X-Robots-Tag"]="noindex, nofollow"
+    response["Referrer-Policy"]="no-referrer"
+    response["Pragma"]="no-cache"
     return response
 
 @require_POST
