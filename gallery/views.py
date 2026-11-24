@@ -313,7 +313,14 @@ def checkout(request):
             return redirect("order_complete", reference=order.reference)
     else:
         form = CheckoutForm()
-    return render(request, "gallery/checkout.html", {"form": form, "cart_items": items, "subtotal": subtotal})
+    response = render(request, "gallery/checkout.html", {
+        "form": form, "cart_items": items, "subtotal": subtotal,
+    })
+    # The private collection bag and any validation errors must never be
+    # stored by intermediary caches or indexed by search engines.
+    response["Cache-Control"] = "private, no-store, max-age=0"
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    return response
 
 def order_complete(request, reference):
     if request.session.get("padiki_last_order") != reference:

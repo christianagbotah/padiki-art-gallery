@@ -68,7 +68,7 @@
         {% if perms.gallery.change_enquiry %}<a href="{% url 'enquiry_ops' %}" {% if nav_section == 'enquiries' %}aria-current="page"{% endif %}>Enquiry desk</a>{% endif %}
         {% if perms.gallery.change_order %}<a href="{% url 'launch_readiness' %}" {% if nav_section == 'launch' %}aria-current="page"{% endif %}>Launch desk</a><a href="/ops/finance/" {% if nav_section == 'finance' %}aria-current="page"{% endif %}>Finance desk</a>{% endif %}
       </nav>
-      <a href="/cart/" class="cart-link" aria-label="View collection bag with {{ cart_count }} items" {% if nav_section == "bag" %}aria-current="page"{% endif %}>Bag <span class="cart-count">{{ cart_count }}</span></a>
+      <a href="/cart/" class="cart-link" aria-label="View collection bag with {{ cart_count }} item{{ cart_count|pluralize }}" {% if nav_section == "bag" %}aria-current="page"{% endif %}>Bag <span class="cart-count">{{ cart_count }}</span></a>
     </div>
   </header>
   {% if messages %}<div class="messages container" role="status">{% for message in messages %}<p class="message message-{{ message.tags|default:'info' }}">{{ message }}</p>{% endfor %}</div>{% endif %}

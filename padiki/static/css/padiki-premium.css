@@ -45,7 +45,7 @@ button{cursor:pointer}
 }
 @media(max-width:1050px){.detail-sidebar{position:static}}
 @media(max-width:760px){
-  .mobile-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:70;
+  .mobile-dock{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;bottom:0;left:0;right:0;z-index:70;
     padding:8px max(10px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom));
     background:#191d1aef;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
     border-top:1px solid #ffffff21;box-shadow:0 -12px 45px #1318112f}

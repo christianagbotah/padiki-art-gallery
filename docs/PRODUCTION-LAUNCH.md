@@ -70,3 +70,9 @@ Commercial readiness requires recorded staff-approved catalogue facts, signed me
 The staff-only `/ops/editorial/?focus=no_seo` filter now lists published Journal and Event pages missing a Wagtail `search_description`. Its CSV export includes a **Has SEO description** column, with a direct Wagtail edit link for each record. The launch desk excludes the internal Wagtail tree root from counts of public pages missing SEO content and links directly to this filter.
 
 Review historical archives against original source records before writing search descriptions. Do not infer event dates, venues, artist statements, painting provenance or other facts from titles alone. The filter never edits records, sends messages or initiates payments; a default public meta-description is not the same as a curator-approved Wagtail SEO description.
+
+## Mobile collector-request UX and privacy (24 November 2026)
+
+The five mobile quick-navigation links (Home, Explore, Saved, Visit, Bag) now occupy five equal columns rather than overflowing a four-column grid. The artwork request form displays two accessible collection/delivery choices; JavaScript progressively reveals the delivery address only when delivery is selected, while the server always validates it independently. A pickup request clears any leftover address before persistence. Checkout responses include private, no-store and noindex headers to protect collector details and validation errors. Client-side submit feedback is informational; no money is collected until staff confirmation and explicitly enabled hosted checkout.
+
+Regression coverage: `gallery.test_checkout_experience`, `gallery.test_collector_bag`, and `gallery.test_navigation_active`. Neither merchant credentials nor unverified catalogue details are altered by these changes.

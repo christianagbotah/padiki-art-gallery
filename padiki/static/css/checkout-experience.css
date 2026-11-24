@@ -1,0 +1,44 @@
+/* Private, request-only art checkout: accessible choice cards and clear hierarchy. */
+.checkout-page-hero{padding-bottom:56px}
+.checkout-page-hero>div>p:not(.eyebrow){max-width:760px}
+.checkout-steps{display:flex;flex-wrap:wrap;gap:12px 26px;margin-top:32px}
+.checkout-steps>span{display:flex;align-items:center;gap:8px;color:#706a5f;font-size:11px;letter-spacing:.07em}
+.checkout-steps>span b{font-size:10px;font-weight:700;color:#837457}
+.checkout-steps>.checkout-step-current{color:#222721;font-weight:700}
+.checkout-steps>.checkout-step-current b{background:#242a24;color:#f5eee2;padding:5px 7px;border-radius:3px}
+.checkout-request-section{padding-top:74px}
+.checkout-request-main{max-width:760px}
+.checkout-request-main>.section-title{margin:9px 0 19px;line-height:1.08}
+.checkout-request-main .checkout-intro{max-width:630px;line-height:1.8}
+.checkout-choice-group{border:0;min-inline-size:0;padding:0;margin:28px 0}
+.checkout-choice-group legend{display:block;padding:0 0 10px;font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}
+.checkout-choice-group #id_fulfilment{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.checkout-choice-group #id_fulfilment>div{min-width:0}
+.checkout-choice-group #id_fulfilment label{display:flex;gap:10px;align-items:center;min-height:72px;height:100%;padding:17px 18px;border:1px solid #c9c0b2;background:#fffdf8;cursor:pointer;font-size:13px;font-weight:600;letter-spacing:normal;text-transform:none;line-height:1.4;transition:border-color .2s,background .2s}
+.checkout-choice-group #id_fulfilment label:has(input:checked){border-color:#8a6e3f;background:#f4ecd9;box-shadow:inset 0 0 0 1px #8a6e3f}
+.checkout-choice-group #id_fulfilment label:focus-within{outline:2px solid #9f8658;outline-offset:2px}
+.checkout-choice-group #id_fulfilment input[type=radio]{appearance:auto;flex:0 0 auto;width:18px;height:18px;min-height:unset;margin:0;padding:0;border:0;background:transparent;accent-color:#75603d}
+.checkout-field-help{font-size:12px;line-height:1.6;color:#746c60;margin:8px 0 0}
+.checkout-address-field[hidden]{display:none!important}
+.checkout-errors .errorlist,.checkout-choice-group .errorlist{padding:7px 0 0 17px;margin:0;color:#9a3b2d;font-size:12px}
+.checkout-trust-note{margin:30px 0 24px;padding:22px 24px;background:#e9e4d7;border-left:3px solid #a88c5e}
+.checkout-trust-note strong{display:block;font-size:13px;color:#292b24}
+.checkout-trust-note p{font-size:12px;color:#6b665b;line-height:1.7;margin:6px 0 0}
+.checkout-submit{min-width:min(100%,300px);justify-content:space-between;gap:20px}
+.checkout-submit:disabled{opacity:.7;cursor:wait;transform:none}
+.checkout-privacy-note{font-size:12px;line-height:1.7;color:#777065;margin:18px 0 0}
+.checkout-privacy-note a{text-decoration:underline;text-underline-offset:3px}
+.checkout-order-aside{position:sticky;top:115px}
+.checkout-order-aside .eyebrow{margin:0 0 12px}
+.checkout-order-aside h2{font-size:42px;line-height:1.05}
+.checkout-order-aside .text-link{margin-top:18px}
+@media(max-width:860px){.checkout-order-aside{position:static}}
+@media(max-width:500px){
+  .checkout-page-hero{padding-bottom:40px}
+  .checkout-steps{gap:8px 17px;margin-top:22px}
+  .checkout-steps>span{font-size:10px}
+  .checkout-request-section{padding-top:48px}
+  .checkout-choice-group #id_fulfilment{grid-template-columns:1fr}
+  .checkout-choice-group #id_fulfilment label{min-height:60px;padding:13px 14px}
+  .checkout-submit{width:100%}
+}
