@@ -22,10 +22,16 @@
       {% endfor %}
       <div class="order-line order-line-total"><span>Artwork subtotal</span><strong>₵{{ order.subtotal|floatformat:2|intcomma }}</strong></div>
     </div>
-    {% if fulfilment_record.shipping_quote != None and order.fulfilment == "delivery" %}
-      <p class="note">Delivery quotation: <strong>₵{{ fulfilment_record.shipping_quote|floatformat:2|intcomma }}</strong> — quoted separately, not included in the online artwork payment.</p>
-    {% elif order.fulfilment == "delivery" %}
-      <p class="note">Delivery will be quoted separately once your destination and protective packaging requirements are reviewed.</p>
+    {% if order.fulfilment == "delivery" %}
+      {% if fulfilment_record and fulfilment_record.shipping_quote != None %}
+      <div class="order-list">
+        <div class="order-line"><span>Approved protective packing &amp; delivery</span><strong>₵{{ fulfilment_record.shipping_quote|floatformat:2|intcomma }}</strong></div>
+        <div class="order-line order-line-total"><span>Total to pay (artwork + delivery)</span><strong>₵{{ payable_total|floatformat:2|intcomma }}</strong></div>
+      </div>
+      <p class="note">The gallery has approved this delivery quotation. This full total will be verified with your chosen payment provider before the artwork can be dispatched.</p>
+      {% else %}
+      <p class="note">A protective packing and delivery quotation is being prepared. No incomplete artwork payment will be requested until the gallery approves the shipping cost.</p>
+      {% endif %}
     {% endif %}
     <div class="order-status-note">
       {% if order.status == "pending" %}
@@ -43,7 +49,7 @@
         <p class="note">This checks the payment provider securely; it does not create a new charge. Please do not pay again while your first payment is being confirmed.</p>
       </div>
       {% endif %}
-      {% if available_gateways and order.fulfilment == "pickup" %}
+      {% if available_gateways and payable_total %}
       <div class="padiki-payment-options">
         <p class="eyebrow">Choose a secure payment provider</p>
         <p>Use your preferred hosted checkout. The gallery will verify the payment independently before marking your order paid. Payment links never change the amount shown above.</p>
@@ -54,8 +60,8 @@
         {% endfor %}
         {% if payment_started %}<p class="note">An earlier payment session may still be pending. Continuing will reopen that checkout rather than charge this order twice. Contact the gallery if you want to switch provider.</p>{% endif %}
       </div>
-      {% elif order.fulfilment == "delivery" %}
-      <p>Delivery requires a separate packaging and shipping quotation. Your artwork subtotal does not include delivery charges, and a shipping quote is not a payment request or proof of payment. The gallery will confirm the complete collection and shipping arrangements with you before asking you to pay.</p>
+      {% elif order.fulfilment == "delivery" and not payable_total %}
+      <p>Delivery needs a gallery-approved packing and shipping quote before online checkout becomes available. No payment is due yet.</p>
       {% else %}<p>Online payment is not yet enabled for this order. The gallery will confirm payment arrangements; do not send money to an unverified account.</p>{% endif %}
       {% elif order.status == "paid" %}
         <strong>Payment verified</strong><p>Your artwork payment has been independently confirmed. The gallery will prepare and coordinate your artwork collection or delivery.</p>
