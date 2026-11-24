@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from .models import Order, PaymentAttempt, Artwork
 from .order_amounts import approved_checkout_total
+from .checkout_claims import claim_checkout, is_claimed_pending, INITIATION_CLAIM
 
 log = logging.getLogger(__name__)
 HOSTS = frozenset({
@@ -77,6 +78,8 @@ def create_checkout(attempt):
     if (attempt.provider != "hubtel" or attempt.status != "pending"
             or order.status != "confirmed"
             or attempt.amount <= 0 or attempt.amount != approved_checkout_total(order)):
+        return None
+    if not claim_checkout(attempt):
         return None
     base = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
     body = {
@@ -142,7 +145,7 @@ def reconcile_attempt(reference):
         return False
     if attempt.status == "paid":
         return True
-    if attempt.status not in ("initiated", "pending"):
+    if attempt.status != "initiated" and not is_claimed_pending(attempt):
         return False
     data = status_lookup(reference)
     if not data or str(data.get("status", "")).lower() != "paid":
@@ -177,7 +180,8 @@ def settle_verified_payment(attempt, *, provider_transaction_id, provider_order_
         order = Order.objects.select_for_update().get(pk=current.order_id)
         if current.status == "paid":
             return True
-        if (current.status != "initiated" or order.status != "confirmed"
+        if (current.status != "initiated" and not is_claimed_pending(current)
+                or order.status != "confirmed"
                 or approved_checkout_total(order) != current.amount):
             log.warning("Payment state inconsistent for %s", current.reference)
             return False
@@ -189,6 +193,8 @@ def settle_verified_payment(attempt, *, provider_transaction_id, provider_order_
             log.error("Duplicate external provider transaction ID")
             return False
         current.status = "paid"
+        if current.provider_checkout_id == INITIATION_CLAIM:
+            current.provider_checkout_id = ""
         current.provider_transaction_id = str(provider_transaction_id)[:128]
         if current.provider == "hubtel" and re.fullmatch(r"[A-Za-z0-9]{8,128}", provider_order_id or ""):
             current.provider_order_id = provider_order_id
@@ -196,7 +202,8 @@ def settle_verified_payment(attempt, *, provider_transaction_id, provider_order_
         current.paid_at = paid_at or timezone.now()
         current.verified_at = timezone.now()
         current.save(update_fields=["status", "provider_transaction_id", "provider_order_id",
-                                    "payment_method", "paid_at", "verified_at", "updated_at"])
+                                    "provider_checkout_id", "payment_method", "paid_at",
+                                    "verified_at", "updated_at"])
         order.status = "paid"
         order.payment_reference = current.provider_transaction_id
         order.save(update_fields=["status", "payment_reference", "updated_at"])
