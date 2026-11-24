@@ -33,6 +33,16 @@
       {% elif order.status == "confirmed" %}
       <strong>Artworks reserved — payment awaiting verification</strong>
       <p>{% if payment_started %}You opened the payment process; completion cannot be assumed until the payment provider independently confirms it.{% else %}The gallery has reviewed your artwork request.{% endif %}</p>
+      {% if payment_started %}
+      <div class="padiki-status-check">
+        <p class="eyebrow">Already completed checkout?</p>
+        <form method="post" action="{% if secure_token %}{% url 'check_order_payment_token' order.reference secure_token %}{% else %}{% url 'check_order_payment' order.reference %}{% endif %}">
+          {% csrf_token %}
+          <button class="button button-outline" type="submit">Check payment status <span aria-hidden="true">↻</span></button>
+        </form>
+        <p class="note">This checks the payment provider securely; it does not create a new charge. Please do not pay again while your first payment is being confirmed.</p>
+      </div>
+      {% endif %}
       {% if available_gateways and order.fulfilment == "pickup" %}
       <div class="padiki-payment-options">
         <p class="eyebrow">Choose a secure payment provider</p>
