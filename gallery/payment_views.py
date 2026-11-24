@@ -29,6 +29,8 @@ def hubtel_callback(request):
         payload = json.loads(request.body)
     except (ValueError, UnicodeDecodeError):
         return HttpResponse(status=400)
+    if not isinstance(payload, dict):
+        return HttpResponse(status=400)
     data = payload.get("Data") or payload.get("data") or {}
     if not isinstance(data, dict):
         return HttpResponse(status=400)
