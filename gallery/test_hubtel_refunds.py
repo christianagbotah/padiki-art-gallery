@@ -31,9 +31,21 @@ class HubtelRefundIntegrationTests(TestCase):
         self.client.force_login(self.admin)
 
     def test_checkout_reference_and_host_enforced(self):
+        # A paid order MUST NOT start another checkout even if its status was
+        # erroneously changed by staff or an outdated fixture.
         self.order.status="confirmed"
         self.order.save(update_fields=["status"])
-        proposed=PaymentAttempt.objects.create(order=self.order,amount=self.order.subtotal)
+        invalid=PaymentAttempt.objects.create(order=self.order,amount=self.order.subtotal)
+        with patch("gallery.payments._request") as merchant:
+            self.assertIsNone(create_checkout(invalid))
+            merchant.assert_not_called()
+
+        # Independently verify a genuinely new, unpaid buyer's checkout.
+        new_order=Order.objects.create(
+            customer_name="New collector",email="new@example.invalid",
+            phone="0241234567", status="confirmed",
+            fulfilment="pickup", subtotal=Decimal("450.00"))
+        proposed=PaymentAttempt.objects.create(order=new_order,amount=new_order.subtotal)
         payload={"responseCode":"0000","data":{
             "clientReference":proposed.reference,
             "checkoutUrl":"https://pay.hubtel.com/12345678901234567890",
