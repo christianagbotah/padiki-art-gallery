@@ -51,16 +51,28 @@
       {% endif %}
       {% if payment_review %}
       <p class="note">Your payment provider may already have received a checkout request. Please use “Check payment status” or contact the gallery. Please do not create another payment until this request is reconciled.</p>
+      {% elif payment_started %}
+        {% if resume_attempt %}
+        <div class="padiki-payment-options">
+          <p class="eyebrow">Existing {{ resume_attempt.get_provider_display }} checkout</p>
+          <p>You have already started a secure checkout with {{ resume_attempt.get_provider_display }}. Return to that same payment session without creating another checkout. If you have already paid, check its status instead.</p>
+          <form method="post" action="{% if secure_token %}{% url 'start_gateway_token' resume_attempt.provider order.reference secure_token %}{% else %}{% url 'start_gateway' resume_attempt.provider order.reference %}{% endif %}">
+            {% csrf_token %}<button class="button button-outline" type="submit">Resume {{ resume_attempt.get_provider_display }} checkout <span aria-hidden="true">↗</span></button>
+          </form>
+          <p class="note">The gallery must review the existing payment before you can switch to another provider. Do not pay twice.</p>
+        </div>
+        {% else %}
+        <p class="note">Your existing hosted checkout cannot be reopened safely right now. Use “Check payment status” or contact the gallery; do not start another payment.</p>
+        {% endif %}
       {% elif available_gateways and payable_total %}
       <div class="padiki-payment-options">
         <p class="eyebrow">Choose a secure payment provider</p>
-        <p>Use your preferred hosted checkout. The gallery will verify the payment independently before marking your order paid. Payment links never change the amount shown above.</p>
+        <p>Choose a hosted provider for this new payment. The gallery independently verifies the exact approved total before confirming your order.</p>
         {% for provider,label in available_gateways %}
           <form method="post" action="{% if secure_token %}{% url 'start_gateway_token' provider order.reference secure_token %}{% else %}{% url 'start_gateway' provider order.reference %}{% endif %}">
-            {% csrf_token %}<button class="button button-outline" type="submit">Pay with {{ label }} ↗</button>
+            {% csrf_token %}<button class="button button-outline" type="submit">Pay with {{ label }} <span aria-hidden="true">↗</span></button>
           </form>
         {% endfor %}
-        {% if payment_started %}<p class="note">An earlier payment session may still be pending. Continuing will reopen that checkout rather than charge this order twice. Contact the gallery if you want to switch provider.</p>{% endif %}
       </div>
       {% elif order.fulfilment == "delivery" and not payable_total %}
       <p>Delivery needs a gallery-approved packing and shipping quote before online checkout becomes available. No payment is due yet.</p>
