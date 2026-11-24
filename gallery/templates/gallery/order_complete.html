@@ -54,6 +54,8 @@
         {% endfor %}
         {% if payment_started %}<p class="note">An earlier payment session may still be pending. Continuing will reopen that checkout rather than charge this order twice. Contact the gallery if you want to switch provider.</p>{% endif %}
       </div>
+      {% elif order.fulfilment == "delivery" %}
+      <p>Delivery requires a separate packaging and shipping quotation. Your artwork subtotal does not include delivery charges, and a shipping quote is not a payment request or proof of payment. The gallery will confirm the complete collection and shipping arrangements with you before asking you to pay.</p>
       {% else %}<p>Online payment is not yet enabled for this order. The gallery will confirm payment arrangements; do not send money to an unverified account.</p>{% endif %}
       {% elif order.status == "paid" %}
         <strong>Payment verified</strong><p>Your artwork payment has been independently confirmed. The gallery will prepare and coordinate your artwork collection or delivery.</p>

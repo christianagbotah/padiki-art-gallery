@@ -27,10 +27,19 @@ def gateway_refund_ready(provider):
     return bool(flag and gateway_ready(provider) and getattr(settings, flag, False))
 
 def _as_amount(value):
+    """Compare refund money EXACTLY, without rounding a provider discrepancy away.
+
+    Decimal equality accepts 250 and 250.00 as the same monetary amount but
+    never treats 250.004 as a refund of 250.00. Non-finite provider values
+    cannot become authenticated financial evidence.
+    """
     try:
         if isinstance(value, bool):
             return None
-        return Decimal(str(value)).quantize(Decimal("0.01"))
+        amount = Decimal(str(value))
+        if not amount.is_finite() or amount < Decimal("0"):
+            return None
+        return amount
     except (TypeError, ValueError, InvalidOperation):
         return None
 

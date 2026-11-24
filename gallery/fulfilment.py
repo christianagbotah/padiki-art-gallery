@@ -61,21 +61,34 @@ def update_fulfilment(order, actor, next_status, details):
 
 
 def quote_delivery(order, actor, amount):
-    """Informational quote only; NEVER add this amount to a paid Hubtel order."""
+    """Informational shipping quote, separate from the artwork checkout amount.
+
+    Never silently round a different price or change a finished/cancelled order.
+    Quotes are NOT evidence of shipping payment or authorization to dispatch.
+    """
     if not (actor.is_staff and actor.is_active and actor.has_perm("gallery.change_order")):
         return None, "Gallery staff permissions required."
-    if order.fulfilment != "delivery":
-        return None, "Delivery quotes do not apply to gallery collection."
     try:
-        value = Decimal(str(amount)).quantize(Decimal("0.01"))
+        value = Decimal(str(amount))
+        if not value.is_finite():
+            return None, "Please enter a valid delivery quote."
+        if value < Decimal("0.00") or value > Decimal("100000.00"):
+            return None, "Delivery quotation outside allowed limits."
+        rounded = value.quantize(Decimal("0.01"))
+        if value != rounded:
+            return None, "Enter a delivery quote to exactly two decimal places."
     except (TypeError, ValueError, InvalidOperation):
         return None, "Please enter a valid delivery quote."
-    if value < Decimal("0.00") or value > Decimal("100000.00"):
-        return None, "Delivery quotation outside allowed limits."
     with transaction.atomic():
-        order = Order.objects.select_for_update().get(pk=order.pk)
-        record, _ = OrderFulfilment.objects.get_or_create(order=order)
-        record.shipping_quote = value
+        locked_order = Order.objects.select_for_update().get(pk=order.pk)
+        if locked_order.fulfilment != "delivery":
+            return None, "Delivery quotes do not apply to gallery collection."
+        if locked_order.status not in ("pending", "confirmed", "paid"):
+            return None, "A completed, cancelled or refunding order cannot be requoted."
+        record, _ = OrderFulfilment.objects.select_for_update().get_or_create(order=locked_order)
+        if record.status in ("shipped", "collected", "delivered"):
+            return None, "Dispatched or completed artwork shipping cannot be requoted."
+        record.shipping_quote = rounded
         record.updated_by = actor
         record.save(update_fields=["shipping_quote", "updated_by", "updated_at"])
     return record, ""
