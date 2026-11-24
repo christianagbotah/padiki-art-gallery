@@ -22,23 +22,60 @@ from .checkout_claims import INITIATION_CLAIM, is_claimed_pending
 
 logger = logging.getLogger(__name__)
 
-def _cart_items(request):
+def _safe_cart_quantity(value):
+    """Limit untrusted session quantities before converting to an integer."""
+    if isinstance(value, bool):
+        return 0
+    token = str(value)
+    if not (token.isascii() and token.isdecimal() and 1 <= len(token) <= 3):
+        return 0
+    qty = int(token)
+    return qty if 1 <= qty <= 20 else 0
+
+
+def _cart_snapshot(request):
+    """Show both purchasable selections and held/sold originals.
+
+    Do not silently disappear a painting from the collector's bag merely
+    because another order reserved it. Only valid, currently purchasable
+    quantities contribute to the checkout amount.
+    """
     raw = request.session.get("padiki_cart", {})
     if not isinstance(raw, dict):
         raw = {}
-    items, subtotal = [], Decimal("0.00")
-    ids = [int(k) for k in raw.keys() if str(k).isdigit()]
+    ids = [int(key) for key in list(raw)[:100]
+           if isinstance(key, str) and key.isascii()
+           and key.isdecimal() and 1 <= len(key) <= 18]
+    items, unavailable, subtotal = [], [], Decimal("0.00")
     for artwork in Artwork.objects.filter(id__in=ids).select_related("image"):
-        try:
-            qty = int(raw.get(str(artwork.pk), 0))
-        except (ValueError, TypeError):
-            qty = 0
-        if not artwork.can_buy or qty <= 0:
+        requested = _safe_cart_quantity(raw.get(str(artwork.pk), 0))
+        if not requested:
             continue
-        qty = min(qty, artwork.available_quantity, 20)
-        total = artwork.selling_price * qty
-        items.append({"artwork": artwork, "quantity": qty, "total": total})
+        stock = artwork.available_quantity
+        if (not artwork.for_sale or not artwork.available
+                or stock < 1 or artwork.selling_price is None):
+            unavailable.append({
+                "artwork": artwork, "quantity": requested,
+                "reason": ("Currently reserved by another collector" if (
+                    artwork.for_sale and artwork.available and artwork.inventory > 0
+                    and artwork.selling_price is not None
+                ) else "Not currently available for acquisition"),
+            })
+            continue
+        qty = min(requested, stock)
+        price = artwork.selling_price
+        total = price * qty
+        items.append({
+            "artwork": artwork, "quantity": qty,
+            "requested_quantity": requested, "adjusted": qty < requested,
+            "available_quantity": stock, "total": total,
+        })
         subtotal += total
+    return items, subtotal, unavailable
+
+
+def _cart_items(request):
+    items, subtotal, _ = _cart_snapshot(request)
     return items, subtotal
 
 def shop(request):
@@ -157,20 +194,55 @@ def add_to_cart(request, pk):
     if not artwork.can_buy:
         messages.error(request, "This piece is currently unavailable for purchase.")
         return redirect("artwork_detail", slug=artwork.slug)
-    try:
-        quantity = int(request.POST.get("quantity", 1))
-    except (ValueError, TypeError):
-        return HttpResponseBadRequest("Invalid quantity")
-    if quantity < 1 or quantity > 20:
-        return HttpResponseBadRequest("Invalid quantity")
+    quantity = _safe_cart_quantity(request.POST.get("quantity", ""))
+    if not quantity:
+        return HttpResponseBadRequest("Invalid quantity; select a number from 1 to 20.")
     cart = request.session.get("padiki_cart", {})
     if not isinstance(cart, dict):
         cart = {}
-    current = int(cart.get(str(pk), 0))
-    cart[str(pk)] = min(artwork.available_quantity, current + quantity, 20)
+    current = _safe_cart_quantity(cart.get(str(pk), 0))
+    stock = artwork.available_quantity
+    if current + quantity > stock:
+        messages.warning(
+            request, f"Only {stock} of {artwork.title} "
+            "currently available. Adjust your quantity before adding."
+        )
+        return redirect("artwork_detail", slug=artwork.slug)
+    if current + quantity > 20:
+        messages.error(request, "You can request up to 20 of each artwork.")
+        return redirect("artwork_detail", slug=artwork.slug)
+    cart[str(pk)] = current + quantity
     request.session["padiki_cart"] = cart
     request.session.modified = True
     messages.success(request, f"{artwork.title} was added to your collection bag.")
+    return redirect("cart")
+
+
+@require_POST
+def update_cart(request, pk):
+    """Adjust a bag selection, without reserving or silently changing its price."""
+    quantity = _safe_cart_quantity(request.POST.get("quantity", ""))
+    if not quantity:
+        return HttpResponseBadRequest("Invalid quantity; select a number from 1 to 20.")
+    cart = request.session.get("padiki_cart", {})
+    if not isinstance(cart, dict) or not _safe_cart_quantity(cart.get(str(pk), 0)):
+        messages.error(request, "That artwork is no longer in your collection bag.")
+        return redirect("cart")
+    artwork = get_object_or_404(Artwork, pk=pk)
+    if not artwork.can_buy:
+        messages.error(
+            request, "This artwork is no longer available for acquisition. "
+            "You can remove it or browse other original works."
+        )
+        return redirect("cart")
+    stock = artwork.available_quantity
+    if quantity > stock:
+        messages.warning(request, f"Only {stock} of {artwork.title} currently available.")
+        return redirect("cart")
+    cart[str(pk)] = quantity
+    request.session["padiki_cart"] = cart
+    request.session.modified = True
+    messages.success(request, f"Collection bag updated: {artwork.title} × {quantity}.")
     return redirect("cart")
 
 @require_POST
@@ -183,14 +255,20 @@ def remove_from_cart(request, pk):
     return redirect("cart")
 
 def cart_view(request):
-    items, subtotal = _cart_items(request)
-    return render(request, "gallery/cart.html", {"cart_items": items, "subtotal": subtotal})
+    items, subtotal, unavailable = _cart_snapshot(request)
+    response = render(request, "gallery/cart.html", {
+        "cart_items": items, "subtotal": subtotal,
+        "unavailable_items": unavailable,
+    })
+    response["Cache-Control"] = "private, no-store, max-age=0"
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    return response
 
 def checkout(request):
     items, subtotal = _cart_items(request)
     if not items:
-        messages.error(request, "Your collection bag is empty.")
-        return redirect("shop")
+        messages.error(request, "There are no currently available artworks to request. Please review your collection bag.")
+        return redirect("cart")
     if request.method == "POST":
         form = CheckoutForm(request.POST)
         if form.is_valid() and request.user.is_authenticated and form.cleaned_data["email"].strip().lower() != request.user.email.strip().lower():
@@ -204,6 +282,9 @@ def checkout(request):
                     artwork = Artwork.objects.select_for_update().get(pk=entry["artwork"].pk)
                     if not artwork.can_buy or artwork.available_quantity < entry["quantity"]:
                         messages.error(request, "An artwork is no longer available in the requested quantity.")
+                        return redirect("cart")
+                    if artwork.selling_price != entry["artwork"].selling_price:
+                        messages.error(request, "An artwork price changed. Please review the updated collection bag before requesting.")
                         return redirect("cart")
                 order = Order.objects.create(
                     collector=request.user if request.user.is_authenticated else None,
