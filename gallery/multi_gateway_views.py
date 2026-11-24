@@ -156,6 +156,44 @@ def start_gateway(request, provider, reference, token=None):
     return redirect(url)
 
 
+@require_POST
+def check_order_payment(request, reference, token=None):
+    """On-demand, authenticated status refresh. Never starts a new charge.
+
+    A collector can retry after delayed callbacks while the scheduled
+    reconciler independently handles pending payments in the background.
+    """
+    if not _session_access(request, reference, token):
+        raise Http404
+    order = get_object_or_404(Order, reference=reference)
+    if order.status in ("paid", "fulfilled"):
+        messages.success(request, "Your payment has already been verified.")
+        return _order_redirect(request, reference, token)
+    if order.status != "confirmed":
+        messages.info(request, "There is no payment awaiting verification for this order.")
+        return _order_redirect(request, reference, token)
+    attempt = order.payment_attempts.filter(status="initiated").order_by("-created_at").first()
+    if attempt is None:
+        messages.info(request, "No checkout payment is awaiting verification.")
+        return _order_redirect(request, reference, token)
+    if not gateway_ready(attempt.provider):
+        messages.warning(request, "Payment verification is temporarily unavailable. Please contact the gallery.")
+        return _order_redirect(request, reference, token)
+    # Avoid repeated provider requests from rapid taps; background reconciliation
+    # still runs even if this visitor has closed the page.
+    if not cache.add("padiki-manual-payment-check:" + attempt.reference, True, timeout=20):
+        messages.info(request, "A recent status check is still in progress. Please try again shortly.")
+        return _order_redirect(request, reference, token)
+    verified = (reconcile_attempt(attempt.reference) if attempt.provider == "hubtel"
+                else verify_gateway_attempt(attempt))
+    order.refresh_from_db()
+    if verified and order.status in ("paid", "fulfilled"):
+        messages.success(request, "Payment verified. Thank you for collecting with Padiki.")
+    else:
+        messages.info(request, "Payment is not yet confirmed. If you completed checkout, please allow time for the provider to confirm it. Do not pay again.")
+    return _order_redirect(request, reference, token)
+
+
 @require_GET
 def gateway_return(request, provider, reference):
     """A browser return is untrusted; perform an authenticated provider lookup."""
