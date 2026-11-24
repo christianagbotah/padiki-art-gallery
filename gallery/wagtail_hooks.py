@@ -53,3 +53,11 @@ def gallery_desks_menu():
         ]),
         icon_name="cog", order=850,
     )
+
+
+@hooks.register("construct_homepage_panels")
+def gallery_action_queue_home(request, panels):
+    """Add an in-app action list only for users with relevant desk access."""
+    from .staff_action_queue import GalleryActionQueuePanel, permitted_sections
+    if permitted_sections(request.user):
+        panels.append(GalleryActionQueuePanel(request.user))

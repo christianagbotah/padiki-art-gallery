@@ -1,0 +1,27 @@
+<section class="padiki-ops-home" aria-labelledby="padiki-ops-heading">
+  <div class="padiki-ops-head">
+    <div>
+      <p class="padiki-ops-eyebrow">Padiki Art Gallery · Restricted staff workspace</p>
+      <h2 id="padiki-ops-heading">Your gallery action queue.</h2>
+      <p>These live counts highlight work needing human follow-up. No payment, email, refund, or inventory action is initiated here.</p>
+    </div>
+    {% if padiki_has_finance %}
+      <a href="/ops/readiness/" class="padiki-ops-all">Launch readiness <span aria-hidden="true">↗</span></a>
+    {% endif %}
+  </div>
+  <div class="padiki-ops-cards">
+    {% for item in padiki_action_items %}
+      <a class="padiki-ops-card" href="{{ item.url }}">
+        <span class="padiki-ops-category">{{ item.group }}</span>
+        <span class="padiki-ops-count">{{ item.count }}</span>
+        <span class="padiki-ops-card-title">{{ item.name }}</span>
+        <span class="padiki-ops-go">Open worklist <span aria-hidden="true">↗</span></span>
+      </a>
+    {% endfor %}
+  </div>
+  {% if padiki_outstanding %}
+    <p class="padiki-ops-footnote">Counts can represent overlapping work items; they are not sales, income, or the number of unique customers. Staff should confirm all changes in the relevant operations desk.</p>
+  {% else %}
+    <p class="padiki-ops-footnote" role="status">No outstanding records matched the checks available to your account. Continue regular verification of the gallery and catalogue.</p>
+  {% endif %}
+</section>

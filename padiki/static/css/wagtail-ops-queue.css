@@ -1,0 +1,20 @@
+/* Padiki native Wagtail dashboard action queue. Scoped to avoid CMS changes. */
+.padiki-ops-home{margin:0 0 3rem;max-width:100%;padding:clamp(20px,3vw,34px);background:linear-gradient(145deg,#252c25,#202621 65%,#303d31);color:#faf4e7;border-radius:6px;box-shadow:0 12px 35px #111b1220}
+.padiki-ops-head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:22px}
+.padiki-ops-head h2{font-family:Georgia,serif;font-size:clamp(28px,3vw,39px);font-weight:500;line-height:1.15;letter-spacing:-.02em;color:#f9f0e1;margin:5px 0 12px}
+.padiki-ops-head p:not(.padiki-ops-eyebrow){font-size:13px;line-height:1.75;color:#dad9ce;max-width:750px;margin:0}
+.padiki-ops-eyebrow{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#dbc18b;font-weight:700;margin:0}
+.padiki-ops-all{flex-shrink:0;display:inline-flex;align-items:center;gap:12px;border-bottom:1px solid #dabd8a;color:#e9ce98;font-size:12px;font-weight:700;padding:9px 0;text-decoration:none}
+.padiki-ops-all:hover,.padiki-ops-all:focus-visible{color:white}
+.padiki-ops-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px}
+.padiki-ops-card{background:#f8f5ed;color:#253027;display:flex;flex-direction:column;min-height:177px;padding:18px 20px;border:1px solid #e2dbc8;border-radius:4px;text-decoration:none;transition:transform .2s,background .2s,border-color .2s}
+.padiki-ops-card:hover{transform:translateY(-2px);background:#fffdf7;border-color:#c39d63;color:#253027}
+.padiki-ops-card:focus-visible{outline:3px solid #e6c88b;outline-offset:3px}
+.padiki-ops-category{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#7e6b4e;font-weight:700}
+.padiki-ops-count{font-family:Georgia,serif;font-size:38px;font-weight:500;line-height:1.3;letter-spacing:-.03em;color:#18271e;font-variant-numeric:tabular-nums;margin:6px 0}
+.padiki-ops-card-title{font-size:13px;line-height:1.5;color:#3f463c;font-weight:650;flex:1}
+.padiki-ops-go{display:block;font-size:11px;font-weight:700;color:#7e6745;margin-top:14px}
+.padiki-ops-footnote{font-size:11px!important;line-height:1.6!important;color:#cfc9ba;margin:19px 0 0!important}
+@media(max-width:700px){.padiki-ops-head{display:block}.padiki-ops-all{margin-top:10px}.padiki-ops-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.padiki-ops-card{min-height:155px;padding:13px 14px}.padiki-ops-count{font-size:30px}.padiki-ops-head h2{font-size:30px}}
+@media(max-width:370px){.padiki-ops-cards{grid-template-columns:1fr}.padiki-ops-card{min-height:130px}}
+@media(prefers-reduced-motion:reduce){.padiki-ops-card{transition:none}.padiki-ops-card:hover{transform:none}}
