@@ -216,3 +216,57 @@ class GatewayRefundTests(TestCase):
         self.assertIn(response.status_code,(302,403))
         self.assertFalse(RefundRequest.objects.exists())
         api.assert_not_called()
+
+    @override_settings(**FW)
+    def test_flutterwave_provider_precision_discrepancy_prevents_refund_acknowledgment(self):
+        attempt=self.attempt("flutterwave")
+        self.attempt_ref=attempt.reference
+        response=self.flutterwave_post()
+        response["data"]["amount_refunded"]=250.004
+        with patch("gallery.gateway_refunds._api",return_value=response) as api:
+            refund,error=start_refund(self.order,attempt,
+                                       "Refund original artwork requested","",self.admin)
+        self.assertEqual(error,"")
+        api.assert_called_once()
+        refund.refresh_from_db()
+        self.order.refresh_from_db()
+        self.assertEqual(refund.status,"review")
+        self.assertEqual(self.order.status,"refund_pending")
+        self.assertFalse(refund.verified_at)
+
+    @override_settings(**FW)
+    def test_flutterwave_refund_verification_rejects_overprecision_and_nonfinite_values(self):
+        from gallery.gateway_refunds import _as_amount
+        self.assertEqual(_as_amount("250.00"),Decimal("250.00"))
+        self.assertEqual(_as_amount(250),Decimal("250"))
+        for invalid in ("NaN","Infinity","-Infinity",True,"-250.00"):
+            with self.subTest(value=invalid):
+                self.assertIsNone(_as_amount(invalid))
+        self.assertNotEqual(_as_amount("250.004"),Decimal("250.00"))
+
+        attempt=self.attempt("flutterwave")
+        self.attempt_ref=attempt.reference
+        with patch("gallery.gateway_refunds._api",return_value=self.flutterwave_post()):
+            refund,_=start_refund(self.order,attempt,
+                                   "Request refund for original art","",self.admin)
+        self.assertEqual(refund.status,"submitted")
+        for wrong_refund in (250.004,249.999,"NaN","Infinity",-250):
+            with self.subTest(refund_amount=wrong_refund):
+                def response(provider,path,data=None):
+                    return (self.flutterwave_lookup(amount=wrong_refund)
+                            if path.startswith("/v3/refunds/")
+                            else self.flutterwave_sale())
+                with patch("gallery.gateway_refunds._api",side_effect=response):
+                    self.assertFalse(reconcile_refund(refund))
+        def wrong_original_sale(provider,path,data=None):
+            return (self.flutterwave_lookup()
+                    if path.startswith("/v3/refunds/")
+                    else self.flutterwave_sale(amount=250.004))
+        with patch("gallery.gateway_refunds._api",side_effect=wrong_original_sale):
+            self.assertFalse(reconcile_refund(refund))
+        refund.refresh_from_db()
+        attempt.refresh_from_db()
+        self.order.refresh_from_db()
+        self.assertEqual(refund.status,"submitted")
+        self.assertEqual(attempt.status,"paid")
+        self.assertEqual(self.order.status,"refund_pending")
