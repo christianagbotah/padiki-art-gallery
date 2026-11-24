@@ -12,7 +12,7 @@ from django.conf import settings
 from .models import PaymentAttempt
 from .payments import settle_verified_payment
 from .order_amounts import approved_checkout_total
-from .checkout_claims import claim_checkout, is_claimed_pending
+from .checkout_claims import claim_checkout, finalize_checkout, is_claimed_pending
 
 log = logging.getLogger(__name__)
 
@@ -143,11 +143,7 @@ def initiate_checkout(attempt):
     if not _valid_checkout_url(provider, url):
         log.warning("%s hosted checkout returned a disallowed URL", provider)
         return None
-    attempt.checkout_url = url
-    attempt.provider_checkout_id = str(external_id)[:128]
-    attempt.status = "initiated"
-    attempt.save(update_fields=["checkout_url", "provider_checkout_id", "status", "updated_at"])
-    return url
+    return finalize_checkout(attempt, url, external_id)
 
 
 def verify_gateway_attempt(attempt, transaction_id=None):
