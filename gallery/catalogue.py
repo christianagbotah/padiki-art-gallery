@@ -11,6 +11,7 @@ from django.db.models import Case, DecimalField, Exists, F, IntegerField, OuterR
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from .models import Artwork, ArtworkReservation, CATEGORY_CHOICES, PaymentAttempt
+from .checkout_claims import INITIATION_CLAIM
 
 
 SORTS = [
@@ -103,7 +104,10 @@ def filtered_catalogue(query_params):
         # Subquery avoids summing reservation rows multiple times when an
         # order has several initiated gateway payment attempts.
         in_flight = PaymentAttempt.objects.filter(
-            order_id=OuterRef("order_line__order_id"), status="initiated"
+            order_id=OuterRef("order_line__order_id")
+        ).filter(
+            Q(status="initiated") |
+            Q(status="pending", provider_checkout_id=INITIATION_CLAIM)
         )
         holds = (
             ArtworkReservation.objects.filter(artwork_id=OuterRef("pk"), state="active")
