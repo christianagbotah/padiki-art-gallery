@@ -132,6 +132,9 @@ def start_gateway(request, provider, reference, token=None):
             messages.warning(request, "An earlier payment request may have reached the provider. The gallery is checking its status; do not start another payment.")
             return _order_redirect(request, reference, token)
         if prior and prior.status == "initiated":
+            if prior.provider != provider:
+                messages.error(request, "This order already has a checkout with another provider. Resume that session or contact the gallery before switching.")
+                return _order_redirect(request, reference, token)
             if not _safe_started(prior):
                 messages.error(request, "Existing checkout needs gallery review; do not pay twice.")
                 return _order_redirect(request, reference, token)
