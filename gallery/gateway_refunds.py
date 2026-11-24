@@ -13,6 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 from .models import Order, PaymentAttempt, RefundRequest, RefundEvent
 from .payment_gateways import _api, _amount_as_subunit, gateway_ready
+from .order_amounts import approved_checkout_total
 
 log = logging.getLogger(__name__)
 FINAL_FLUTTERWAVE = frozenset((
@@ -66,7 +67,7 @@ def _claim_refund(order, attempt, reason, requester):
             return None, "No independently verified payment is available"
         if locked_order.status not in ("paid", "fulfilled"):
             return None, "The order is not eligible for a new refund"
-        if paid.amount != locked_order.subtotal or paid.amount <= 0:
+        if paid.amount != approved_checkout_total(locked_order) or paid.amount <= 0:
             return None, "The verified payment and order totals do not match"
         if not _numeric_id(paid.provider_transaction_id):
             return None, "The provider transaction ID is not verified"
