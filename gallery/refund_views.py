@@ -86,9 +86,23 @@ def confirm_gallery_order(request, reference):
             order.save(update_fields=["status", "updated_at"])
     if any(gateway_ready(code) for code, _ in PaymentAttempt.PROVIDERS) and settings.EMAIL_HOST:
         try:
+            payable = approved_checkout_total(order)
+            if payable is None:
+                instruction = (
+                    "The gallery is preparing your protective packing and shipping "
+                    "quotation. No payment is due until the approved full total "
+                    "appears on your private order page: " + link_for_order(order)
+                )
+            else:
+                instruction = (
+                    "The complete amount approved for secure payment is ₵" +
+                    format(payable, ",.2f") +
+                    ". Review the itemized amount and pay using your private order link: " +
+                    link_for_order(order)
+                )
             send_mail("Padiki Gallery: artwork order " + order.reference,
-              "Your artwork order has been confirmed by Padiki Art Gallery. "
-              "Pay securely using your personal checkout link: " + link_for_order(order) +
+              "Your artwork order has been confirmed by Padiki Art Gallery. " +
+              instruction +
               "\nThis is not a payment receipt. We will confirm payment only after the selected provider verifies it.",
               settings.DEFAULT_FROM_EMAIL, [order.email], fail_silently=False)
         except Exception:
