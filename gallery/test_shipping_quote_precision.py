@@ -2,7 +2,7 @@
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import Client, TestCase, override_settings
 
 from gallery.fulfilment import quote_delivery
 from gallery.models import Order, OrderFulfilment, PaymentAttempt
@@ -89,3 +89,19 @@ class ShippingQuotePrecisionTests(TestCase):
         self.assertIsNone(result)
         self.assertIn("gallery collection", message)
         self.assertFalse(OrderFulfilment.objects.exists())
+
+    @override_settings(PAYSTACK_LIVE_ENABLED=True,
+                       PAYSTACK_SECRET_KEY="testing-only-merchant-key")
+    def test_quoted_delivery_order_never_displays_undisclosed_checkout_button(self):
+        record, error = quote_delivery(self.order, self.staff, "42.50")
+        self.assertEqual(error, "")
+        collector = Client(HTTP_HOST="padikiartgallery.com",
+                           HTTP_X_FORWARDED_PROTO="https")
+        session = collector.session
+        session["padiki_last_order"] = self.order.reference
+        session.save()
+        response = collector.get("/order/" + self.order.reference + "/confirmed/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Delivery requires a separate packaging and shipping quotation.")
+        self.assertContains(response, "₵42.50")
+        self.assertNotContains(response, "Pay with Paystack")
