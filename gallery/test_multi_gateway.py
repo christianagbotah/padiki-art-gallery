@@ -397,8 +397,8 @@ class PadikiTransactionalSMSTests(TestCase):
         body=json.loads(req.data)
         self.assertEqual(body["To"],"233241234567")
         self.assertEqual(body["From"],"PadikiArt")
-        self.assertIn("GHC 230.00",body["Content"])
-        self.assertNotIn("₵",body["Content"])
+        self.assertIn("₵230.00",body["Content"])
+        self.assertNotIn("GHC",body["Content"])
         self.assertEqual(TransactionalSMS.objects.get().status,"sent")
         self.assertEqual(TransactionalSMS.objects.get().provider_message_id,"sms123")
 
