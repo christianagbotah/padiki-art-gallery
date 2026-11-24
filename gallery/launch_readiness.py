@@ -21,6 +21,7 @@ from .payment_gateways import gateway_ready
 from .gateway_refunds import gateway_refund_ready
 from .refunds import is_refund_ready
 from .transactional_sms import is_sms_ready
+from .checkout_claims import INITIATION_CLAIM
 
 
 BACKUP_DIRECTORY = Path("/home/lightworld/backups/padiki-wagtail")
@@ -110,9 +111,12 @@ def readiness_snapshot():
         {"title":"Pending refund review", "count":RefundRequest.objects.filter(status__in=("requested","review","submitted")).count()},
         {"title":"Failed/uncertain SMS notices", "count":TransactionalSMS.objects.filter(status="failed").count()},
         {"title":"New collector enquiries", "count":Enquiry.objects.filter(status="new").count()},
-        {"title":"Old initiated checkouts (over 1 hour)",
-         "count":PaymentAttempt.objects.filter(status="initiated",
-                       created_at__lt=timezone.now()-timedelta(hours=1)).count()},
+        {"title":"Old initiated / uncertain checkouts (over 1 hour)",
+         "count":PaymentAttempt.objects.filter(
+             Q(status="initiated") |
+             Q(status="pending", provider_checkout_id=INITIATION_CLAIM),
+             created_at__lt=timezone.now()-timedelta(hours=1)
+         ).count()},
     ]
     return {
         "cards": cards, "missing_fields": missing, "listed_artworks":sale_count,

@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.conf import settings
 from django.core.mail import send_mail
 from django.db import transaction
+from django.db.models import Q
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import permission_required
 from django.http import HttpResponse, Http404
@@ -20,6 +21,7 @@ from .transactional_sms import is_sms_ready
 from .order_access import link_for_order
 from .reservations import reserve_for_order, release_order_reservations
 from .order_amounts import approved_checkout_total
+from .checkout_claims import INITIATION_CLAIM
 
 @staff_member_required(login_url="/admin/login/")
 @permission_required("gallery.change_order",raise_exception=True)
@@ -39,6 +41,11 @@ def finance_ops(request):
                         "holds":list(order.lines.filter(reservation__state="active").select_related("reservation")),
                         "payment_link":link_for_order(order) if order.status=="confirmed" else "",
                         "payable_total":approved_checkout_total(order),
+                        "payment_needs_review": next((
+                            a for a in order.payment_attempts.all()
+                            if a.status=="pending"
+                            and a.provider_checkout_id==INITIATION_CLAIM
+                        ), None),
                         "can_edit_delivery_quote":(
                             order.fulfilment == "delivery"
                             and order.status in ("pending","confirmed","paid")
@@ -122,7 +129,10 @@ def cancel_unpaid_order(request, reference):
         if order.status not in ("pending","confirmed"):
             messages.error(request,"Paid or fulfilled orders cannot be cancelled here.")
             return redirect("finance_ops")
-        if order.payment_attempts.filter(status__in=["initiated","paid"]).exists():
+        if order.payment_attempts.filter(
+                Q(status__in=("initiated","paid")) |
+                Q(status="pending",provider_checkout_id=INITIATION_CLAIM)
+        ).exists():
             messages.error(request,"Reconcile the payment session before cancelling or releasing the artwork.")
             return redirect("finance_ops")
         released,reason=release_order_reservations(order)

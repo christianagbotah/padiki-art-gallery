@@ -12,6 +12,7 @@ from django.conf import settings
 from .models import PaymentAttempt
 from .payments import settle_verified_payment
 from .order_amounts import approved_checkout_total
+from .checkout_claims import claim_checkout, finalize_checkout, is_claimed_pending
 
 log = logging.getLogger(__name__)
 
@@ -100,6 +101,8 @@ def initiate_checkout(attempt):
     if (attempt.status != "pending" or order.status != "confirmed"
             or attempt.amount != approved_checkout_total(order) or attempt.amount <= 0):
         return None
+    if not claim_checkout(attempt):
+        return None
     base = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
     returned = base + "/payments/" + provider + "/return/" + attempt.reference + "/"
     if provider == "paystack":
@@ -140,18 +143,15 @@ def initiate_checkout(attempt):
     if not _valid_checkout_url(provider, url):
         log.warning("%s hosted checkout returned a disallowed URL", provider)
         return None
-    attempt.checkout_url = url
-    attempt.provider_checkout_id = str(external_id)[:128]
-    attempt.status = "initiated"
-    attempt.save(update_fields=["checkout_url", "provider_checkout_id", "status", "updated_at"])
-    return url
+    return finalize_checkout(attempt, url, external_id)
 
 
 def verify_gateway_attempt(attempt, transaction_id=None):
     """Fetch provider status and check transaction identity and exact amount."""
     provider = attempt.provider
     if (provider not in ("paystack","flutterwave") or not gateway_ready(provider)
-            or attempt.status not in ("initiated","paid")):
+            or not (attempt.status in ("initiated","paid")
+                    or is_claimed_pending(attempt))):
         return False
     if attempt.status == "paid":
         return True

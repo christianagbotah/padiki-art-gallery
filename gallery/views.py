@@ -18,6 +18,7 @@ from .rate_controls import allow_request
 from .catalogue import filtered_catalogue
 from .models import Artwork, CATEGORY_CHOICES, Enquiry, Order, OrderLine
 from .order_amounts import approved_checkout_total
+from .checkout_claims import INITIATION_CLAIM, is_claimed_pending
 
 logger = logging.getLogger(__name__)
 
@@ -241,11 +242,14 @@ def order_complete(request, reference):
     order = get_object_or_404(Order, reference=reference)
     # A page read never calls a payment provider; only the authenticated
     # customer status POST, the return/webhook, or scheduled reconciliation does.
-    current = order.payment_attempts.filter(status="initiated").order_by("-created_at").first()
+    current = order.payment_attempts.filter(
+        Q(status="initiated") | Q(status="pending", provider_checkout_id=INITIATION_CLAIM)
+    ).order_by("-created_at").first()
     response = render(request, "gallery/order_complete.html", {
         "order": order,
         "hubtel_ready": is_ready(), "available_gateways": available_gateways(),
         "payment_started": current is not None and order.status != "paid",
+        "payment_review": bool(current and is_claimed_pending(current)),
         "payable_total": approved_checkout_total(order),
         "fulfilment_record": getattr(order, "fulfilment_record", None),
         "certificates": [getattr(line,"authenticity_certificate",None) for line in order.lines.all()],
@@ -261,9 +265,12 @@ def secure_order(request, reference, token):
     if not validate_link_token(reference, token):
         raise Http404
     order = get_object_or_404(Order, reference=reference)
-    current = order.payment_attempts.filter(status="initiated").order_by("-created_at").first()
+    current = order.payment_attempts.filter(
+        Q(status="initiated") | Q(status="pending", provider_checkout_id=INITIATION_CLAIM)
+    ).order_by("-created_at").first()
     response = render(request, "gallery/order_complete.html", {
         "order":order,"hubtel_ready":is_ready(),"available_gateways":available_gateways(),"payment_started":current is not None and order.status != "paid",
+        "payment_review":bool(current and is_claimed_pending(current)),
         "payable_total": approved_checkout_total(order),
         "secure_token":token,
         "fulfilment_record": getattr(order, "fulfilment_record", None),
