@@ -22,6 +22,7 @@ from .reservations import check_reservations
 from .payment_gateways import (available_gateways, gateway_ready,
                                initiate_checkout, verify_gateway_attempt)
 from .payments import create_checkout, reconcile_attempt
+from .order_amounts import approved_checkout_total
 
 log = logging.getLogger(__name__)
 VALID_REFERENCE = re.compile(r"PA-[A-F0-9]{24}\Z")
@@ -94,8 +95,11 @@ def start_gateway(request, provider, reference, token=None):
     if not _session_access(request, reference, token):
         raise Http404
     order = get_object_or_404(Order, reference=reference)
-    if order.status != "confirmed" or order.fulfilment != "pickup":
+    if order.status != "confirmed":
         messages.error(request, "Gallery confirmation is required before secure payment.")
+        return _order_redirect(request, reference, token)
+    if approved_checkout_total(order) is None:
+        messages.error(request, "Your delivery quotation must be approved before secure payment.")
         return _order_redirect(request, reference, token)
     if not gateway_ready(provider):
         messages.error(request, "This payment provider is not yet enabled for Padiki.")
@@ -112,6 +116,10 @@ def start_gateway(request, provider, reference, token=None):
         locked = Order.objects.select_for_update().get(pk=order.pk)
         if locked.status != "confirmed":
             messages.error(request, "This order is no longer awaiting payment.")
+            return _order_redirect(request, reference, token)
+        payable = approved_checkout_total(locked)
+        if payable is None:
+            messages.error(request, "A complete delivery quotation is required before checkout.")
             return _order_redirect(request, reference, token)
         if locked.payment_attempts.filter(status__in=("paid","refunded")).exists():
             messages.error(request, "This order has already been processed.")
@@ -140,12 +148,12 @@ def start_gateway(request, provider, reference, token=None):
             prior.save(update_fields=["status", "updated_at"])
             prior = None
         attempt = prior or PaymentAttempt.objects.create(
-            order=locked, amount=locked.subtotal, provider=provider
+            order=locked, amount=payable, provider=provider
         )
     # The network request is outside the DB transaction; reference is reused
     # for a safe retry instead of creating multiple sessions.
-    if attempt.amount != order.subtotal:
-        messages.error(request, "Order total changed. Contact the gallery.")
+    if attempt.amount != approved_checkout_total(Order.objects.get(pk=order.pk)):
+        messages.error(request, "The approved payment total changed. Contact the gallery.")
         return _order_redirect(request, reference, token)
     url = create_checkout(attempt) if provider == "hubtel" else initiate_checkout(attempt)
     if not url:

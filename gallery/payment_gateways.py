@@ -11,6 +11,7 @@ from urllib import error as urlerror, request as urlrequest, parse as urlparse
 from django.conf import settings
 from .models import PaymentAttempt
 from .payments import settle_verified_payment
+from .order_amounts import approved_checkout_total
 
 log = logging.getLogger(__name__)
 
@@ -97,8 +98,7 @@ def initiate_checkout(attempt):
         return None
     order = attempt.order
     if (attempt.status != "pending" or order.status != "confirmed"
-            or order.fulfilment != "pickup"
-            or attempt.amount != order.subtotal or attempt.amount <= 0):
+            or attempt.amount != approved_checkout_total(order) or attempt.amount <= 0):
         return None
     base = settings.WAGTAILADMIN_BASE_URL.rstrip("/")
     returned = base + "/payments/" + provider + "/return/" + attempt.reference + "/"

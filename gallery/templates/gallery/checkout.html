@@ -14,6 +14,6 @@
     </form>
   </div>
   <aside class="summary-box"><h2>Your artworks</h2>{% for entry in cart_items %}<div class="summary-row"><span>{{ entry.artwork.title|title }} × {{ entry.quantity }}</span><span>₵{{ entry.total|floatformat:2|intcomma }}</span></div>{% endfor %}
-    <div class="summary-row total"><span>Subtotal</span><span>₵{{ subtotal|floatformat:2|intcomma }}</span></div><p class="note">Delivery cost, where applicable, will be quoted separately. This is not a payment receipt.</p></aside>
+    <div class="summary-row total"><span>Subtotal</span><span>₵{{ subtotal|floatformat:2|intcomma }}</span></div><p class="note">For delivery orders, protective packing and shipping are quoted by the gallery and added to the full amount before a secure payment is offered. No payment is taken at this request step.</p></aside>
 </div></section>
 {% endblock %}

@@ -92,7 +92,7 @@ class ShippingQuotePrecisionTests(TestCase):
 
     @override_settings(PAYSTACK_LIVE_ENABLED=True,
                        PAYSTACK_SECRET_KEY="testing-only-merchant-key")
-    def test_quoted_delivery_order_never_displays_undisclosed_checkout_button(self):
+    def test_quoted_delivery_order_displays_approved_total_before_checkout(self):
         record, error = quote_delivery(self.order, self.staff, "42.50")
         self.assertEqual(error, "")
         collector = Client(HTTP_HOST="padikiartgallery.com",
@@ -102,6 +102,7 @@ class ShippingQuotePrecisionTests(TestCase):
         session.save()
         response = collector.get("/order/" + self.order.reference + "/confirmed/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Delivery requires a separate packaging and shipping quotation.")
+        self.assertContains(response, "approved this delivery quotation")
         self.assertContains(response, "₵42.50")
-        self.assertNotContains(response, "Pay with Paystack")
+        self.assertContains(response, "₵532.50")
+        self.assertContains(response, "Pay with Paystack")

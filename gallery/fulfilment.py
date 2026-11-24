@@ -61,10 +61,11 @@ def update_fulfilment(order, actor, next_status, details):
 
 
 def quote_delivery(order, actor, amount):
-    """Informational shipping quote, separate from the artwork checkout amount.
+    """Approve a shipping quote for inclusion in the eventual hosted checkout.
 
     Never silently round a different price or change a finished/cancelled order.
-    Quotes are NOT evidence of shipping payment or authorization to dispatch.
+    Approved quotes freeze when a checkout attempt exists. Neither approval nor
+    a checkout redirect is proof of verified payment or authority to dispatch.
     """
     if not (actor.is_staff and actor.is_active and actor.has_perm("gallery.change_order")):
         return None, "Gallery staff permissions required."
@@ -85,6 +86,9 @@ def quote_delivery(order, actor, amount):
             return None, "Delivery quotes do not apply to gallery collection."
         if locked_order.status not in ("pending", "confirmed", "paid"):
             return None, "A completed, cancelled or refunding order cannot be requoted."
+        if locked_order.payment_attempts.filter(
+                status__in=("pending", "initiated", "paid", "refunded")).exists():
+            return None, "The checkout total is frozen once a payment attempt exists."
         record, _ = OrderFulfilment.objects.select_for_update().get_or_create(order=locked_order)
         if record.status in ("shipped", "collected", "delivered"):
             return None, "Dispatched or completed artwork shipping cannot be requoted."

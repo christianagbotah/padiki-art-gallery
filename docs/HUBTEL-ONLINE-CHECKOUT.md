@@ -4,13 +4,13 @@ Specification: user-provided Hubtel Online Checkout API updated 12 October 2026 
 
 ## Live processing flow
 
-1. Gallery confirms a reserved original artwork pickup order.
+1. Gallery confirms a reserved original artwork order. Collection orders charge the artwork subtotal; delivery orders must first receive a finite, exact-cent, staff-approved protective packing and shipping quote. The quoted delivery charge is included in the full hosted checkout total.
 2. Customer starts payment from an authorised order page. A unique Padiki payment attempt reference (max 32 characters) is created.
 3. Server sends a merchant-authenticated POST to https://payproxyapi.hubtel.com/items/initiate with JSON totalAmount, description, callbackUrl, returnUrl, cancellationUrl, merchantAccountNumber, clientReference, and optional payee contact fields.
 4. A successful 0000 response must include matching clientReference and an HTTPS pay.hubtel.com checkoutUrl. The visitor is redirected to that hosted URL. API redirects are disabled to protect merchant Basic credentials.
 5. Browser return and callback are **untrusted**. A callback at /payments/hubtel/callback/ only triggers an independent payment status check.
 6. Mandatory GET https://api-txnstatus.hubtel.com/transactions/{collection_account}/status?clientReference={attempt_reference} with merchant Basic authorization. Response must have 0000 and exact clientReference, Paid status, exact amount and GHS currency when provided (Hubtel may return null currencyCode). Never mark paid from the callback body alone.
-7. On authenticated Paid status, row locks settle the order once and consume the stock reservation once. Unpaid, Refunded, status mismatches and provider errors never reduce inventory.
+7. On authenticated Paid status, row locks settle the order once and consume the stock reservation once. The verified provider amount MUST match the approved artwork subtotal plus shipping quote for delivery orders, not just the artwork subtotal. Once a payment attempt is created, the quote is frozen; an out-of-band change invalidates settlement until resolved by staff. Unpaid, Refunded, mismatched and provider errors never reduce inventory.
 8. The scheduled reconcile_payments command checks initiated payment attempts older than **five minutes**. Production padiki-wagtail-reconcile.timer must be active.
 
 ## Padiki merchant setup
@@ -33,4 +33,4 @@ Cancellation: same return URL, where status check determines the true result.
 
 Use a real **Padiki-owned Hubtel merchant account**; never copy the Variety Groceries merchant account, keys or phone. Verify outbound IP whitelisting, checkout initiation, correct hosted URL, callback receipt, paid/unpaid status lookup, canceled checkout, forged callback, replay, wrong reference/currency/amount, delayed transaction, stock reservation and idempotent settlement.
 
-Only an explicitly authorized, controlled real-money test can certify checkout. Keep live payment and refund toggles off until this sign-off; unit tests and a green GitHub CI are insufficient. Existing Paystack, Flutterwave, Wagtail CMS and watermark policies are not changed by this integration hardening.
+Test both gallery collection and a quoted delivery purchase: the collector must see the full total BEFORE leaving the gallery, all three providers must charge exactly that approved amount when configured, and any full refund must reconcile the same original amount. Only an explicitly authorized, controlled real-money test can certify checkout. Keep live payment and refund toggles off until this sign-off; unit tests and a green GitHub CI are insufficient. Existing Paystack, Flutterwave, Wagtail CMS and watermark policies are not changed by this integration hardening.

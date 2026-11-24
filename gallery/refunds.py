@@ -15,6 +15,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from .models import Order, PaymentAttempt, RefundEvent, RefundRequest
 from .payments import credentials_ready, _request, status_lookup, amount_matches
+from .order_amounts import approved_checkout_total
 
 log = logging.getLogger(__name__)
 REFUNDABLE_METHODS = {"mobilemoney", "mobile_money", "momo"}
@@ -25,6 +26,8 @@ def is_refund_ready():
 def refund_eligibility(attempt):
     if not attempt or attempt.status != "paid" or not attempt.verified_at:
         return False, "No independently verified payment"
+    if attempt.amount <= 0 or attempt.amount != approved_checkout_total(attempt.order):
+        return False, "Verified payment and approved order total do not match"
     if attempt.provider in ("paystack", "flutterwave"):
         from .gateway_refunds import gateway_refund_ready
         if not gateway_refund_ready(attempt.provider):
@@ -33,8 +36,6 @@ def refund_eligibility(attempt):
             return False, "The order is not eligible for a refund"
         if not re.fullmatch(r"[0-9]{1,20}", attempt.provider_transaction_id or ""):
             return False, "Missing verified provider transaction ID"
-        if attempt.amount <= 0 or attempt.amount != attempt.order.subtotal:
-            return False, "Payment amount and order total do not match"
         return True, ""
     if attempt.provider != "hubtel":
         return False, "Unsupported payment provider"

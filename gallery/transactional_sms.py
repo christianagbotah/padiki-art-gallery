@@ -69,6 +69,11 @@ def send_verified_order_sms(order_id):
     if not target:
         return False
     order, phone = target
+    verified_amount = order.payment_attempts.filter(
+        status="paid", verified_at__isnull=False
+    ).order_by("-verified_at").values_list("amount", flat=True).first()
+    if verified_amount is None:
+        return False
     with transaction.atomic():
         notice, _ = TransactionalSMS.objects.get_or_create(
             order=order, event="payment_verified"
@@ -83,7 +88,7 @@ def send_verified_order_sms(order_id):
         notice.save(update_fields=["status", "last_error", "updated_at"])
 
     content = (
-        f"Padiki Art Gallery: Payment of GHC {order.subtotal:,.2f} "
+        f"Padiki Art Gallery: Payment of ₵{verified_amount:,.2f} "
         f"for artwork order {order.reference} has been verified. "
         "The gallery will contact you about collection or delivery."
     )

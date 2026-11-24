@@ -21,7 +21,16 @@
       <tr>
         <td><strong>{{ row.order.reference }}</strong><small>{{ row.order.created_at|date:"j M Y, H:i" }}</small></td>
         <td>{{ row.order.customer_name }}<small>{{ row.order.email }}</small></td>
-        <td>₵{{ row.order.subtotal|floatformat:2|intcomma }}</td>
+        <td>₵{{ row.order.subtotal|floatformat:2|intcomma }}<small>Artwork subtotal</small>
+          {% if row.order.fulfilment == "delivery" %}
+            {% if row.fulfilment and row.fulfilment.shipping_quote != None %}
+              <small>Approved delivery: ₵{{ row.fulfilment.shipping_quote|floatformat:2|intcomma }}</small>
+              <strong>Payable total: ₵{{ row.payable_total|floatformat:2|intcomma }}</strong>
+            {% else %}
+              <small>Delivery quote required before checkout</small>
+            {% endif %}
+          {% endif %}
+        </td>
         <td><span class="finance-state">{{ row.order.get_status_display }}</span>{% if row.order.status == "pending" %}<form class="confirm-order-form" method="post" action="{% url 'ops_confirm_order' row.order.reference %}">{% csrf_token %}<label><small>Type order reference</small><input name="confirm" type="text" required placeholder="{{ row.order.reference }}" autocomplete="off"></label><button type="submit" class="filter-button">Confirm artwork</button></form>{% elif row.payment_link %}<a class="text-link" href="{{ row.payment_link }}" rel="noopener" target="_blank">Customer payment link ↗</a>{% endif %}</td>
         <td>
           {% if row.attempt %}

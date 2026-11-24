@@ -1,4 +1,7 @@
 """Collector services: public certificate verification and staff issuance/fulfilment."""
+import logging
+from django.conf import settings
+from django.core.mail import send_mail
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import permission_required
@@ -10,7 +13,10 @@ from .certificates import issue_certificate, revoke_certificate
 from .certificate_pdf import create_certificate_pdf
 from .fulfilment import quote_delivery, update_fulfilment
 from .models import AuthenticityCertificate, Order, OrderLine, OrderFulfilment
-from .order_access import validate_link_token
+from .order_access import validate_link_token, link_for_order
+from .order_amounts import approved_checkout_total
+
+log = logging.getLogger(__name__)
 
 
 @require_GET
@@ -109,5 +115,22 @@ def set_delivery_quote(request, order_reference):
     if error:
         messages.error(request, error)
     else:
-        messages.success(request, "Delivery quotation saved. It is not included in online artwork payment.")
+        messages.success(request, "Approved delivery amount is now included in the collector's total checkout price.")
+        total = approved_checkout_total(order)
+        if settings.EMAIL_HOST and order.status == "confirmed" and total is not None:
+            try:
+                send_mail(
+                    "Padiki Art Gallery: approved delivery quotation " + order.reference,
+                    "The gallery has approved a delivery quotation of ₵" +
+                    format(record.shipping_quote, ",.2f") +
+                    ". Your complete artwork and delivery total is ₵" +
+                    format(total, ",.2f") +
+                    ". Review your private order and available secure payment options: " +
+                    link_for_order(order) +
+                    "\nThis message is not a payment receipt. Artwork is dispatched only after provider verification.",
+                    settings.DEFAULT_FROM_EMAIL, [order.email], fail_silently=False,
+                )
+            except Exception:
+                log.warning("Delivery quotation email failed for order %s", order.reference)
+                messages.warning(request, "Quote saved, but the collector email could not be delivered.")
     return redirect("finance_ops")

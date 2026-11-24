@@ -19,6 +19,7 @@ from .payment_gateways import gateway_ready
 from .transactional_sms import is_sms_ready
 from .order_access import link_for_order
 from .reservations import reserve_for_order, release_order_reservations
+from .order_amounts import approved_checkout_total
 
 @staff_member_required(login_url="/admin/login/")
 @permission_required("gallery.change_order",raise_exception=True)
@@ -36,8 +37,18 @@ def finance_ops(request):
                         "fulfilment":getattr(order, "fulfilment_record", None),
                         "lines":list(order.lines.all()),
                         "holds":list(order.lines.filter(reservation__state="active").select_related("reservation")),
-                        "payment_link":link_for_order(order) if order.status=="confirmed" else ""})
-    return render(request,"gallery/finance_ops.html",{
+                        "payment_link":link_for_order(order) if order.status=="confirmed" else "",
+                        "payable_total":approved_checkout_total(order),
+                        "can_edit_delivery_quote":(
+                            order.fulfilment == "delivery"
+                            and order.status in ("pending","confirmed","paid")
+                            and not any(a.status in ("pending","initiated","paid","refunded")
+                                        for a in order.payment_attempts.all())
+                            and (getattr(order, "fulfilment_record", None) is None
+                                 or getattr(order.fulfilment_record, "status", "awaiting")
+                                    not in ("shipped","collected","delivered"))
+                        )})
+    response = render(request,"gallery/finance_ops.html",{
         "rows":results,"pending_refunds":pending,
         "refund_enquiries":Enquiry.objects.filter(source="refund").order_by("-created_at")[:30],
         "payment_ready":is_ready(),
@@ -46,6 +57,9 @@ def finance_ops(request):
         "refund_status": [(name, is_refund_ready() if code == "hubtel" else gateway_refund_ready(code))
                           for code,name in PaymentAttempt.PROVIDERS]
     })
+    response["Cache-Control"] = "private, no-store, max-age=0"
+    response["X-Robots-Tag"] = "noindex, nofollow"
+    return response
 
 @staff_member_required(login_url="/admin/login/")
 @permission_required("gallery.change_order", raise_exception=True)
@@ -72,9 +86,23 @@ def confirm_gallery_order(request, reference):
             order.save(update_fields=["status", "updated_at"])
     if any(gateway_ready(code) for code, _ in PaymentAttempt.PROVIDERS) and settings.EMAIL_HOST:
         try:
+            payable = approved_checkout_total(order)
+            if payable is None:
+                instruction = (
+                    "The gallery is preparing your protective packing and shipping "
+                    "quotation. No payment is due until the approved full total "
+                    "appears on your private order page: " + link_for_order(order)
+                )
+            else:
+                instruction = (
+                    "The complete amount approved for secure payment is ₵" +
+                    format(payable, ",.2f") +
+                    ". Review the itemized amount and pay using your private order link: " +
+                    link_for_order(order)
+                )
             send_mail("Padiki Gallery: artwork order " + order.reference,
-              "Your artwork order has been confirmed by Padiki Art Gallery. "
-              "Pay securely using your personal checkout link: " + link_for_order(order) +
+              "Your artwork order has been confirmed by Padiki Art Gallery. " +
+              instruction +
               "\nThis is not a payment receipt. We will confirm payment only after the selected provider verifies it.",
               settings.DEFAULT_FROM_EMAIL, [order.email], fail_silently=False)
         except Exception:
