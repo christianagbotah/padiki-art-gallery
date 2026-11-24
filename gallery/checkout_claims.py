@@ -39,3 +39,27 @@ def claim_checkout(attempt):
         current.save(update_fields=["provider_checkout_id","updated_at"])
     attempt.provider_checkout_id = INITIATION_CLAIM
     return True
+
+
+def finalize_checkout(attempt, checkout_url, external_checkout_id=""):
+    """Persist a hosted URL only if the attempt is STILL unresolved.
+
+    A fast authenticated provider callback can settle an attempt before the
+    initiation HTTP request returns. Never change paid/refunded/cancelled back
+    into initiated when that slower response arrives.
+    """
+    with transaction.atomic():
+        order = Order.objects.select_for_update().get(pk=attempt.order_id)
+        current = PaymentAttempt.objects.select_for_update().get(pk=attempt.pk)
+        if (not is_claimed_pending(current) or order.status != "confirmed"
+                or current.amount != approved_checkout_total(order)):
+            return None
+        current.checkout_url = checkout_url
+        current.provider_checkout_id = str(external_checkout_id or "")[:128]
+        current.status = "initiated"
+        current.save(update_fields=["checkout_url", "provider_checkout_id",
+                                    "status", "updated_at"])
+        attempt.checkout_url = current.checkout_url
+        attempt.provider_checkout_id = current.provider_checkout_id
+        attempt.status = current.status
+    return checkout_url
