@@ -9,7 +9,7 @@ from django.db.models.functions import TruncDate
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
-from .models import Artwork, Order, OrderLine, RefundRequest, CommissionRequest, CollectorWishlist, CollectorProfile, GalleryViewingRequest, Enquiry
+from .models import Artwork, Order, OrderLine, PaymentAttempt, RefundRequest, CommissionRequest, CollectorWishlist, CollectorProfile, GalleryViewingRequest, Enquiry
 
 PERIODS = {7:"7 days",30:"30 days",90:"90 days",365:"12 months"}
 FINANCIAL_STATES = ("paid","fulfilled","refund_pending")
@@ -31,7 +31,11 @@ def _metrics(since):
     financial=orders.filter(status__in=FINANCIAL_STATES,
                            payment_attempts__status="paid").distinct()
     paid_count=financial.count()
-    paid_total=financial.aggregate(value=Sum("subtotal"))["value"] or Decimal("0.00")
+    # Real collections include the approved shipping charge when applicable.
+    # Artwork subtotal remains separate for catalogue and product reporting.
+    paid_total=(PaymentAttempt.objects.filter(
+        order__in=financial, status="paid", verified_at__isnull=False
+    ).aggregate(value=Sum("amount"))["value"] or Decimal("0.00"))
     refunds=RefundRequest.objects.filter(
         verified_at__gte=since, status="succeeded")
     refunds_total=refunds.aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
@@ -55,8 +59,10 @@ def _metrics(since):
         .order_by("-saves","title").values("title","slug","saves")[:6]
     )
     daily={str(row["day"]):row["total"] or Decimal("0.00") for row in
-           financial.order_by().annotate(day=TruncDate("created_at")).values("day")
-           .annotate(total=Sum("subtotal"))}
+           PaymentAttempt.objects.filter(
+               order__in=financial, status="paid", verified_at__isnull=False
+           ).order_by().annotate(day=TruncDate("order__created_at")).values("day")
+           .annotate(total=Sum("amount"))}
     last_days=[timezone.localdate()-timedelta(days=i) for i in range(13,-1,-1)]
     bars=[{"label":day.strftime("%d %b"),"value":daily.get(day.isoformat(),Decimal("0"))} for day in last_days]
     ceiling=max((b["value"] for b in bars),default=Decimal("0"))
@@ -106,11 +112,19 @@ def export_sales_csv(request):
     response.write("\ufeff")  # Excel UTF-8 BOM
     writer=csv.writer(response)
     writer.writerow(["Order reference","Placed UTC","Fulfilment","Order status",
-                     "Verified provider payment","Artwork subtotal (cedis)"])
-    for order in Order.objects.filter(created_at__gte=since).prefetch_related("payment_attempts").order_by("-created_at"):
-        verified=order.status in FINANCIAL_STATES and any(
-            p.status=="paid" for p in order.payment_attempts.all())
+                     "Verified provider payment","Artwork subtotal (cedis)",
+                     "Approved delivery (cedis)","Verified collection (cedis)"])
+    for order in Order.objects.filter(created_at__gte=since).prefetch_related(
+            "payment_attempts", "fulfilment_record").order_by("-created_at"):
+        paid=next((p for p in order.payment_attempts.all()
+                   if p.status=="paid" and p.verified_at is not None),None)
+        verified=order.status in FINANCIAL_STATES and paid is not None
+        fulfilment=getattr(order,"fulfilment_record",None)
+        shipping=(fulfilment.shipping_quote if fulfilment and order.fulfilment=="delivery"
+                  else None)
         writer.writerow([order.reference,order.created_at.isoformat(),order.fulfilment,
                          order.status,"YES" if verified else "NO",
-                         str(order.subtotal) if verified else "0.00"])
+                         str(order.subtotal) if verified else "0.00",
+                         str(shipping) if verified and shipping is not None else "0.00",
+                         str(paid.amount) if verified else "0.00"])
     return response
