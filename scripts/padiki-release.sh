@@ -109,17 +109,47 @@ for unit in padiki-wagtail.service padiki-wagtail-pg.service \
   systemctl is-active --quiet "$unit" || fail "$unit inactive after deployment"
 done
 
+# systemctl marks gunicorn active before its Python workers finish booting.
+# Avoid a false release failure from Cloudflare's transient 502 in that window.
+info "waiting for local Wagtail health before public smoke checks"
+ready=0
+for attempt in {1..20}; do
+  if curl --silent --fail --max-time 3 \
+      -H 'Host: padikiartgallery.com' \
+      -H 'X-Forwarded-Proto: https' \
+      http://127.0.0.1:8146/healthz/ | grep -q '"status":"ok"'; then
+    ready=1
+    break
+  fi
+  sleep 2
+done
+(( ready == 1 )) || fail "local Wagtail health did not become ready after restart"
+
+# DNS/CDN or upstream transition can briefly outlive the local readiness check.
+# Bounded retries only: sustained failures must still block release sign-off.
+check_public_status() {
+  local path="$1" expected="$2" follow="$3" status="" attempt
+  local -a redirect_args=()
+  [[ "$follow" == "yes" ]] && redirect_args=(-L)
+  for attempt in {1..5}; do
+    status="$(curl --proto '=https' --tlsv1.2 "${redirect_args[@]}" \
+      --silent --show-error -o /dev/null --max-time 25 \
+      -w '%{http_code}' "https://padikiartgallery.com$path" || true)"
+    if [[ "$status" == "$expected" ]]; then
+      printf '  %-36s %s\n' "$path" "$status"
+      return 0
+    fi
+    sleep 2
+  done
+  fail "$path returned HTTP ${status:-000} after 5 checks; expected $expected"
+}
+
 info "smoke-testing canonical HTTPS pages"
 for path in / /journal/ /events/ /artworks/ /shop/ \
   /collections/ /sitemap.xml /healthz/ \
   "/journal/?section=gallery" "/journal/?section=events"; do
-  status="$(curl --proto '=https' --tlsv1.2 -L -sS -o /dev/null \
-    --max-time 25 -w '%{http_code}' "https://padikiartgallery.com$path")"
-  [[ "$status" == "200" ]] || fail "$path returned HTTP $status"
-  printf '  %-36s %s\n' "$path" "$status"
+  check_public_status "$path" 200 yes
 done
-status="$(curl --proto '=https' --tlsv1.2 -sS -o /dev/null --max-time 25 \
-  -w '%{http_code}' "https://padikiartgallery.com/ops/editorial/")"
-[[ "$status" == "302" ]] || fail "private editorial desk returned unexpected HTTP $status"
+check_public_status "/ops/editorial/" 302 no
 info "all health and private-access smoke checks passed"
 info "verified release deployed: $local_sha; backup preserved"
