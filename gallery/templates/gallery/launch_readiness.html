@@ -67,7 +67,7 @@
           <div class="launch-issue"><span>Events missing SEO descriptions</span><strong>{{ events_missing_seo }}</strong></div>
           <div class="launch-issue"><span>Published pages missing SEO descriptions</span><strong>{{ pages_missing_seo }}</strong></div>
         </div>
-        <a class="button" href="/admin/pages/">Open Wagtail page editor <span aria-hidden="true">↗</span></a>
+        <a class="button" href="{% url 'editorial_desk' %}?focus=no_seo">Review missing editorial SEO <span aria-hidden="true">↗</span></a>
       </section>
     </div>
     <div class="section-head launch-section-heading">

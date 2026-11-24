@@ -52,6 +52,7 @@ class EditorialReadinessTests(TestCase):
             title="Verified news report",slug="verified-news-report",
             featured_image=self.cover,
             summary="Source-verified words",body="<p>An archived news report.</p>",
+            search_description="An archived report from Padiki Art Gallery.",
             legacy_wp_id=9002,editorial_kind="news",
         ))
         self.story.save_revision().publish()
@@ -122,6 +123,7 @@ class EditorialReadinessTests(TestCase):
         self.assertEqual(response.context["totals"]["events"], 3)
         self.assertEqual(response.context["totals"]["undated_events"], 1)
         self.assertEqual(response.context["totals"]["no_summary"], 2)
+        self.assertEqual(response.context["totals"]["no_seo"], 5)
         self.assertEqual(response.context["total_matching"], 5)
         self.assertContains(response, "Photographic archive")
         self.assertContains(response, "Edit in Wagtail")
@@ -130,6 +132,10 @@ class EditorialReadinessTests(TestCase):
         self.assertContains(focus, "Undated heritage exhibition 2023")
         self.assertNotContains(focus, "Future workshop")
         self.assertEqual(self.editor.get("/ops/editorial/?focus=photo_only").context["total_matching"], 1)
+        seo = self.editor.get("/ops/editorial/?focus=no_seo")
+        self.assertEqual(seo.context["total_matching"], 5)
+        self.assertContains(seo, "No SEO description")
+        self.assertNotContains(seo, "Verified news report")
         self.assertEqual(self.editor.get("/ops/editorial/?focus=all&q=9002").context["total_matching"], 1)
 
     def test_wagtail_admin_exposes_staff_operations_and_public_pages_render(self):
@@ -155,3 +161,7 @@ class EditorialReadinessTests(TestCase):
         rows = list(csv.DictReader(io.StringIO(filtered.content.decode("utf-8-sig"))))
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["Title"], "Undated heritage exhibition 2023")
+        seo = self.editor.get("/ops/editorial/export/?focus=no_seo")
+        seo_rows = list(csv.DictReader(io.StringIO(seo.content.decode("utf-8-sig"))))
+        self.assertEqual(len(seo_rows), 5)
+        self.assertTrue(all(row["Has SEO description"] == "No" for row in seo_rows))

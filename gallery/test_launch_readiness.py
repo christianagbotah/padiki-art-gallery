@@ -5,6 +5,7 @@ from decimal import Decimal
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
+from wagtail.models import Page
 
 from .launch_readiness import readiness_snapshot
 from .models import Artwork, Enquiry, Order
@@ -88,6 +89,14 @@ class LaunchReadinessTests(TestCase):
         self.assertEqual(snapshot["cards"][3]["status"], "blocked")
         self.assertEqual(snapshot["cards"][4]["status"], "ready")
         self.assertEqual(snapshot["cards"][6]["status"], "needs_work")
+
+    def test_internal_wagtail_root_not_counted_as_public_seo_gap(self):
+        all_missing = Page.objects.live().public().filter(search_description="").count()
+        internal_missing = Page.objects.live().public().filter(
+            depth=1, search_description="").count()
+        snapshot = readiness_snapshot()
+        self.assertEqual(snapshot["pages_missing_seo"], all_missing - internal_missing)
+        self.assertEqual(snapshot["live_pages"], Page.objects.live().public().exclude(depth=1).count())
 
     def test_post_does_not_trigger_actions(self):
         self.client.force_login(self.admin)

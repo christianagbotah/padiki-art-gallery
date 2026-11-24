@@ -70,7 +70,8 @@ def readiness_snapshot():
     smtp = bool(settings.EMAIL_HOST) and settings.EMAIL_BACKEND != "django.core.mail.backends.console.EmailBackend"
     journal = ArticlePage.objects.live().public()
     events = EventPage.objects.live().public()
-    all_pages = Page.objects.live().public()
+    # The Wagtail depth-1 root is an internal routing node, not a public page.
+    all_pages = Page.objects.live().public().exclude(depth=1)
     backup = latest_backup_status()
     verified_sales = PaymentAttempt.objects.filter(status__in=("paid", "refunded"), verified_at__isnull=False).count()
 

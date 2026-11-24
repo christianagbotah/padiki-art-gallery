@@ -15,6 +15,7 @@ FOCUSES = (
     ("photo_only", "Photo-only archives"),
     ("undated_events", "Events without verified dates"),
     ("no_summary", "Stories missing summaries"),
+    ("no_seo", "Entries missing SEO descriptions"),
     ("no_cover", "Entries without a cover image"),
     ("all", "All editorial records"),
 )
@@ -45,7 +46,7 @@ def review_data(search="", focus="needs_attention"):
     result = []
     totals = {
         "articles": 0, "photo_only": 0, "no_summary": 0,
-        "no_cover": 0, "events": 0, "undated_events": 0,
+        "no_cover": 0, "no_seo": 0, "events": 0, "undated_events": 0,
         "events_missing_summary": 0,
     }
     for article in articles:
@@ -53,6 +54,7 @@ def review_data(search="", focus="needs_attention"):
         no_summary = not bool((article.summary or "").strip())
         no_body = not bool(strip_tags(article.body or "").strip())
         no_cover = not article.featured_image_id
+        no_seo = not bool((article.search_description or "").strip())
         photo_only = no_summary and no_body and (not no_cover or article.photo_count > 0)
         if no_summary:
             totals["no_summary"] += 1
@@ -60,6 +62,8 @@ def review_data(search="", focus="needs_attention"):
             totals["photo_only"] += 1
         if no_cover:
             totals["no_cover"] += 1
+        if no_seo:
+            totals["no_seo"] += 1
         flags = []
         if photo_only:
             flags.append("Original photo-only archive")
@@ -67,6 +71,8 @@ def review_data(search="", focus="needs_attention"):
             flags.append("No editor-written summary")
         if no_cover:
             flags.append("No cover photograph")
+        if no_seo:
+            flags.append("No SEO description")
         if no_body and not photo_only:
             flags.append("No article body")
         result.append({
@@ -76,19 +82,22 @@ def review_data(search="", focus="needs_attention"):
             "flags":flags, "editor_url":reverse("wagtailadmin_pages:edit", args=[article.pk]),
             "public_url":article.url, "source_id":article.legacy_wp_id,
             "photo_only":photo_only, "no_summary":no_summary,
-            "no_cover":no_cover, "undated_event":False,
+            "no_cover":no_cover, "no_seo":no_seo, "undated_event":False,
         })
     for event in events:
         totals["events"] += 1
         no_date = event.event_date is None
         no_summary = not bool((event.summary or "").strip())
         no_cover = not event.featured_image_id
+        no_seo = not bool((event.search_description or "").strip())
         if no_date:
             totals["undated_events"] += 1
         if no_summary:
             totals["events_missing_summary"] += 1
         if no_cover:
             totals["no_cover"] += 1
+        if no_seo:
+            totals["no_seo"] += 1
         flags = []
         if no_date:
             flags.append("No verified event date")
@@ -96,6 +105,8 @@ def review_data(search="", focus="needs_attention"):
             flags.append("No event summary")
         if no_cover:
             flags.append("No cover photograph")
+        if no_seo:
+            flags.append("No SEO description")
         result.append({
             "kind":"event", "kind_label":"Event record",
             "title":event.title, "published_on":event.event_date,
@@ -103,7 +114,7 @@ def review_data(search="", focus="needs_attention"):
             "editor_url":reverse("wagtailadmin_pages:edit", args=[event.pk]),
             "public_url":event.url, "source_id":event.legacy_wp_id,
             "photo_only":False, "no_summary":no_summary,
-            "no_cover":no_cover, "undated_event":no_date,
+            "no_cover":no_cover, "no_seo":no_seo, "undated_event":no_date,
         })
     if search:
         term = search.casefold()
@@ -120,6 +131,8 @@ def review_data(search="", focus="needs_attention"):
         result = [row for row in result if row["kind"] == "article" and row["no_summary"]]
     elif focus == "no_cover":
         result = [row for row in result if row["no_cover"]]
+    elif focus == "no_seo":
+        result = [row for row in result if row["no_seo"]]
     return focus, search, totals, result
 
 def _set_private(response):
@@ -156,13 +169,14 @@ def editorial_export(request):
     response.write("\ufeff")
     writer = csv.writer(response)
     writer.writerow(("Kind", "Title", "Section", "Publication / event date",
-                     "Has cover", "Gallery photos", "Review flags",
+                     "Has cover", "Gallery photos", "Has SEO description", "Review flags",
                      "Original WordPress ID", "Public URL", "Wagtail edit URL"))
     for row in rows:
         writer.writerow((
             row["kind"], _safe_csv(row["title"]), _safe_csv(row["kind_label"]),
             row["published_on"].isoformat() if row["published_on"] else "",
             "Yes" if row["image"] else "No", row["photo_count"],
+            "No" if row["no_seo"] else "Yes",
             _safe_csv("; ".join(row["flags"])), row["source_id"] or "",
             "https://padikiartgallery.com" + (row["public_url"] or ""),
             "https://padikiartgallery.com" + row["editor_url"],

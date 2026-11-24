@@ -21,7 +21,7 @@
     <div><span>SUMMARIES TO REVIEW</span><strong>{{ totals.no_summary }}</strong><small>Not provided in original source</small></div>
   </div>
   <aside class="editorial-desk-note"><p class="eyebrow">Editorial policy</p><h3>Respect the original record.</h3><p>Photo-only archives are valid historical content. Confirm names, dates, venues and descriptions against gallery records before publishing additions. Undated event records never appear as upcoming events.</p></aside>
-  <div class="editorial-worklist-head" id="review-list"><p class="eyebrow">Content worklist</p><h2>Review and complete.</h2><p>{{ total_matching }} record{{ total_matching|pluralize }} match your filters.</p></div>
+  <div class="editorial-worklist-head" id="review-list"><p class="eyebrow">Content worklist</p><h2>Review and complete.</h2><p>{{ total_matching }} record{{ total_matching|pluralize }} match your filters. <a href="{% url 'editorial_desk' %}?focus=no_seo">{{ totals.no_seo }} published editorial record{{ totals.no_seo|pluralize }} need SEO descriptions</a>.</p></div>
   <form class="editorial-desk-filters" method="get" action="{% url 'editorial_desk' %}">
     <div><label for="editorial-search">Search title, section or source ID</label><input id="editorial-search" name="q" type="search" maxlength="100" value="{{ search }}" placeholder="Title or WordPress ID"></div>
     <div><label for="editorial-focus">Review focus</label><select id="editorial-focus" name="focus">{% for value,label in filter_options %}<option value="{{ value }}" {% if focus == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>

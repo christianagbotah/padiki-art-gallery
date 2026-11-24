@@ -64,3 +64,9 @@ Anonymous visitors must be redirected to login for /ops/readiness/, /ops/catalog
 ## 6. Commercial launch declaration
 
 Commercial readiness requires recorded staff-approved catalogue facts, signed merchant credentials, live checkout/refund validation, email and SMS delivery, backup freshness, successful GitHub CI, a clean release, and production smoke tests. A functioning public gallery is **not** equivalent to fully activated commercial checkout.
+
+## Editorial SEO completion workflow (24 November 2026)
+
+The staff-only `/ops/editorial/?focus=no_seo` filter now lists published Journal and Event pages missing a Wagtail `search_description`. Its CSV export includes a **Has SEO description** column, with a direct Wagtail edit link for each record. The launch desk excludes the internal Wagtail tree root from counts of public pages missing SEO content and links directly to this filter.
+
+Review historical archives against original source records before writing search descriptions. Do not infer event dates, venues, artist statements, painting provenance or other facts from titles alone. The filter never edits records, sends messages or initiates payments; a default public meta-description is not the same as a curator-approved Wagtail SEO description.
