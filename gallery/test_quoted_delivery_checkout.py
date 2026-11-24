@@ -258,3 +258,45 @@ class QuotedDeliveryCheckoutTests(TestCase):
         self.assertIn("₵385.75",body)
         self.assertIn("/order/"+self.order.reference+"/access/",body)
         self.assertIn("not a payment receipt",body)
+
+    @override_settings(**HUBTEL, HUBTEL_SMS_CLIENT_ID="sms-test-client",
+                       HUBTEL_SMS_CLIENT_SECRET="sms-test-secret",
+                       HUBTEL_SMS_SENDER="PadikiArt", HUBTEL_SMS_ENABLED=True)
+    def test_verified_delivery_sale_sms_uses_complete_checkout_total(self):
+        import json
+        from gallery.transactional_sms import send_verified_order_sms
+        self.approve_quote()
+        attempt=PaymentAttempt.objects.create(
+            order=self.order,provider="hubtel",amount=Decimal("385.75"),status="initiated")
+        with patch("gallery.payments._request",side_effect=self.hubtel_checkout):
+            self.assertTrue(reconcile_attempt(attempt.reference))
+        class FakeResponse:
+            def __enter__(self): return self
+            def __exit__(self,*args): return False
+            def read(self,n): return b'{"status":0,"messageId":"delivery-sms"}'
+        with patch("gallery.transactional_sms.urlrequest.urlopen",
+                   return_value=FakeResponse()) as send:
+            self.assertTrue(send_verified_order_sms(self.order.pk))
+        sent=json.loads(send.call_args.args[0].data)
+        self.assertIn("₵385.75",sent["Content"])
+        self.assertNotIn("₵350.00",sent["Content"])
+
+    @override_settings(**HUBTEL)
+    def test_finance_metrics_and_csv_separate_artwork_shipping_and_total_collections(self):
+        from django.urls import reverse
+        self.approve_quote()
+        attempt=PaymentAttempt.objects.create(
+            order=self.order,provider="hubtel",amount=Decimal("385.75"),status="initiated")
+        with patch("gallery.payments._request",side_effect=self.hubtel_checkout):
+            self.assertTrue(reconcile_attempt(attempt.reference))
+        self.client.force_login(self.staff)
+        response=self.client.get(reverse("sales_insights"))
+        self.assertEqual(response.status_code,200)
+        self.assertEqual(response.context["verified_sales"],Decimal("385.75"))
+        exported=self.client.get(reverse("sales_csv")+"?days=30")
+        self.assertEqual(exported.status_code,200)
+        raw=exported.content.decode("utf-8-sig")
+        self.assertIn("Artwork subtotal (cedis)",raw)
+        self.assertIn("Approved delivery (cedis)",raw)
+        self.assertIn("Verified collection (cedis)",raw)
+        self.assertIn("350.00,35.75,385.75",raw)
