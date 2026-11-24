@@ -137,3 +137,114 @@ class ActiveNavigationRenderingTests(TestCase):
         self.assertIn('class="cart-link"', html)
         self.assertRegex(html, r'<a href="/cart/" class="cart-link"[^>]+aria-current="page"')
         self.assertEqual(self.current_link_labels(html, "site-nav"), [])
+
+    def test_nested_disclosures_keep_all_destinations_and_one_active_link(self):
+        public_groups = {
+            "Discover": ("Collections", "Viewing Rooms", "Art Finder"),
+            "Stories": ("Our Story", "Journal", "Events"),
+            "Connect": ("Viewings", "Commission", "Contact"),
+        }
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        menu = re.search(r'<nav class="site-nav"[^>]*>(.*?)</nav>', html, re.S).group(1)
+        self.assertEqual(
+            re.findall(r'<a class="nav-direct"[^>]*>(.*?)</a>', menu, re.S),
+            ["Art Gallery", "Shop Art", "My gallery"],
+        )
+        groups = re.findall(
+            r'<details class="([^"]*)" data-nav-group>\s*'
+            r'<summary class="nav-parent">\s*([^<]+?)\s*<span[^>]*></span></summary>\s*'
+            r'<div class="nav-submenu[^"]*">(.*?)</div>\s*</details>',
+            menu, re.S,
+        )
+        self.assertEqual(len(groups), 3)
+        for classes, title, body in groups:
+            title = title.strip()
+            self.assertIn(title, public_groups)
+            actual = re.findall(r'<a\b[^>]*>(.*?)</a>', body, re.S)
+            self.assertEqual(tuple(actual), public_groups[title])
+            self.assertNotIn("has-active-child", classes)
+        self.assertNotIn(">Staff <", menu)
+        self.assertIn("css/site-navigation.", html)
+        self.assertIn("js/site-navigation.", html)
+
+    def test_active_parent_and_exact_child_for_nested_pages(self):
+        cases = (
+            ("/collections/", "Discover", "Collections"),
+            ("/exhibitions/", "Discover", "Viewing Rooms"),
+            ("/art-finder/", "Discover", "Art Finder"),
+            ("/about/", "Stories", "Our Story"),
+            ("/journal/", "Stories", "Journal"),
+            ("/events/", "Stories", "Events"),
+            ("/viewing/", "Connect", "Viewings"),
+            ("/commission/", "Connect", "Commission"),
+            ("/contact/", "Connect", "Contact"),
+            ("/shop/", None, "Shop Art"),
+            ("/artworks/", None, "Art Gallery"),
+        )
+        for path, parent, selected in cases:
+            with self.subTest(path=path):
+                # Wagtail editorial pages are populated on production, not in
+                # this isolated SQLite test database. Exercise their mapped
+                # section against the real shared header on a known public URL.
+                editorial = {"/about/": "about", "/journal/": "journal",
+                             "/events/": "events"}
+                if path in editorial:
+                    from unittest.mock import patch
+                    with patch("gallery.navigation.active_section",
+                               return_value=editorial[path]):
+                        response = self.client.get("/artworks/")
+                else:
+                    response = self.client.get(path)
+                self.assertEqual(response.status_code, 200)
+                html = response.content.decode()
+                self.assertEqual(self.current_link_labels(html, "site-nav"), [selected])
+                menu = re.search(r'<nav class="site-nav"[^>]*>(.*?)</nav>', html, re.S).group(1)
+                groups = re.findall(
+                    r'<details class="([^"]*)" data-nav-group>\s*'
+                    r'<summary class="nav-parent">\s*([^<]+?)\s*<span[^>]*></span></summary>',
+                    menu, re.S,
+                )
+                active = [name.strip() for classes, name in groups
+                          if "has-active-child" in classes]
+                self.assertEqual(active, [parent] if parent else [])
+
+    def test_permission_scoped_staff_dropdown_not_visible_to_collectors(self):
+        from django.contrib.auth.models import Permission, User
+
+        anonymous = self.client.get("/")
+        self.assertNotContains(anonymous, ">Staff <")
+        editor = User.objects.create_user(
+            username="padiki-catalogue-nav-test", password="testing-only",
+            is_active=True, is_staff=True,
+        )
+        permission = Permission.objects.get(
+            content_type__app_label="gallery", codename="change_artwork",
+        )
+        editor.user_permissions.add(permission)
+        self.client.force_login(editor)
+        response = self.client.get("/ops/catalogue/")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode()
+        menu = re.search(r'<nav class="site-nav"[^>]*>(.*?)</nav>', html, re.S).group(1)
+        self.assertIn(">Staff <", menu)
+        self.assertIn("nav-group nav-staff has-active-child", menu)
+        self.assertIn('aria-current="page">Catalogue desk', menu)
+        self.assertNotIn(">Finance desk", menu)
+        self.assertNotIn(">Launch desk", menu)
+        self.assertNotIn(">Enquiry desk", menu)
+        superuser = User.objects.create_superuser(
+            username="padiki-admin-nav-test", email="staff@example.invalid",
+            password="testing-only",
+        )
+        self.client.force_login(superuser)
+        admin = self.client.get("/ops/finance/")
+        self.assertEqual(admin.status_code, 200)
+        html = admin.content.decode()
+        menu = re.search(r'<nav class="site-nav"[^>]*>(.*?)</nav>', html, re.S).group(1)
+        self.assertIn('aria-current="page">Finance desk', menu)
+        self.assertIn(">Launch desk", menu)
+        self.assertIn(">Enquiry desk", menu)
+        self.assertIn(">Catalogue desk", menu)
+        self.assertIn("nav-group nav-staff has-active-child", menu)

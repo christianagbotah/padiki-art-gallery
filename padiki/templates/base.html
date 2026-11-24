@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="{% static 'css/art-finder.css' %}">
   <link rel="stylesheet" href="{% static 'css/catalogue-quality.css' %}">
   <link rel="stylesheet" href="{% static 'css/catalogue-intake.css' %}">
+  <link rel="stylesheet" href="{% static 'css/site-navigation.css' %}">
   <link rel="manifest" href="{% static 'site.webmanifest' %}">
   <link rel="apple-touch-icon" href="{% static 'brand/padiki-icon-192.png' %}">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -53,20 +54,51 @@
       </a>
       <button class="mobile-menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" id="menu-toggle" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
       <nav class="site-nav" id="site-nav" aria-label="Main navigation">
-        <a href="{% url 'artworks_archive' %}" {% if nav_section == 'artworks' %}aria-current="page"{% endif %}>Art Gallery</a>
-        <a href="/shop/" {% if nav_section == 'shop' %}aria-current="page"{% endif %}>Shop Art</a>
-        <a href="/collections/" {% if nav_section == 'collections' %}aria-current="page"{% endif %}>Collections</a>
-        <a href="{% url 'exhibitions' %}" {% if nav_section == 'exhibitions' %}aria-current="page"{% endif %}>Viewing Rooms</a>
-        <a href="/about/" {% if nav_section == 'about' %}aria-current="page"{% endif %}>Our Story</a>
-        <a href="/journal/" {% if nav_section == 'journal' %}aria-current="page"{% endif %}>Journal</a>
-        <a href="/events/" {% if nav_section == 'events' %}aria-current="page"{% endif %}>Events</a>
-        <a href="{% url 'viewing_request' %}" {% if nav_section == 'viewings' %}aria-current="page"{% endif %}>Viewings</a>
-        <a href="/commission/" {% if nav_section == 'commission' %}aria-current="page"{% endif %}>Commission</a>
-        <a href="/contact/" {% if nav_section == 'contact' %}aria-current="page"{% endif %}>Contact</a>
-        <a href="{% if request.user.is_authenticated %}{% url 'collector_home' %}{% else %}{% url 'collector_saved' %}{% endif %}" {% if nav_section == 'collector' %}aria-current="page"{% endif %}>My gallery</a>
-        {% if perms.gallery.change_artwork %}<a href="{% url 'catalogue_quality' %}" {% if nav_section == 'catalogue' %}aria-current="page"{% endif %}>Catalogue desk</a>{% endif %}
-        {% if perms.gallery.change_enquiry %}<a href="{% url 'enquiry_ops' %}" {% if nav_section == 'enquiries' %}aria-current="page"{% endif %}>Enquiry desk</a>{% endif %}
-        {% if perms.gallery.change_order %}<a href="{% url 'launch_readiness' %}" {% if nav_section == 'launch' %}aria-current="page"{% endif %}>Launch desk</a><a href="/ops/finance/" {% if nav_section == 'finance' %}aria-current="page"{% endif %}>Finance desk</a>{% endif %}
+        <a class="nav-direct" href="{% url 'artworks_archive' %}" {% if nav_section == 'artworks' and request.path != '/art-finder/' %}aria-current="page"{% endif %}>Art Gallery</a>
+        <a class="nav-direct" href="{% url 'shop' %}" {% if nav_section == 'shop' %}aria-current="page"{% endif %}>Shop Art</a>
+
+        <details class="nav-group{% if nav_section == 'collections' or nav_section == 'exhibitions' or request.path == '/art-finder/' %} has-active-child{% endif %}" data-nav-group>
+          <summary class="nav-parent">Discover <span class="nav-chevron" aria-hidden="true"></span></summary>
+          <div class="nav-submenu">
+            <span class="nav-submenu-title">Explore the collection</span>
+            <a href="{% url 'collections' %}" {% if nav_section == 'collections' %}aria-current="page"{% endif %}>Collections</a>
+            <a href="{% url 'exhibitions' %}" {% if nav_section == 'exhibitions' %}aria-current="page"{% endif %}>Viewing Rooms</a>
+            <a href="{% url 'art_finder' %}" {% if request.path == '/art-finder/' %}aria-current="page"{% endif %}>Art Finder</a>
+          </div>
+        </details>
+
+        <details class="nav-group{% if nav_section == 'about' or nav_section == 'journal' or nav_section == 'events' %} has-active-child{% endif %}" data-nav-group>
+          <summary class="nav-parent">Stories <span class="nav-chevron" aria-hidden="true"></span></summary>
+          <div class="nav-submenu">
+            <span class="nav-submenu-title">The people &amp; the art</span>
+            <a href="/about/" {% if nav_section == 'about' %}aria-current="page"{% endif %}>Our Story</a>
+            <a href="/journal/" {% if nav_section == 'journal' %}aria-current="page"{% endif %}>Journal</a>
+            <a href="/events/" {% if nav_section == 'events' %}aria-current="page"{% endif %}>Events</a>
+          </div>
+        </details>
+
+        <details class="nav-group{% if nav_section == 'viewings' or nav_section == 'commission' or nav_section == 'contact' %} has-active-child{% endif %}" data-nav-group>
+          <summary class="nav-parent">Connect <span class="nav-chevron" aria-hidden="true"></span></summary>
+          <div class="nav-submenu">
+            <span class="nav-submenu-title">Visit &amp; collaborate</span>
+            <a href="{% url 'viewing_request' %}" {% if nav_section == 'viewings' %}aria-current="page"{% endif %}>Viewings</a>
+            <a href="/commission/" {% if nav_section == 'commission' %}aria-current="page"{% endif %}>Commission</a>
+            <a href="/contact/" {% if nav_section == 'contact' %}aria-current="page"{% endif %}>Contact</a>
+          </div>
+        </details>
+
+        <a class="nav-direct" href="{% if request.user.is_authenticated %}{% url 'collector_home' %}{% else %}{% url 'collector_saved' %}{% endif %}" {% if nav_section == 'collector' %}aria-current="page"{% endif %}>My gallery</a>
+        {% if perms.gallery.change_artwork or perms.gallery.change_enquiry or perms.gallery.change_order %}
+        <details class="nav-group nav-staff{% if nav_section == 'catalogue' or nav_section == 'enquiries' or nav_section == 'launch' or nav_section == 'finance' %} has-active-child{% endif %}" data-nav-group>
+          <summary class="nav-parent">Staff <span class="nav-chevron" aria-hidden="true"></span></summary>
+          <div class="nav-submenu nav-submenu-right">
+            <span class="nav-submenu-title">Gallery operations</span>
+            {% if perms.gallery.change_artwork %}<a href="{% url 'catalogue_quality' %}" {% if nav_section == 'catalogue' %}aria-current="page"{% endif %}>Catalogue desk</a>{% endif %}
+            {% if perms.gallery.change_enquiry %}<a href="{% url 'enquiry_ops' %}" {% if nav_section == 'enquiries' %}aria-current="page"{% endif %}>Enquiry desk</a>{% endif %}
+            {% if perms.gallery.change_order %}<a href="{% url 'launch_readiness' %}" {% if nav_section == 'launch' %}aria-current="page"{% endif %}>Launch desk</a><a href="{% url 'finance_ops' %}" {% if nav_section == 'finance' %}aria-current="page"{% endif %}>Finance desk</a>{% endif %}
+          </div>
+        </details>
+        {% endif %}
       </nav>
       <a href="/cart/" class="cart-link" aria-label="View collection bag with {{ cart_count }} item{{ cart_count|pluralize }}" {% if nav_section == "bag" %}aria-current="page"{% endif %}>Bag <span class="cart-count">{{ cart_count }}</span></a>
     </div>
@@ -115,6 +147,7 @@
     </a>
   </nav>
   <script src="{% static 'js/site.js' %}" defer></script>
+  <script src="{% static 'js/site-navigation.js' %}" defer></script>
   <script src="{% static 'js/site-premium.js' %}" defer></script>
   {% block extra_js %}{% endblock %}
 </body>
