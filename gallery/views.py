@@ -319,18 +319,25 @@ def order_complete(request, reference):
     if request.session.get("padiki_last_order") != reference:
         raise Http404
     from .payments import is_ready
-    from .payment_gateways import available_gateways
+    from .payment_gateways import available_gateways, gateway_ready
+    from .multi_gateway_views import _safe_started
     order = get_object_or_404(Order, reference=reference)
     # A page read never calls a payment provider; only the authenticated
     # customer status POST, the return/webhook, or scheduled reconciliation does.
     current = order.payment_attempts.filter(
         Q(status="initiated") | Q(status="pending", provider_checkout_id=INITIATION_CLAIM)
     ).order_by("-created_at").first()
+    resume_attempt = (
+        current if current and current.status == "initiated"
+        and _safe_started(current) and gateway_ready(current.provider)
+        else None
+    )
     response = render(request, "gallery/order_complete.html", {
         "order": order,
         "hubtel_ready": is_ready(), "available_gateways": available_gateways(),
         "payment_started": current is not None and order.status != "paid",
         "payment_review": bool(current and is_claimed_pending(current)),
+        "resume_attempt": resume_attempt,
         "payable_total": approved_checkout_total(order),
         "fulfilment_record": getattr(order, "fulfilment_record", None),
         "certificates": [getattr(line,"authenticity_certificate",None) for line in order.lines.all()],
@@ -342,16 +349,23 @@ def order_complete(request, reference):
 def secure_order(request, reference, token):
     from .order_access import validate_link_token
     from .payments import is_ready
-    from .payment_gateways import available_gateways
+    from .payment_gateways import available_gateways, gateway_ready
+    from .multi_gateway_views import _safe_started
     if not validate_link_token(reference, token):
         raise Http404
     order = get_object_or_404(Order, reference=reference)
     current = order.payment_attempts.filter(
         Q(status="initiated") | Q(status="pending", provider_checkout_id=INITIATION_CLAIM)
     ).order_by("-created_at").first()
+    resume_attempt = (
+        current if current and current.status == "initiated"
+        and _safe_started(current) and gateway_ready(current.provider)
+        else None
+    )
     response = render(request, "gallery/order_complete.html", {
         "order":order,"hubtel_ready":is_ready(),"available_gateways":available_gateways(),"payment_started":current is not None and order.status != "paid",
         "payment_review":bool(current and is_claimed_pending(current)),
+        "resume_attempt":resume_attempt,
         "payable_total": approved_checkout_total(order),
         "secure_token":token,
         "fulfilment_record": getattr(order, "fulfilment_record", None),
