@@ -97,14 +97,16 @@
           </form>
         </details>
       {% endif %}
-      {% if row.order.fulfilment == "delivery" %}
+      {% if row.can_edit_delivery_quote %}
         <details class="admin-delivery"><summary>Quote delivery to {{ row.order.customer_name }}</summary>
           <form method="post" action="{% url 'set_delivery_quote' row.order.reference %}">{% csrf_token %}
-            <label>Delivery quotation (₵, not charged online)<input type="number" name="shipping_quote" min="0" max="100000" step="0.01" required value="{% if row.fulfilment.shipping_quote != None %}{{ row.fulfilment.shipping_quote }}{% endif %}"></label>
+            <label>Delivery quotation (₵, included in hosted checkout once approved)<input type="number" name="shipping_quote" min="0" max="100000" step="0.01" required value="{% if row.fulfilment.shipping_quote != None %}{{ row.fulfilment.shipping_quote }}{% endif %}"></label>
             <label>Confirm reference<input name="confirm" required placeholder="{{ row.order.reference }}"></label>
-            <button class="button button-outline" type="submit">Record delivery quotation</button>
+            <button class="button button-outline" type="submit">Approve delivery quotation</button>
           </form>
         </details>
+      {% elif row.order.fulfilment == "delivery" %}
+        <p class="note">Delivery quotation is locked while checkout, payment, refund or fulfilment is in progress. Contact the gallery manager if correction is needed.</p>
       {% endif %}
       {% endfor %}
     </div>
