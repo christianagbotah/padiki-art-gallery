@@ -300,3 +300,23 @@ class QuotedDeliveryCheckoutTests(TestCase):
         self.assertIn("Approved delivery (cedis)",raw)
         self.assertIn("Verified collection (cedis)",raw)
         self.assertIn("350.00,35.75,385.75",raw)
+
+    @override_settings(**HUBTEL, EMAIL_HOST="smtp.example.invalid")
+    def test_confirmation_email_never_requests_payment_without_delivery_quote(self):
+        self.client.force_login(self.staff)
+        confirmation="/ops/confirm/" + self.order.reference + "/"
+        with patch("gallery.refund_views.send_mail",return_value=1) as sent:
+            response=self.client.post(confirmation,{"confirm":self.order.reference})
+        self.assertEqual(response.status_code,302)
+        sent.assert_called_once()
+        text=sent.call_args.args[1]
+        self.assertIn("No payment is due",text)
+        self.assertIn("protective packing and shipping",text)
+        self.assertNotIn("₵350.00",text)
+
+        self.approve_quote()
+        with patch("gallery.refund_views.send_mail",return_value=1) as sent:
+            response=self.client.post(confirmation,{"confirm":self.order.reference})
+        self.assertEqual(response.status_code,302)
+        sent.assert_called_once()
+        self.assertIn("₵385.75",sent.call_args.args[1])
