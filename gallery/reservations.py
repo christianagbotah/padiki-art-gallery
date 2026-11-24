@@ -6,15 +6,18 @@ double sales after the visible expiry time. Locks are acquired consistently by
 ascending artwork ID to avoid competing confirmations.
 """
 from datetime import timedelta
-from django.db import transaction
+from django.db import models, transaction
 from django.utils import timezone
 from .models import Artwork, ArtworkReservation, Order
+from .checkout_claims import INITIATION_CLAIM
 
 HOLD_HOURS = 48
 
 def _payment_in_flight(res):
     return any(
-        att.status == "initiated"
+        att.status == "initiated" or (
+            att.status == "pending" and att.provider_checkout_id == INITIATION_CLAIM
+        )
         for att in res.order_line.order.payment_attempts.all()
     )
 
@@ -44,7 +47,11 @@ def check_reservations(order):
             return False, "The gallery must reserve the artwork before payment."
         if reservation.state != "active" or reservation.quantity != line.quantity:
             return False, "The artwork reservation is no longer valid."
-        if reservation.expires_at <= now and not order.payment_attempts.filter(status="initiated").exists():
+        if (reservation.expires_at <= now
+                and not order.payment_attempts.filter(
+                    models.Q(status="initiated") |
+                    models.Q(status="pending", provider_checkout_id=INITIATION_CLAIM)
+                ).exists()):
             return False, "The artwork reservation expired. Ask the gallery to renew it."
     return True, ""
 
@@ -89,7 +96,10 @@ def consume_order_reservations(order):
 
 def release_order_reservations(order):
     """Manually release an unpaid order; never release if checkout is in flight."""
-    if order.payment_attempts.filter(status="initiated").exists():
+    if order.payment_attempts.filter(
+            models.Q(status="initiated") |
+            models.Q(status="pending", provider_checkout_id=INITIATION_CLAIM)
+    ).exists():
         return False, "A payment session is still in progress; reconcile it first."
     ArtworkReservation.objects.filter(
         order_line__order=order, state="active"
