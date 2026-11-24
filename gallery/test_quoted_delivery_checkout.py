@@ -259,9 +259,9 @@ class QuotedDeliveryCheckoutTests(TestCase):
         self.assertIn("/order/"+self.order.reference+"/access/",body)
         self.assertIn("not a payment receipt",body)
 
-    @override_settings(**HUBTEL, HUBTEL_SMS_CLIENT_ID="sms-test-client",
-                       HUBTEL_SMS_CLIENT_SECRET="sms-test-secret",
-                       HUBTEL_SMS_SENDER="PadikiArt", HUBTEL_SMS_ENABLED=True)
+    @override_settings(**{**HUBTEL, "HUBTEL_SMS_CLIENT_ID":"sms-test-client",
+                       "HUBTEL_SMS_CLIENT_SECRET":"sms-test-secret",
+                       "HUBTEL_SMS_SENDER":"PadikiArt", "HUBTEL_SMS_ENABLED":True})
     def test_verified_delivery_sale_sms_uses_complete_checkout_total(self):
         import json
         from gallery.transactional_sms import send_verified_order_sms
