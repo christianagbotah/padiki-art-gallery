@@ -85,6 +85,9 @@ def quote_delivery(order, actor, amount):
             return None, "Delivery quotes do not apply to gallery collection."
         if locked_order.status not in ("pending", "confirmed", "paid"):
             return None, "A completed, cancelled or refunding order cannot be requoted."
+        if locked_order.payment_attempts.filter(
+                status__in=("pending", "initiated", "paid", "refunded")).exists():
+            return None, "The checkout total is frozen once a payment attempt exists."
         record, _ = OrderFulfilment.objects.select_for_update().get_or_create(order=locked_order)
         if record.status in ("shipped", "collected", "delivered"):
             return None, "Dispatched or completed artwork shipping cannot be requoted."
