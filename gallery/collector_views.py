@@ -127,7 +127,7 @@ def set_delivery_quote(request, order_reference):
                     format(total, ",.2f") +
                     ". Review your private order and available secure payment options: " +
                     link_for_order(order) +
-                    "\\nThis message is not a payment receipt. Artwork is dispatched only after provider verification.",
+                    "\nThis message is not a payment receipt. Artwork is dispatched only after provider verification.",
                     settings.DEFAULT_FROM_EMAIL, [order.email], fail_silently=False,
                 )
             except Exception:
