@@ -18,7 +18,7 @@ from gallery.checkout_claims import INITIATION_CLAIM, is_claimed_pending
 from gallery.fulfilment import quote_delivery
 from gallery.models import Artwork, Order, OrderLine, PaymentAttempt
 from gallery.payment_gateways import initiate_checkout, verify_gateway_attempt
-from gallery.payments import create_checkout, reconcile_attempt
+from gallery.payments import create_checkout, reconcile_attempt, settle_verified_payment
 from gallery.reservations import (reserve_for_order, release_order_reservations,
                                   check_reservations, available_quantity)
 
@@ -239,3 +239,52 @@ class CheckoutInitiationAtMostOnceTests(TestCase):
         self.assertIn("frozen",message)
         record.refresh_from_db()
         self.assertEqual(record.shipping_quote,Decimal("35.00"))
+
+    @override_settings(**HUBTEL)
+    def test_early_hubtel_paid_callback_cannot_be_overwritten_by_late_checkout_response(self):
+        attempt=PaymentAttempt.objects.create(order=self.order, provider="hubtel",
+                                               amount=Decimal("120.00"))
+        def provider(url, method="GET", data=None):
+            self.assertTrue(is_claimed_pending(
+                PaymentAttempt.objects.get(pk=attempt.pk)))
+            self.assertTrue(settle_verified_payment(
+                attempt, provider_transaction_id="hubtel-early-verified-01",
+                payment_method="mobilemoney"))
+            return {"responseCode":"0000", "data":{
+                "clientReference":attempt.reference,
+                "checkoutUrl":"https://pay.hubtel.com/early-response",
+                "checkoutId":"checkout-early",
+            }}
+        with patch("gallery.payments._request",side_effect=provider) as api:
+            self.assertIsNone(create_checkout(attempt))
+            api.assert_called_once()
+        attempt.refresh_from_db()
+        self.order.refresh_from_db()
+        self.art.refresh_from_db()
+        self.assertEqual(attempt.status,"paid")
+        self.assertEqual(attempt.provider_transaction_id,"hubtel-early-verified-01")
+        self.assertEqual(self.order.status,"paid")
+        self.assertEqual(self.art.inventory,0)
+
+    @override_settings(**PAYSTACK)
+    def test_early_paystack_paid_callback_cannot_be_overwritten_by_late_checkout_response(self):
+        attempt=PaymentAttempt.objects.create(order=self.order, provider="paystack",
+                                               amount=Decimal("120.00"))
+        def provider(*args):
+            self.assertTrue(settle_verified_payment(
+                attempt, provider_transaction_id="123456789",
+                payment_method="mobile_money"))
+            return {"status":True,"data":{
+                "reference":attempt.reference,
+                "authorization_url":"https://checkout.paystack.com/padiki-early",
+                "access_code":"early-access",
+            }}
+        with patch("gallery.payment_gateways._api",side_effect=provider) as api:
+            self.assertIsNone(initiate_checkout(attempt))
+            api.assert_called_once()
+        attempt.refresh_from_db()
+        self.order.refresh_from_db()
+        self.art.refresh_from_db()
+        self.assertEqual(attempt.status,"paid")
+        self.assertEqual(self.order.status,"paid")
+        self.assertEqual(self.art.inventory,0)
