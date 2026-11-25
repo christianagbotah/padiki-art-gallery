@@ -99,7 +99,7 @@ try {
         nav:!!document.querySelector("#site-nav"),
         canonical:document.querySelector('link[rel="canonical"]')?.href||"",
         images:[...document.querySelectorAll("main img")].length,
-        brokenVisible:[...document.querySelectorAll("main img")].filter(i=>i.loading!=="lazy" && i.complete && !i.naturalWidth).slice(0,5).map(i=>i.src.slice(0,75)),
+        brokenVisible:[...document.querySelectorAll("main img")].filter(i=>i.loading!=="lazy" && !i.matches(".lightbox-image:not([src])") && i.complete && !i.naturalWidth).slice(0,5).map(i=>i.src.slice(0,75) || "(missing source)"),
         menuToggle:!!document.querySelector("#menu-toggle"),
       }))()`);
       console.log(width, path, JSON.stringify(result));
