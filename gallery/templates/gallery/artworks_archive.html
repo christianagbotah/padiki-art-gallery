@@ -2,6 +2,7 @@
 {% block title %}Art Gallery & Painting Archive | Padiki Art Gallery{% endblock %}
 {% block meta_description %}Explore Padiki Art Gallery's original paintings across African heritage, abstract art, nature, feminism and more. Discover works on display and those offered for acquisition.{% endblock %}
 {% block extra_meta %}
+  {% include 'gallery/partials/social_index_image.html' %}
   {% if filtered %}<meta name="robots" content="noindex, follow">{% else %}
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Original African Art Gallery | Padiki Art Gallery","url":"https://padikiartgallery.com/artworks/","mainEntity":{"@type":"ItemList","numberOfItems":{{ artworks.paginator.count }},"itemListElement":[{% for artwork in artworks %}{"@type":"ListItem","position":{{ forloop.counter }},"name":"{{ artwork.title|escapejs }}","url":"https://padikiartgallery.com{% url 'artwork_detail' artwork.slug %}"}{% if not forloop.last %},{% endif %}{% endfor %}]}}</script>
   {% endif %}

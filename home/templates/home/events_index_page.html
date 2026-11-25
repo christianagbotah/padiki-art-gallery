@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% load wagtailimages_tags wagtailcore_tags %}
 {% block title %}Events & Gallery Experiences | Padiki Art Gallery{% endblock %}
+{% block extra_meta %}{% include 'gallery/partials/social_index_image.html' %}{% endblock %}
 {% block content %}
 <section class="page-hero"><div class="container"><p class="eyebrow">Beyond the canvas / Experiences</p><h1>Gather. Create.<br>Be inspired.</h1><p>Explore verified upcoming gatherings and the gallery's archive of exhibitions, appearances, workshops and creative experiences.</p></div></section>
 <section class="section event-archive-section"><div class="container">

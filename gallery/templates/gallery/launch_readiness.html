@@ -12,12 +12,12 @@
       <div>
         <p class="launch-overline">Production operations</p>
         <h1>Launch <em>readiness.</em></h1>
-        <p class="launch-intro">A live, read-only checklist for opening the gallery to online collectors. Checks use recorded facts—not guesses, mock transactions or marketing claims.</p>
+        <p class="launch-intro">A live, read-only checklist for opening the gallery to online collectors. Checks use recorded facts—not guesses, mock transactions or marketing claims. Configured services are never treated as live-certified.</p>
       </div>
       <div class="launch-snapshot">
         <p>LAST AUDITED</p><strong>{{ evaluated_at|date:"j F Y" }}</strong><span>{{ evaluated_at|date:"H:i" }} GMT · Ghana</span>
         <div class="launch-meter"><span style="width: {% widthratio ready_count 8 100 %}%"></span></div>
-        <small>{{ ready_count }} operational checks ready · {{ blocked_count }} awaiting setup</small>
+        <small>{{ ready_count }} checks ready · {{ configured_count }} configured / not certified · {{ blocked_count }} awaiting setup</small>
       </div>
     </div>
   </div>
@@ -39,7 +39,7 @@
         <article class="launch-card">
           <div class="launch-card-top"><span class="launch-number">0{{ forloop.counter }}</span>
             <span class="launch-state launch-state-{{ card.status }}">
-              {% if card.status == "ready" %}Recorded / verified{% elif card.status == "blocked" %}Awaiting activation{% else %}Needs attention{% endif %}
+              {% if card.status == "ready" %}Recorded / verified{% elif card.status == "configured" %}Configured · test pending{% elif card.status == "blocked" %}Awaiting activation{% else %}Needs attention{% endif %}
             </span>
           </div>
           <h3>{{ card.title }}</h3>

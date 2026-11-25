@@ -12,7 +12,7 @@ from django.utils import timezone
 from wagtail.models import Page
 
 from .launch_readiness import readiness_snapshot, latest_restore_status
-from .models import Artwork, Enquiry, Order
+from .models import Artwork, Enquiry, Order, PaymentAttempt, OrderFulfilment
 
 
 class LaunchReadinessTests(TestCase):
@@ -89,10 +89,72 @@ class LaunchReadinessTests(TestCase):
         with patch("gallery.launch_readiness.latest_backup_status",
                    return_value={"ok":False, "label":"No readable backup found"}):
             snapshot = readiness_snapshot()
-        self.assertEqual(snapshot["cards"][2]["status"], "ready")
+        self.assertEqual(snapshot["cards"][2]["status"], "configured")
+        self.assertIn("live transaction certification outstanding", snapshot["cards"][2]["result"])
         self.assertEqual(snapshot["cards"][3]["status"], "blocked")
-        self.assertEqual(snapshot["cards"][4]["status"], "ready")
+        self.assertEqual(snapshot["cards"][4]["status"], "configured")
+        self.assertIn("delivery certification outstanding", snapshot["cards"][4]["result"])
         self.assertEqual(snapshot["cards"][6]["status"], "needs_work")
+        self.assertEqual(snapshot["configured_count"], 2)
+        self.assertEqual(snapshot["ready_count"], sum(
+            row["status"]=="ready" for row in snapshot["cards"]
+        ))
+
+    def test_catalogue_whitespace_and_invalid_sale_price_are_not_marked_complete(self):
+        Artwork.objects.create(
+            title="Missing actual facts", slug="missing-factual-descriptions",
+            for_sale=True, available=True, inventory=1,
+            description=" \t ", medium="  ", dimensions=" ",
+            year="   ", price=Decimal("150.00"), sale_price=Decimal("150.00")
+        )
+        snapshot=readiness_snapshot()
+        self.assertEqual(snapshot["incomplete_artworks"],1)
+        self.assertEqual(snapshot["missing_fields"]["Artwork story"],1)
+        self.assertEqual(snapshot["missing_fields"]["Medium / technique"],1)
+        self.assertEqual(snapshot["missing_fields"]["Physical dimensions"],1)
+        self.assertEqual(snapshot["missing_fields"]["Creation year / period"],1)
+        self.assertEqual(snapshot["missing_fields"]["Special price invalid"],1)
+
+    def test_paid_label_or_wrong_shipping_total_never_counts_as_verified_sale(self):
+        first=Order.objects.create(
+            customer_name="Collector", email="collector@example.invalid",
+            phone="0241234567", status="paid", subtotal=Decimal("100.00")
+        )
+        attempt=PaymentAttempt.objects.create(
+            order=first, status="paid", amount=Decimal("100.00")
+        )
+        snapshot=readiness_snapshot()
+        self.assertEqual(snapshot["verified_sales"],0)
+        attempt.verified_at=timezone.now()
+        attempt.amount=Decimal("99.99")
+        attempt.save(update_fields=["verified_at","amount"])
+        self.assertEqual(readiness_snapshot()["verified_sales"],0)
+        attempt.amount=Decimal("100.00")
+        attempt.save(update_fields=["amount"])
+        self.assertEqual(readiness_snapshot()["verified_sales"],1)
+        delivery=Order.objects.create(
+            customer_name="Collector 2", email="collector2@example.invalid",
+            phone="0241234567", status="paid", subtotal=Decimal("100.00"),
+            fulfilment="delivery"
+        )
+        OrderFulfilment.objects.create(order=delivery,shipping_quote=Decimal("25.25"))
+        paid=PaymentAttempt.objects.create(
+            order=delivery, amount=Decimal("100.00"),
+            status="paid",verified_at=timezone.now(),
+        )
+        self.assertEqual(readiness_snapshot()["verified_sales"],1)
+        paid.amount=Decimal("125.25")
+        paid.save(update_fields=["amount"])
+        self.assertEqual(readiness_snapshot()["verified_sales"],2)
+        delivery.status="refunded"
+        delivery.save(update_fields=["status"])
+        self.assertEqual(readiness_snapshot()["verified_sales"],1)
+
+    @override_settings(EMAIL_HOST="smtp.test.invalid",
+                       EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_test_email_backend_is_not_certified_as_smtp(self):
+        snapshot=readiness_snapshot()
+        self.assertEqual(snapshot["cards"][4]["status"],"blocked")
 
     def test_internal_wagtail_root_not_counted_as_public_seo_gap(self):
         all_missing = Page.objects.live().public().filter(search_description="").count()

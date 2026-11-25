@@ -3,6 +3,7 @@
 {% block title %}Shop Original African Art | Padiki Art Gallery{% endblock %}
 {% block meta_description %}Explore original African paintings and discover artworks by theme, artist, medium, price and availability at Padiki Art Gallery, Accra. All public artwork previews are protected.{% endblock %}
 {% block extra_meta %}
+  {% include 'gallery/partials/social_index_image.html' %}
   {% if catalogue_filtered %}<meta name="robots" content="noindex, follow">{% else %}
   <script type="application/ld+json">{
     "@context":"https://schema.org",

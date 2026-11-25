@@ -1,7 +1,7 @@
 {% extends "base.html" %}{% load wagtailimages_tags wagtailcore_tags static %}
 {% block title %}{% if section %}{{ section_label }}{% else %}Journal & News{% endif %} | Padiki Art Gallery{% endblock %}
 {% block meta_description %}Read news, coverage of past exhibitions and events, media appearances and art stories from Padiki Art Gallery in Accra, Ghana.{% endblock %}
-{% block extra_meta %}{% if section or stories.number > 1 %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
+{% block extra_meta %}{% include "gallery/partials/social_index_image.html" %}{% if section or stories.number > 1 %}<meta name="robots" content="noindex, follow">{% endif %}{% endblock %}
 {% block content %}
 <section class="page-hero journal-editorial-hero"><div class="container">
   <p class="eyebrow">From the gallery / News, art & culture</p>

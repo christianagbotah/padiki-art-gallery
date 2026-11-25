@@ -18,6 +18,7 @@ from wagtail.models import Page
 
 from home.models import ArticlePage, EventPage
 from .models import Artwork, Order, Enquiry, PaymentAttempt, RefundRequest, TransactionalSMS
+from .order_amounts import has_verified_checkout_payment
 from .payment_gateways import gateway_ready
 from .gateway_refunds import gateway_refund_ready
 from .refunds import is_refund_ready
@@ -73,37 +74,74 @@ def latest_backup_status():
 
 def readiness_snapshot():
     """Structured facts and action items for the authenticated gallery team."""
-    sale_list = Artwork.objects.filter(for_sale=True)
-    sale_count = sale_list.count()
+    sale_list = list(Artwork.objects.filter(for_sale=True).only(
+        "id", "image", "description", "medium", "dimensions", "year",
+        "price", "sale_price"
+    ))
+    sale_count = len(sale_list)
+
+    def absent(value):
+        return value is None or (isinstance(value, str) and not value.strip())
+
+    def flags(art):
+        return {
+            "Artwork story": absent(art.description),
+            "Medium / technique": absent(art.medium),
+            "Physical dimensions": absent(art.dimensions),
+            "Creation year / period": absent(art.year),
+            "Main artwork image": art.image_id is None,
+            "Price": art.price is None or art.price <= 0,
+            "Special price invalid": art.sale_price is not None and (
+                art.sale_price <= 0 or (
+                    art.price is not None and art.sale_price >= art.price
+                )
+            ),
+        }
+
+    issues = [flags(art) for art in sale_list]
     missing = {
-        "Artwork story": sale_list.filter(Q(description__isnull=True) | Q(description__exact="")).count(),
-        "Medium / technique": sale_list.filter(Q(medium__isnull=True) | Q(medium__exact="")).count(),
-        "Physical dimensions": sale_list.filter(Q(dimensions__isnull=True) | Q(dimensions__exact="")).count(),
-        "Creation year / period": sale_list.filter(Q(year__isnull=True) | Q(year__exact="")).count(),
-        "Main artwork image": sale_list.filter(image__isnull=True).count(),
-        "Price": sale_list.filter(Q(price__isnull=True) | Q(price__lte=0)).count(),
-        "Special price invalid": sale_list.filter(
-            sale_price__isnull=False, sale_price__lte=0
-        ).count(),
+        field: sum(row[field] for row in issues)
+        for field in (
+            "Artwork story", "Medium / technique", "Physical dimensions",
+            "Creation year / period", "Main artwork image", "Price",
+            "Special price invalid",
+        )
     }
-    incomplete_count = sale_list.filter(
-        Q(description__exact="") | Q(medium__exact="") |
-        Q(dimensions__exact="") | Q(year__exact="") | Q(image__isnull=True) |
-        Q(price__isnull=True) | Q(price__lte=0) |
-        Q(sale_price__isnull=False, sale_price__lte=0)
-    ).distinct().count()
+    incomplete_count = sum(any(row.values()) for row in issues)
     enabled = {name: gateway_ready(name) for name in ("hubtel","paystack","flutterwave")}
     refunds = {"hubtel": is_refund_ready(),
                "paystack": gateway_refund_ready("paystack"),
                "flutterwave": gateway_refund_ready("flutterwave")}
-    smtp = bool(settings.EMAIL_HOST) and settings.EMAIL_BACKEND != "django.core.mail.backends.console.EmailBackend"
+    smtp = bool(settings.EMAIL_HOST) and settings.EMAIL_BACKEND == (
+        "django.core.mail.backends.smtp.EmailBackend"
+    )
     journal = ArticlePage.objects.live().public()
     events = EventPage.objects.live().public()
     # The Wagtail depth-1 root is an internal routing node, not a public page.
     all_pages = Page.objects.live().public().exclude(depth=1)
+
+    # Wagtail's blank string queries miss whitespace-only migrated WordPress
+    # content. Count genuine field presence, not merely nonempty bytes.
+    journal_missing_summaries = sum(
+        not (value or "").strip() for value in journal.values_list("summary", flat=True)
+    )
+    events_missing_seo = sum(
+        not (value or "").strip() for value in events.values_list("search_description", flat=True)
+    )
+    pages_missing_seo = sum(
+        not (value or "").strip() for value in all_pages.values_list("search_description", flat=True)
+    )
     backup = latest_backup_status()
     restore = latest_restore_status()
-    verified_sales = PaymentAttempt.objects.filter(status__in=("paid", "refunded"), verified_at__isnull=False).count()
+    verified_sales = sum(
+        has_verified_checkout_payment(order)
+        for order in Order.objects.filter(
+            status__in=("paid", "fulfilled", "refund_pending")
+        ).select_related("fulfilment_record").prefetch_related("payment_attempts")
+    )
+    configured_gateway_count = sum(enabled.values())
+    configured_refund_count = sum(refunds.values())
+    sms_configured = is_sms_ready()
 
     cards = [
         {"title":"Artwork catalogue", "status": "needs_work" if incomplete_count else "ready",
@@ -111,26 +149,27 @@ def readiness_snapshot():
          "detail":"Gallery staff must verify historical facts and complete missing artwork fields.",
          "link":"/ops/catalogue/", "action":"Review artwork content"},
         {"title":"Journal & events", "status": "needs_work" if (
-            journal.filter(summary="").exists() or
-            events.filter(search_description="").exists()) else "ready",
+            journal_missing_summaries or events_missing_seo) else "ready",
          "result": f"{journal.count()} live stories · {events.count()} events",
          "detail":"Review photo-only WordPress archives and undated historical event records without inventing facts.",
          "link":"/ops/editorial/", "action":"Review editorial content"},
-        {"title":"Online payment checkout", "status": "ready" if any(enabled.values()) else "blocked",
-         "result": f"{sum(enabled.values())} of 3 providers enabled",
-         "detail":"Merchant credentials, provider account approval and small-value controlled tests are needed.",
+        {"title":"Online payment checkout", "status": "configured" if configured_gateway_count else "blocked",
+         "result": f"{configured_gateway_count} of 3 providers enabled · live transaction certification outstanding"
+                   if configured_gateway_count else "0 of 3 providers enabled",
+         "detail":"Provider configuration alone does not prove a working live checkout. Verify merchant approval, a controlled real transaction and independently confirmed settlement before sign-off.",
          "link":"/ops/finance/", "action":"Open finance desk"},
-        {"title":"Refund processing", "status": "ready" if any(refunds.values()) else "blocked",
-         "result": f"{sum(refunds.values())} of 3 providers enabled",
-         "detail":"Separate merchant refund permissions and real provider verification are required.",
+        {"title":"Refund processing", "status": "configured" if configured_refund_count else "blocked",
+         "result": f"{configured_refund_count} of 3 refund routes enabled · live refund certification outstanding"
+                   if configured_refund_count else "0 of 3 refund routes enabled",
+         "detail":"A configured refund endpoint is not evidence of a returned payment. Obtain merchant approval and verify a controlled real refund through the original provider.",
          "link":"/ops/finance/", "action":"Review refund controls"},
-        {"title":"Customer email", "status":"ready" if smtp else "blocked",
-         "result":"SMTP configured" if smtp else "SMTP delivery not configured",
-         "detail":"Configure the gallery's own verified sending domain and test order email delivery.",
+        {"title":"Customer email", "status":"configured" if smtp else "blocked",
+         "result":"SMTP transport configured · delivery certification outstanding" if smtp else "SMTP delivery not configured",
+         "detail":"A host and SMTP backend alone do not prove delivery. Verify domain authentication and receipt of an authorised customer test email.",
          "link":"/ops/finance/", "action":"Review order operations"},
-        {"title":"Transactional SMS", "status":"ready" if is_sms_ready() else "blocked",
-         "result":"Sender approved and enabled" if is_sms_ready() else "SMS sender not enabled",
-         "detail":"Use Padiki-specific Hubtel credentials and an approved business sender ID.",
+        {"title":"Transactional SMS", "status":"configured" if sms_configured else "blocked",
+         "result":"SMS configured · delivery certification outstanding" if sms_configured else "SMS sender not enabled",
+         "detail":"Use Padiki-specific Hubtel credentials, confirm sender approval and independently verify receipt of an authorised real test SMS.",
          "link":"/ops/finance/", "action":"Review SMS status"},
         {"title":"Database backups", "status":"ready" if backup["ok"] else "needs_work",
          "result":backup["label"],
@@ -157,15 +196,16 @@ def readiness_snapshot():
         "cards": cards, "missing_fields": missing, "listed_artworks":sale_count,
         "incomplete_artworks": incomplete_count,
         "total_artworks":Artwork.objects.count(),
-        "journals_missing_summary":journal.filter(summary="").count(),
+        "journals_missing_summary":journal_missing_summaries,
         "journals_missing_image":journal.filter(featured_image__isnull=True).count(),
-        "events_missing_seo":events.filter(search_description="").count(),
-        "pages_missing_seo":all_pages.filter(search_description="").count(),
+        "events_missing_seo":events_missing_seo,
+        "pages_missing_seo":pages_missing_seo,
         "live_pages":all_pages.count(),
         "verified_sales":verified_sales,
         "outstanding":outstanding,
         "ready_count":sum(row["status"]=="ready" for row in cards),
-        "needs_work_count":sum(row["status"]=="needs_work" for row in cards),
+        "needs_work_count":sum(row["status"] in ("needs_work", "configured") for row in cards),
+        "configured_count":sum(row["status"]=="configured" for row in cards),
         "blocked_count":sum(row["status"]=="blocked" for row in cards),
         "evaluated_at":timezone.now(),
     }

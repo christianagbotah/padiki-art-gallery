@@ -2,7 +2,7 @@
 {% load wagtailimages_tags %}
 {% block title %}Online Viewing Rooms | Original African Art | Padiki Art Gallery{% endblock %}
 {% block meta_description %}Explore original African paintings in Padiki Art Gallery's online viewing rooms, with curated stories and themes rooted in Accra, Ghana.{% endblock %}
-{% block extra_meta %}<script type="application/ld+json">{{ exhibitions_json_ld|safe }}</script>{% endblock %}
+{% block extra_meta %}{% include "gallery/partials/social_index_image.html" %}<script type="application/ld+json">{{ exhibitions_json_ld|safe }}</script>{% endblock %}
 {% block content %}
 <section class="page-hero dark room-index-hero">
   <div class="container room-index-head">

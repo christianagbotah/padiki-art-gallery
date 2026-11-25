@@ -3,6 +3,7 @@
 {% block title %}Find Your Original Painting | Padiki Art Gallery{% endblock %}
 {% block meta_description %}Discover an original African painting that speaks to you. Explore Padiki Art Gallery by story, real artwork price and current availability—without creating an account.{% endblock %}
 {% block extra_meta %}
+  {% include 'gallery/partials/social_index_image.html' %}
   {% if submitted %}<meta name="robots" content="noindex, follow">{% endif %}
 {% endblock %}
 {% block content %}
