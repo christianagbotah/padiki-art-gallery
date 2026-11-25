@@ -45,6 +45,9 @@ def certificate_pdf(request, reference, token, cert_reference):
         raise Http404
     if not has_verified_checkout_payment(cert.order_line.order):
         raise Http404
+    from .settlement_stock import has_stock_incident
+    if has_stock_incident(cert.order_line.order):
+        raise Http404
     pdf = create_certificate_pdf(cert)
     response = HttpResponse(pdf.getvalue(), content_type="application/pdf")
     response["Content-Disposition"] = f'attachment; filename="{cert.reference}.pdf"'

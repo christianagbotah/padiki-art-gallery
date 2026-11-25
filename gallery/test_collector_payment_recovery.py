@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from gallery.models import Artwork, Order, OrderLine, PaymentAttempt
 from gallery.order_access import create_link_token
+from gallery.reservations import reserve_for_order
 
 
 TEST_MERCHANT = {
@@ -46,6 +47,8 @@ class CollectorPaymentRecoveryTests(TestCase):
         OrderLine.objects.create(order=self.order, artwork=self.art,
                                  artwork_title=self.art.title, quantity=1,
                                  unit_price=Decimal("230.00"))
+        valid, reason = reserve_for_order(self.order)
+        self.assertTrue(valid, reason)
         self.attempt = PaymentAttempt.objects.create(
             order=self.order, provider="hubtel",
             amount=self.order.subtotal, status="initiated",

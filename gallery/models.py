@@ -290,6 +290,30 @@ class PaymentAttempt(models.Model):
         super().save(*args, **kwargs)
 
 
+class PaymentStockIncident(models.Model):
+    """Immutable exception: provider money verified but artwork allocation unsafe.
+
+    This does not deny that the customer paid. It prevents the payment from
+    silently consuming nonexistent or already-promised originals and requires
+    a gallery-led refund or investigated resolution outside automatic checkout.
+    """
+    order = models.OneToOneField(
+        Order, related_name="stock_incident", on_delete=models.PROTECT
+    )
+    attempt = models.ForeignKey(
+        PaymentAttempt, related_name="stock_incidents", on_delete=models.PROTECT
+    )
+    reason = models.CharField(max_length=50)
+    details = models.CharField(max_length=500, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.order.reference}: verified payment requires stock review"
+
+
 class RefundRequest(models.Model):
     """One audited full refund per independently verified gallery payment."""
     STATUS = [

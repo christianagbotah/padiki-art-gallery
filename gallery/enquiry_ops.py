@@ -169,6 +169,10 @@ def enquiry_update(request, reference):
             ) or not has_verified_checkout_payment(order):
                 messages.error(request,"Order email and independently verified paid status must match the enquiry.")
                 return redirect("enquiry_ops")
+            from .settlement_stock import has_stock_incident
+            if has_stock_incident(order):
+                messages.error(request, "Payment was verified but the artwork allocation needs finance review; this is not yet a completed acquisition.")
+                return redirect("enquiry_ops")
             lines=list(order.lines.all())
             if not lines or sum((line.total for line in lines),0)!=order.subtotal:
                 messages.error(request,"A verified sale must include reconciled artwork lines and subtotal.")

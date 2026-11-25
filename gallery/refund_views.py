@@ -26,13 +26,14 @@ from .checkout_claims import INITIATION_CLAIM
 @staff_member_required(login_url="/admin/login/")
 @permission_required("gallery.change_order",raise_exception=True)
 def finance_ops(request):
-    orders = Order.objects.prefetch_related("payment_attempts", "refund_requests", "lines__artwork", "lines__authenticity_certificate", "fulfilment_record", "sms_notices").order_by("-created_at")[:100]
+    orders = Order.objects.prefetch_related("payment_attempts", "refund_requests", "lines__artwork", "lines__authenticity_certificate", "fulfilment_record", "sms_notices", "stock_incident").order_by("-created_at")[:100]
     pending = RefundRequest.objects.exclude(status__in=["succeeded","failed"]).select_related("order").order_by("-created_at")[:50]
     results=[]
     for order in orders:
         attempt=next((a for a in order.payment_attempts.all() if a.status in ("paid","refunded")),None)
         eligible, reason=refund_eligibility(attempt) if attempt else (False, "No verified payment")
         results.append({"order":order, "attempt":attempt, "eligible":eligible,"reason":reason,
+                        "stock_incident":getattr(order, "stock_incident", None),
                         "refund_ready": (is_refund_ready() if attempt and attempt.provider == "hubtel"
                                          else gateway_refund_ready(attempt.provider) if attempt else False),
                         "refund":next(iter(order.refund_requests.all()),None),

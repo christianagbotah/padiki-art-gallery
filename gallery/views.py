@@ -355,6 +355,7 @@ def order_complete(request, reference):
     response = render(request, "gallery/order_complete.html", {
         "order": order,
         "payment_verified": payment_verified,
+        "stock_incident": getattr(order, "stock_incident", None),
         "private_order_url": link_for_order(order),
         "hubtel_ready": is_ready(), "available_gateways": available_gateways(),
         "payment_started": current is not None and order.status != "paid",
@@ -390,6 +391,7 @@ def secure_order(request, reference, token):
     payment_verified = has_verified_checkout_payment(order) if order.status in ("paid", "fulfilled") else False
     response = render(request, "gallery/order_complete.html", {
         "payment_verified":payment_verified,
+        "stock_incident":getattr(order, "stock_incident", None),
         "order":order,"hubtel_ready":is_ready(),"available_gateways":available_gateways(),"payment_started":current is not None and order.status != "paid",
         "payment_review":bool(current and is_claimed_pending(current)),
         "resume_attempt":resume_attempt,

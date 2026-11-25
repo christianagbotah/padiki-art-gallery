@@ -27,6 +27,9 @@ def update_fulfilment(order, actor, next_status, details):
             return None, "This order has a refund record and requires manual review."
         if not has_verified_checkout_payment(locked_order):
             return None, "The provider has not independently verified the exact approved payment total."
+        from .settlement_stock import has_stock_incident
+        if has_stock_incident(locked_order):
+            return None, "Verified payment needs physical artwork allocation review; do not fulfil or dispatch."
         lines = list(locked_order.lines.all())
         if not lines or sum((line.total for line in lines), Decimal("0.00")) != locked_order.subtotal:
             return None, "The artwork lines and approved subtotal must reconcile before fulfilment."

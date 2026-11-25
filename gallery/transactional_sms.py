@@ -40,6 +40,11 @@ def _verified_sms_target(order_id):
     order = Order.objects.filter(pk=order_id, status__in=("paid", "fulfilled")).first()
     if not order or verified_paid_attempt(order) is None:
         return None
+    from .settlement_stock import has_stock_incident
+    if has_stock_incident(order):
+        # A routine receipt implies normal processing; an actual stock conflict
+        # must be handled personally by the gallery rather than with auto-SMS.
+        return None
     phone = ghana_msisdn(order.phone)
     if not phone:
         log.warning("Padiki verified SMS skipped: invalid Ghana destination for order %s", order.reference)

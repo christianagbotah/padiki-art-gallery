@@ -47,6 +47,9 @@
               </form></details>
             {% elif not row.eligible %}<small>{{ row.reason }}</small>{% endif %}
           {% else %}<small>No verified payment</small>{% endif %}
+          {% if row.stock_incident %}
+            <p class="note" role="alert"><strong>Verified payment — STOCK ALLOCATION EXCEPTION</strong>: {{ row.stock_incident.details }} Payment was verified, but the original painting could not safely be allocated. Do not dispatch, issue certificates or promise ownership. Investigate the provider payment and artwork records, contact the collector privately and arrange an authorised refund where appropriate. This exception is retained for audit.</p>
+          {% endif %}
           {% if row.payment_needs_review %}
             <p class="note"><strong>Merchant checkout initiation uncertain</strong> — {{ row.payment_needs_review.get_provider_display }} · {{ row.payment_needs_review.reference }}. Verify provider status before allowing another payment or cancelling the artwork reservation.</p>
           {% endif %}

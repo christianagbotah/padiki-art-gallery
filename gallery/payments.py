@@ -15,7 +15,7 @@ from django.conf import settings
 from django.db import DatabaseError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
-from .models import Order, PaymentAttempt, Artwork
+from .models import Order, PaymentAttempt, PaymentStockIncident
 from .order_amounts import approved_checkout_total, has_verified_checkout_payment
 from .checkout_claims import (claim_checkout, finalize_checkout,
                               is_claimed_pending, INITIATION_CLAIM)
@@ -190,6 +190,11 @@ def settle_verified_payment(attempt, *, provider_transaction_id, provider_order_
                 provider_transaction_id=str(provider_transaction_id)).exclude(pk=current.pk).exists():
             log.error("Duplicate external provider transaction ID")
             return False
+        # A provider-paid original may be missing a legacy hold, already sold,
+        # or now reserved elsewhere. This is still real money: record the
+        # verified transaction, but never claim physical stock was allocated.
+        from .settlement_stock import inspect_settlement_allocation_locked
+        locked_artworks, stock_code, stock_reason = inspect_settlement_allocation_locked(order)
         current.status = "paid"
         if current.provider_checkout_id == INITIATION_CLAIM:
             current.provider_checkout_id = ""
@@ -205,23 +210,36 @@ def settle_verified_payment(attempt, *, provider_transaction_id, provider_order_
         order.status = "paid"
         order.payment_reference = current.provider_transaction_id
         order.save(update_fields=["status", "payment_reference", "updated_at"])
-        from .reservations import consume_order_reservations
-        consume_order_reservations(order)
-        for line in order.lines.select_related("artwork"):
-            if line.artwork_id:
-                artwork = Artwork.objects.select_for_update().get(pk=line.artwork_id)
-                artwork.inventory = max(0, artwork.inventory - line.quantity)
+        if stock_code:
+            PaymentStockIncident.objects.create(
+                order=order, attempt=current, reason=stock_code,
+                details=stock_reason[:500],
+            )
+            log.error(
+                "Verified payment for %s needs physical original review: %s",
+                order.reference, stock_code
+            )
+            # Do not consume a hold or decrement ANY original in a partially
+            # conflicted multi-artwork order. Gallery staff must investigate
+            # and pursue a refund or documented manual resolution.
+        else:
+            from .reservations import consume_order_reservations
+            consume_order_reservations(order)
+            for line in order.lines.order_by("artwork_id", "pk"):
+                artwork = locked_artworks[line.artwork_id]
+                artwork.inventory -= line.quantity
                 if artwork.inventory == 0:
                     artwork.available = False
                 artwork.save(update_fields=["inventory", "available", "updated_at"])
         # Queue an optional SMS in the SAME transaction as settlement. No network
         # request runs in a provider callback; the reconciliation timer dispatches.
-        from .transactional_sms import queue_verified_order_sms
-        try:
-            # The outbox is optional: an SMS storage fault must not unwind a
-            # financial settlement already authenticated with the provider.
-            with transaction.atomic():
-                queue_verified_order_sms(order.pk)
-        except DatabaseError:
-            log.exception("Padiki SMS outbox unavailable for verified order %s", order.reference)
+        if not stock_code:
+            from .transactional_sms import queue_verified_order_sms
+            try:
+                # The outbox is optional: an SMS storage fault must not unwind a
+                # financial settlement already authenticated with the provider.
+                with transaction.atomic():
+                    queue_verified_order_sms(order.pk)
+            except DatabaseError:
+                log.exception("Padiki SMS outbox unavailable for verified order %s", order.reference)
     return True

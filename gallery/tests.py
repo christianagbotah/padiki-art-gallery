@@ -4,6 +4,7 @@ from django.test import TestCase, Client, override_settings
 from django.urls import reverse
 from .models import Artwork, Order, OrderLine, Enquiry, PaymentAttempt
 from .payments import reconcile_attempt
+from .reservations import reserve_for_order
 
 class ShopSmokeTests(TestCase):
     def setUp(self):
@@ -48,6 +49,8 @@ class ShopSmokeTests(TestCase):
             phone="0200000000",status="confirmed",subtotal=Decimal("500.00"))
         OrderLine.objects.create(order=order,artwork=self.artwork,artwork_title=self.artwork.title,
             unit_price=Decimal("500.00"),quantity=1)
+        valid, reason = reserve_for_order(order)
+        self.assertTrue(valid, reason)
         attempt=PaymentAttempt.objects.create(order=order,amount=Decimal("500.00"),status="initiated")
         with patch("gallery.payments._request",return_value={"responseCode":"0000",
                 "data":{"status":"Paid","clientReference":attempt.reference,"amount":499.99}}):

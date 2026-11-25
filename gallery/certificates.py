@@ -53,6 +53,9 @@ def issue_certificate(line, issuer):
             return None, "Only verified, paid original artworks are eligible."
         if not has_verified_checkout_payment(order):
             return None, "Independent verification of the exact approved payment total is required."
+        from .settlement_stock import has_stock_incident
+        if has_stock_incident(order):
+            return None, "Physical artwork allocation requires finance review before issuing authenticity documentation."
         if order.refund_requests.exists():
             return None, "The order has an associated refund; review it first."
         artwork = current.artwork

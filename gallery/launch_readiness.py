@@ -17,7 +17,7 @@ from django.views.decorators.http import require_GET
 from wagtail.models import Page
 
 from home.models import ArticlePage, EventPage
-from .models import Artwork, Order, Enquiry, PaymentAttempt, RefundRequest, TransactionalSMS
+from .models import Artwork, Order, Enquiry, PaymentAttempt, RefundRequest, TransactionalSMS, PaymentStockIncident
 from .order_amounts import has_verified_checkout_payment
 from .payment_gateways import gateway_ready
 from .gateway_refunds import gateway_refund_ready
@@ -136,7 +136,8 @@ def readiness_snapshot():
     verified_sales = sum(
         has_verified_checkout_payment(order)
         for order in Order.objects.filter(
-            status__in=("paid", "fulfilled", "refund_pending")
+            status__in=("paid", "fulfilled", "refund_pending"),
+            stock_incident__isnull=True,
         ).select_related("fulfilment_record").prefetch_related("payment_attempts")
     )
     configured_gateway_count = sum(enabled.values())
@@ -181,6 +182,7 @@ def readiness_snapshot():
          "link":"#restore-proof", "action":"Read restoration guidance"},
     ]
     outstanding = [
+        {"title":"Provider-paid stock allocation exceptions", "count":PaymentStockIncident.objects.count()},
         {"title":"Unconfirmed gallery orders", "count":Order.objects.filter(status="pending").count()},
         {"title":"Pending refund review", "count":RefundRequest.objects.filter(status__in=("requested","review","submitted")).count()},
         {"title":"Failed/uncertain SMS notices", "count":TransactionalSMS.objects.filter(status="failed").count()},

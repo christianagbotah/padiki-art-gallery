@@ -35,9 +35,14 @@ def _metrics(since):
         "fulfilment_record"
     ).prefetch_related("payment_attempts")
     financial=[]
+    from .models import PaymentStockIncident
+    candidates = list(candidates)
+    incident_ids = set(PaymentStockIncident.objects.filter(
+        order_id__in=[order.pk for order in candidates]
+    ).values_list("order_id", flat=True))
     for order in candidates:
         attempt=verified_paid_attempt(order)
-        if attempt is not None:
+        if attempt is not None and order.pk not in incident_ids:
             financial.append((order, attempt))
     financial_ids=[order.pk for order, _ in financial]
     paid_count=len(financial)
@@ -78,6 +83,7 @@ def _metrics(since):
     return {
         "order_total":orders.count(), "status_counts":statuses,
         "verified_orders":paid_count, "verified_sales":paid_total,
+        "paid_stock_exceptions":len(incident_ids),
         "verified_refunds":refunds_total,
         "enquiry_leads":leads.count(),
         "enquiries_new":Enquiry.objects.filter(status="new").count(),

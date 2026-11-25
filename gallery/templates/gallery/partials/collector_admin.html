@@ -25,6 +25,7 @@
         <p class="eyebrow">Verified original purchase</p>
         <h3 style="font:500 30px var(--serif);margin:6px 0">{{ row.order.reference }} · {{ row.order.customer_name }}</h3>
         <div class="info-strip"><span>{{ row.order.get_fulfilment_display }}</span><span>{{ row.order.get_status_display }}</span></div>
+        {% if row.stock_incident %}<p class="note" role="alert"><strong>STOP — stock allocation exception.</strong> Payment was verified, but the original could not be assigned. Resolve with finance or authorised refund before any documentation, shipment or collection.</p>{% else %}
         <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:28px">
           <div class="issuing-panel">
             <h4 style="margin:0 0 16px">Certificates of authenticity</h4>
@@ -81,6 +82,7 @@
             {% else %}<p class="note">Fulfilment completed. Original payment and certificate records are retained.</p>{% endif %}
           </div>
         </div>
+        {% endif %}
       </article>
       {% elif row.order.status == "pending" %}
       <article class="admin-task">
