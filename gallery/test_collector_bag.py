@@ -145,6 +145,64 @@ class CollectorBagTests(TestCase):
         self.assertRedirects(posted,"/cart/")
         self.assertEqual(self.client.session["padiki_cart"][str(self.art.pk)],2)
 
+    def test_reduced_available_quantity_requires_explicit_confirmation_before_order(self):
+        self.set_cart({str(self.art.pk): 4, str(self.another.pk): 1})
+        self.art.inventory = 2
+        self.art.save(update_fields=["inventory"])
+        bag = self.client.get("/cart/")
+        self.assertEqual(bag.status_code, 200)
+        self.assertTrue(bag.context["quantities_need_review"])
+        self.assertContains(bag, "Confirm your updated quantities first.")
+        self.assertContains(bag, "Quantity adjusted from 4 to 2")
+        self.assertNotContains(bag, 'href="/checkout/"')
+
+        checkout = self.client.get("/checkout/")
+        self.assertRedirects(checkout, "/cart/", fetch_redirect_response=False)
+        self.assertContains(self.client.get("/cart/"), "Artwork availability changed")
+        posted = self.client.post("/checkout/", {
+            "customer_name": "Gallery Collector",
+            "email": "collector@example.invalid",
+            "phone": "0241234567",
+            "fulfilment": "pickup",
+        })
+        self.assertRedirects(posted, "/cart/")
+        self.assertEqual(Order.objects.count(), 0)
+        self.assertEqual(self.client.session["padiki_cart"][str(self.art.pk)], 4)
+        self.assertEqual(self.client.session["padiki_cart"][str(self.another.pk)], 1)
+
+        update = self.client.post(
+            f"/cart/update/{self.art.pk}/", {"quantity": "2"}
+        )
+        self.assertRedirects(update, "/cart/")
+        bag = self.client.get("/cart/")
+        self.assertFalse(bag.context["quantities_need_review"])
+        self.assertContains(bag, 'href="/checkout/"')
+        self.assertEqual(self.client.get("/checkout/").status_code, 200)
+        submitted = self.client.post("/checkout/", {
+            "customer_name": "Gallery Collector",
+            "email": "collector@example.invalid",
+            "phone": "0241234567",
+            "fulfilment": "pickup",
+        })
+        self.assertEqual(submitted.status_code, 302)
+        order = Order.objects.get()
+        self.assertEqual(order.lines.get(artwork=self.art).quantity, 2)
+        self.assertEqual(order.lines.get(artwork=self.another).quantity, 1)
+        self.assertEqual(order.subtotal, Decimal("2090.00"))
+
+    def test_reduction_guard_does_not_apply_to_the_existing_unavailable_item_exclusion(self):
+        self.set_cart({str(self.art.pk): 1, str(self.another.pk): 1})
+        self.another.available = False
+        self.another.save(update_fields=["available"])
+        bag = self.client.get("/cart/")
+        self.assertFalse(bag.context["quantities_need_review"])
+        self.assertEqual(len(bag.context["unavailable_items"]), 1)
+        self.assertContains(bag, 'href="/checkout/"')
+        checkout = self.client.get("/checkout/")
+        self.assertEqual(checkout.status_code, 200)
+        self.assertEqual(checkout.context["subtotal"], Decimal("600.00"))
+        self.assertEqual(Order.objects.count(), 0)
+
     def test_checkout_refuses_stale_price_before_creating_order(self):
         self.set_cart({str(self.art.pk):1})
         cached=Artwork.objects.get(pk=self.art.pk)

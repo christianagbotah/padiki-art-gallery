@@ -36,3 +36,15 @@ def approved_checkout_total(order):
     except InvalidOperation:
         return None
     return total
+
+
+def has_verified_checkout_payment(order):
+    """A paid status alone never certifies a collection.
+
+    Use the exact total the gallery approved, including its delivery quote.
+    No incomplete/overpaid/underpaid attempt may satisfy this gate.
+    """
+    amount = approved_checkout_total(order)
+    return amount is not None and order.payment_attempts.filter(
+        status="paid", verified_at__isnull=False, amount=amount
+    ).exists()

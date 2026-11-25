@@ -5,6 +5,7 @@ from django.utils import timezone
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from .models import Order, OrderFulfilment
+from .order_amounts import has_verified_checkout_payment
 
 TRANSITIONS = {
     "awaiting": {"preparing"},
@@ -24,8 +25,11 @@ def update_fulfilment(order, actor, next_status, details):
             return None, "Verified payment is required before fulfilment."
         if locked_order.refund_requests.exists():
             return None, "This order has a refund record and requires manual review."
-        if not locked_order.payment_attempts.filter(status="paid").exists():
-            return None, "The payment gateway has not independently verified a payment."
+        if not has_verified_checkout_payment(locked_order):
+            return None, "The provider has not independently verified the exact approved payment total."
+        lines = list(locked_order.lines.all())
+        if not lines or sum((line.total for line in lines), Decimal("0.00")) != locked_order.subtotal:
+            return None, "The artwork lines and approved subtotal must reconcile before fulfilment."
         record, _ = OrderFulfilment.objects.select_for_update().get_or_create(order=locked_order)
         if next_status not in TRANSITIONS.get(record.status, set()):
             return None, f"Cannot move from {record.get_status_display()} to {next_status}."

@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 from .models import Enquiry, EnquiryActivity, Order
+from .order_amounts import has_verified_checkout_payment
 
 CLOSED = {"converted","closed"}
 STEPS = {
@@ -165,9 +166,7 @@ def enquiry_update(request, reference):
             order=Order.objects.filter(reference=data["order_reference"]).first()
             if not order or order.status not in ("paid","fulfilled") or (
                 order.email.casefold()!=item.email.casefold()
-            ) or not order.payment_attempts.filter(
-                status="paid",verified_at__isnull=False,amount=order.subtotal
-            ).exists():
+            ) or not has_verified_checkout_payment(order):
                 messages.error(request,"Order email and independently verified paid status must match the enquiry.")
                 return redirect("enquiry_ops")
             lines=list(order.lines.all())

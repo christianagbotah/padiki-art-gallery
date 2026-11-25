@@ -5,7 +5,8 @@ from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from gallery.models import (
-    Artwork, Enquiry, EnquiryActivity, Order, OrderLine, PaymentAttempt, PublicFormRateLimit
+    Artwork, Enquiry, EnquiryActivity, Order, OrderLine, OrderFulfilment,
+    PaymentAttempt, PublicFormRateLimit
 )
 
 
@@ -173,6 +174,56 @@ class GalleryEnquiryDeskTests(TestCase):
         self.assertIsNone(row.next_follow_up)
         self.assertEqual(row.activities.count(),1)
         self.assertEqual(Enquiry.objects.filter(status="converted").count(),1)
+
+
+    def test_delivery_acquisition_requires_verified_total_including_shipping(self):
+        row = Enquiry.objects.create(
+            name="Delivery Buyer", email="buyer@example.invalid",
+            message="Interested in home delivery", status="qualified",
+        )
+        order = Order.objects.create(
+            customer_name="Delivery Buyer", email="buyer@example.invalid",
+            phone="0241234567", subtotal=Decimal("1900.00"),
+            fulfilment="delivery", status="paid",
+        )
+        OrderLine.objects.create(
+            order=order, artwork=self.art, artwork_title=self.art.title,
+            unit_price=Decimal("1900.00"), quantity=1,
+        )
+        OrderFulfilment.objects.create(order=order, shipping_quote=Decimal("65.25"))
+        attempt = PaymentAttempt.objects.create(
+            order=order, amount=Decimal("1900.00"), status="paid",
+            paid_at=timezone.now(), verified_at=timezone.now(),
+        )
+        self._post(row, status="converted", order_reference=order.reference)
+        row.refresh_from_db()
+        self.assertEqual(row.status, "qualified")
+        attempt.amount = Decimal("1965.25")
+        attempt.verified_at = None
+        attempt.save(update_fields=["amount", "verified_at"])
+        self._post(row, status="converted", order_reference=order.reference)
+        row.refresh_from_db()
+        self.assertEqual(row.status, "qualified")
+        attempt.verified_at = timezone.now()
+        attempt.save(update_fields=["verified_at"])
+        self._post(row, status="converted", order_reference=order.reference)
+        row.refresh_from_db()
+        self.assertEqual(row.status, "converted")
+        self.assertEqual(row.related_order, order)
+
+    def test_unverified_paid_label_does_not_count_as_verified_acquisition(self):
+        order = Order.objects.create(
+            customer_name="Buyer", email="buyer@example.invalid",
+            phone="0241234567", subtotal=Decimal("1900.00"), status="paid",
+        )
+        PaymentAttempt.objects.create(
+            order=order, amount=Decimal("1900.00"), status="paid",
+            verified_at=None,
+        )
+        from gallery.ops_insights import _metrics
+        stats = _metrics(timezone.now() - timedelta(days=30))
+        self.assertEqual(stats["verified_orders"], 0)
+        self.assertEqual(stats["verified_sales"], Decimal("0.00"))
 
     def test_artwork_specific_enquiry_must_match_artwork_in_paid_order(self):
         wanted=Enquiry.objects.create(name="Artwork Buyer",email="collector@example.invalid",

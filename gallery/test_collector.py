@@ -155,6 +155,64 @@ class CollectorOperationsTests(TestCase):
         self.order.refresh_from_db()
         self.assertEqual(self.order.status,"fulfilled")
 
+
+    def test_fulfilment_refuses_unverified_or_incorrect_paid_amount(self):
+        self.order.status = "paid"
+        self.order.save(update_fields=["status"])
+        attempt = PaymentAttempt.objects.create(
+            order=self.order, amount=Decimal("2100.00"), status="paid",
+            verified_at=None,
+        )
+        record, error = update_fulfilment(
+            self.order, self.admin, "preparing", {}
+        )
+        self.assertIsNone(record)
+        self.assertIn("independently verified", error)
+        attempt.amount = Decimal("2099.99")
+        attempt.verified_at = timezone.now()
+        attempt.save(update_fields=["amount", "verified_at"])
+        record, error = update_fulfilment(
+            self.order, self.admin, "preparing", {}
+        )
+        self.assertIsNone(record)
+        self.assertIn("exact approved payment", error)
+        attempt.amount = Decimal("2100.00")
+        attempt.save(update_fields=["amount"])
+        record, error = update_fulfilment(
+            self.order, self.admin, "preparing", {}
+        )
+        self.assertEqual(error, "")
+        self.assertEqual(record.status, "preparing")
+
+    def test_verified_delivery_fulfilment_includes_approved_shipping(self):
+        self.order.fulfilment = "delivery"
+        self.order.status = "paid"
+        self.order.save(update_fields=["fulfilment", "status"])
+        OrderFulfilment.objects.create(
+            order=self.order, shipping_quote=Decimal("75.50")
+        )
+        attempt = PaymentAttempt.objects.create(
+            order=self.order, amount=Decimal("2100.00"), status="paid",
+            verified_at=timezone.now(),
+        )
+        record, error = update_fulfilment(
+            self.order, self.admin, "preparing", {}
+        )
+        self.assertIsNone(record)
+        self.assertIn("exact approved payment", error)
+        attempt.amount = Decimal("2175.50")
+        attempt.save(update_fields=["amount"])
+        record, error = update_fulfilment(
+            self.order, self.admin, "preparing", {}
+        )
+        self.assertEqual(error, "")
+        record, error = update_fulfilment(
+            self.order, self.admin, "shipped",
+            {"courier_name": "Gallery delivery partner"}
+        )
+        self.assertEqual(error, "")
+        self.assertEqual(record.status, "shipped")
+
     def test_provenance_excludes_unapproved_records(self):
         ArtworkProvenance.objects.create(artwork=self.art,kind="exhibited",
             event_date=timezone.localdate(),heading="Public exhibition",public=True)

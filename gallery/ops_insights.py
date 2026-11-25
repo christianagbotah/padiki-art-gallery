@@ -29,7 +29,8 @@ def _metrics(since):
     orders=Order.objects.filter(created_at__gte=since)
     statuses=dict(orders.values_list("status").annotate(n=Count("id")))
     financial=orders.filter(status__in=FINANCIAL_STATES,
-                           payment_attempts__status="paid").distinct()
+                           payment_attempts__status="paid",
+                           payment_attempts__verified_at__isnull=False).distinct()
     paid_count=financial.count()
     # Real collections include the approved shipping charge when applicable.
     # Artwork subtotal remains separate for catalogue and product reporting.

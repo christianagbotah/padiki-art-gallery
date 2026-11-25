@@ -61,7 +61,14 @@
     {% endfor %}
     <div class="summary-row total"><span>Artwork subtotal</span><span>₵{{ subtotal|floatformat:2|intcomma }}</span></div>
     <p class="note">This is a purchase request, not a payment. For delivery orders, the gallery will approve and add protective packing and shipping costs before any secure checkout. Original works are reserved only after gallery confirmation.</p>
-    <a class="button button-wide" href="{% url 'checkout' %}">Request available artworks <span aria-hidden="true">↗</span></a>
+    {% if quantities_need_review %}
+      <div class="bag-availability-notice" role="status">
+        <strong>Confirm your updated quantities first.</strong>
+        <p>Artwork availability has changed. Use the <strong>Update</strong> control beside each adjusted painting to confirm the exact quantity before making a purchase request.</p>
+      </div>
+    {% else %}
+      <a class="button button-wide" href="{% url 'checkout' %}">Request available artworks <span aria-hidden="true">↗</span></a>
+    {% endif %}
   </aside>
 </div>
 {% elif unavailable_items %}

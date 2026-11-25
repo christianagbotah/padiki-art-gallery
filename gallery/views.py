@@ -259,6 +259,7 @@ def cart_view(request):
     response = render(request, "gallery/cart.html", {
         "cart_items": items, "subtotal": subtotal,
         "unavailable_items": unavailable,
+        "quantities_need_review": any(entry["adjusted"] for entry in items),
     })
     response["Cache-Control"] = "private, no-store, max-age=0"
     response["X-Robots-Tag"] = "noindex, nofollow"
@@ -268,6 +269,14 @@ def checkout(request):
     items, subtotal = _cart_items(request)
     if not items:
         messages.error(request, "There are no currently available artworks to request. Please review your collection bag.")
+        return redirect("cart")
+    # A quantity displayed as a smaller available number must not silently
+    # become an order line. Require an explicit bag update first, on both
+    # GET and POST, even if the other selected originals remain available.
+    if any(entry.get("adjusted", False) for entry in items):
+        messages.warning(request,
+            "Artwork availability changed. Please update the highlighted "
+            "quantity in your collection bag before placing a purchase request.")
         return redirect("cart")
     if request.method == "POST":
         form = CheckoutForm(request.POST)
