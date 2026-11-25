@@ -74,8 +74,13 @@ class LaunchReadinessTests(TestCase):
         self.assertEqual(response.context["incomplete_artworks"], 1)
         self.assertEqual(response.context["missing_fields"]["Medium / technique"], 1)
         self.assertEqual(response.context["missing_fields"]["Main artwork image"], 1)
-        self.assertEqual(response.context["outstanding"][0]["count"], 1)
-        self.assertEqual(response.context["outstanding"][3]["count"], 1)
+        outstanding = {
+            item["title"]: item["count"]
+            for item in response.context["outstanding"]
+        }
+        self.assertEqual(outstanding["Unconfirmed gallery orders"], 1)
+        self.assertEqual(outstanding["New collector enquiries"], 1)
+        self.assertEqual(outstanding["Provider-paid stock allocation exceptions"], 0)
         self.assertIn("no-store", response["Cache-Control"])
         self.assertEqual(response["X-Robots-Tag"], "noindex, nofollow")
         self.assertNotContains(response, "testing-only-not-for-production")
