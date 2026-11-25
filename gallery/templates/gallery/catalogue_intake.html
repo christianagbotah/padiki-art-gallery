@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load wagtailimages_tags %}
 {% block title %}Verified Artwork Content Intake | Padiki Art Gallery{% endblock %}
 {% block extra_meta %}<meta name="robots" content="noindex, nofollow">{% endblock %}
 {% block content %}
 <section class="page-hero dark quality-hero"><div class="container">
   <p class="eyebrow light">PADIKI / RESTRICTED CATALOGUE TEAM</p>
   <h1>Art deserves<br><em>the right details.</em></h1>
-  <p>Collect verified artwork stories and specifications in a spreadsheet, then review exactly what will be saved before applying the updates.</p>
+  <p>Enter verified artwork facts directly in the browser or use the spreadsheet for bulk updates. Every change requires a preview, your confirmation and an audit record.</p>
   <div class="quality-hero-links">
     <a class="button button-light" href="{% url 'catalogue_quality' %}">← Back to content checklist</a>
     <a class="text-link" href="{% url 'intake_history' %}">View permanent change history ↗</a>
@@ -14,9 +15,74 @@
 <section class="section quality-intake-section"><div class="container">
   <div class="quality-intake-head">
     <p class="eyebrow">Content intake / verified by a person</p>
-    <h2>A safer way to update the collection.</h2>
+    <h2>Complete the collection, one verified fact at a time.</h2>
     <p>This workflow only fills missing artwork descriptions, materials, measurements and creation dates. It never changes images, artists, prices, stock, editions, provenance, certificates or payments.</p>
   </div>
+  <section class="quick-catalogue" id="quick-entry" aria-labelledby="quick-entry-title">
+    <div class="quick-catalogue-head">
+      <div><p class="eyebrow">Quick verified entry / No spreadsheet needed</p>
+        <h2 id="quick-entry-title">Finish an artwork <em>right here.</em></h2>
+        <p>Select an artwork and add only the facts the artist or gallery has confirmed. Unknown information should remain blank. Existing details are preserved and commercial fields cannot be changed here.</p>
+      </div>
+      <span class="quick-catalogue-counter">{{ quick_artworks|length }} artwork{{ quick_artworks|length|pluralize }} to review</span>
+    </div>
+    {% if quick_artworks %}
+    <div class="quick-catalogue-grid">
+      {% for row in quick_artworks %}
+      <details class="quick-artwork" id="artwork-{{ row.artwork.pk }}">
+        <summary class="quick-artwork-summary">
+          <span class="quick-artwork-thumb">
+            {% if row.artwork.image %}{% image row.artwork.image fill-160x160 as thumbnail %}<img src="{{ thumbnail.url }}" alt="Protected preview of {{ row.artwork.title }}" loading="lazy" width="70" height="70" draggable="false">
+            {% else %}<span aria-hidden="true">✦</span>{% endif %}
+          </span>
+          <span class="quick-artwork-identity">
+            <strong>{{ row.artwork.title }}</strong>
+            <small>{{ row.artwork.sku|default:"Code not supplied" }} · {{ row.count }} missing detail{{ row.count|pluralize }}</small>
+          </span>
+          <span class="quick-artwork-open" aria-hidden="true">+</span>
+        </summary>
+        <div class="quick-artwork-body">
+          <p class="quick-artwork-note">Only submit source-confirmed details. You will preview your entries before anything is saved. A second gallery editor changing this record will invalidate your preview.</p>
+          <form method="post" action="{% url 'catalogue_intake' %}#preview" class="quick-artwork-form">
+            {% csrf_token %}
+            <input type="hidden" name="mode" value="quick_preview">
+            <input type="hidden" name="artwork_slug" value="{{ row.artwork.slug }}">
+            <input type="hidden" name="record_version" value="{{ row.record_version }}">
+            {% if row.missing.description %}
+            <label class="quick-artwork-field quick-artwork-field-full" for="quick-description-{{ row.artwork.pk }}">Artwork story / description <small>Artist or gallery verified; maximum 3,000 characters</small>
+              <textarea id="quick-description-{{ row.artwork.pk }}" name="description" rows="4" maxlength="3000" placeholder="Write only verified information about this artwork. Leave empty if unknown."></textarea>
+            </label>
+            {% else %}
+            <div class="quick-artwork-existing"><strong>Artwork story</strong><p>Already on record — edit through Wagtail if correction is needed.</p></div>
+            {% endif %}
+            {% if row.missing.medium %}
+            <label class="quick-artwork-field" for="quick-medium-{{ row.artwork.pk }}">Materials / technique <small>For example, acrylic on canvas — only if confirmed</small>
+              <input id="quick-medium-{{ row.artwork.pk }}" type="text" name="medium" maxlength="180" placeholder="Verified medium">
+            </label>
+            {% else %}<div class="quick-artwork-existing"><strong>Medium</strong><p>{{ row.artwork.medium }}</p></div>{% endif %}
+            {% if row.missing.dimensions %}
+            <label class="quick-artwork-field" for="quick-dimensions-{{ row.artwork.pk }}">Physical measurements <small>Include the actual unit: cm, mm, or inches</small>
+              <input id="quick-dimensions-{{ row.artwork.pk }}" type="text" name="dimensions" maxlength="180" placeholder="e.g. 60 × 90 cm (only if measured)">
+            </label>
+            {% else %}<div class="quick-artwork-existing"><strong>Dimensions</strong><p>{{ row.artwork.dimensions }}</p></div>{% endif %}
+            {% if row.missing.year %}
+            <label class="quick-artwork-field" for="quick-year-{{ row.artwork.pk }}">Creation year / period <small>YYYY, c. YYYY or YYYY-YYYY</small>
+              <input id="quick-year-{{ row.artwork.pk }}" type="text" name="year" maxlength="10" placeholder="Verified year only">
+            </label>
+            {% else %}<div class="quick-artwork-existing"><strong>Year</strong><p>{{ row.artwork.year }}</p></div>{% endif %}
+            <div class="quick-artwork-actions">
+              <button class="button" type="submit">Preview verified details ↗</button>
+              <a class="text-link" href="{% url 'artwork_detail' row.artwork.slug %}" target="_blank" rel="noopener noreferrer">View artwork on site ↗</a>
+            </div>
+          </form>
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+    {% else %}
+      <p class="quality-intake-notice">All sale-listed artworks have descriptions, medium, dimensions and creation dates on record. These fields still require human factual verification and normal editorial review.</p>
+    {% endif %}
+  </section>
   <div class="quality-intake-steps">
     <div><span>01</span><h3>Download the template</h3><p>The CSV contains each artwork's unique slug, current details and a version marker that prevents accidental overwrites.</p>
       <a href="{% url 'intake_template' %}" class="button button-outline">Download verified-content CSV ↗</a></div>

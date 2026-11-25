@@ -101,18 +101,19 @@ def _plan(raw_items, lock=False):
             raise InvalidIntake(f"Row {idx}: unexpected editable columns.")
         for field in FIELDS:
             current = getattr(artwork, field, "") or ""
+            current_present = bool(current.strip())
             raw_value = str(proposals.get(field, ""))
             # Excel-safe exported values may carry a protective apostrophe.
             if current and current.lstrip().startswith(("=", "+", "-", "@")) \
                     and raw_value == "'" + current:
                 raw_value = current
             candidate = _validate_content(field, raw_value)
-            if candidate and current and candidate != current:
+            if candidate and current_present and candidate != current:
                 raise InvalidIntake(
                     f"Row {idx}: {field} already has a different value. "
                     "Update existing facts directly in the Wagtail editor."
                 )
-            if candidate and not current:
+            if candidate and not current_present:
                 changes[field] = candidate
         if changes:
             candidates.append({"artwork": artwork, "changes": changes})
@@ -175,6 +176,24 @@ class PreviewForm(forms.Form):
 
 def _render(request, **context):
     context["recent_batches"] = ArtworkContentImport.objects.select_related("actor").order_by("-created_at")[:8]
+    # This is an editor's task queue, not a claim that missing facts are known.
+    # Restrict quick entry to sale-listed works with at least one absent field.
+    quick_artworks = []
+    for artwork in Artwork.objects.filter(for_sale=True).select_related(
+        "image"
+    ).order_by("title", "pk")[:MAX_ROWS]:
+        missing = {
+            field: not bool((getattr(artwork, field) or "").strip())
+            for field in FIELDS
+        }
+        if any(missing.values()):
+            quick_artworks.append({
+                "artwork": artwork,
+                "missing": missing,
+                "count": sum(missing.values()),
+                "record_version": _version(artwork),
+            })
+    context["quick_artworks"] = quick_artworks
     response = render(request, "gallery/catalogue_intake.html", context)
     response["Cache-Control"] = "private, no-store"
     response["X-Robots-Tag"] = "noindex, nofollow"
@@ -209,12 +228,24 @@ def catalogue_intake(request):
         return _render(request, preview_form=PreviewForm())
 
     mode = request.POST.get("mode")
-    if mode == "preview":
-        form = PreviewForm(request.POST, request.FILES)
-        if not form.is_valid():
-            return _render(request, preview_form=form, error="Select a valid CSV file.")
+    if mode in ("preview", "quick_preview"):
+        if mode == "preview":
+            form = PreviewForm(request.POST, request.FILES)
+            if not form.is_valid():
+                return _render(request, preview_form=form, error="Select a valid CSV file.")
+            try:
+                rows = _csv_rows(form.cleaned_data["file"])
+            except InvalidIntake as exc:
+                return _render(request, preview_form=PreviewForm(), error=str(exc))
+        else:
+            # Use the same versioned, locked, audit-capable intake pipeline.
+            # Browser entry cannot alter images, artists, stock or sale prices.
+            rows = [{
+                "artwork_slug": request.POST.get("artwork_slug", ""),
+                "record_version": request.POST.get("record_version", ""),
+                "fields": {field: request.POST.get(field, "") for field in FIELDS},
+            }]
         try:
-            rows = _csv_rows(form.cleaned_data["file"])
             proposed, signed_rows = _plan(rows)
         except InvalidIntake as exc:
             return _render(request, preview_form=PreviewForm(), error=str(exc))

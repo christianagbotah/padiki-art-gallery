@@ -148,3 +148,11 @@ See `home/editorial_intake.py`, `home/templates/home/editorial_intake.html`, `pa
 - The social card source can be rebuilt after a brand-mark change with `.venv/bin/python scripts/build_social_card.py`. `gallery.test_launch_readiness` and `gallery.test_social_discovery_preview` cover the permission gates, factual counts, noindex retention, image dimensions and seven index routes.
 
 - Journal summaries, event SEO descriptions and site-wide Wagtail SEO descriptions now also count whitespace-only migrated content as missing; a space or tab does not qualify as a verified publication summary. The source records remain unchanged for staff to approve.
+
+## Browser-first artist-verified catalogue completion (25 November 2026)
+
+- Authenticated staff with `gallery.change_artwork` may now complete missing factual details on individual sale-listed artworks without downloading and re-uploading a CSV. The `/ops/catalogue/intake/` page lists only incomplete sale-listed works, with protected thumbnails and collapsible, responsive forms for their genuinely missing description, medium, measured dimensions, and creation year.
+- **Preview then confirm** remains mandatory. Browser entry uses the exact same field validator, 15-minute user-bound signed preview, optimistic row version checks, database row lock, idempotent batch UUID, explicit checkbox and confirmation phrase, and permanent actor-attributed audit as existing CSV intake. Preview makes no writes; only the explicit apply step changes content.
+- Fields already on record remain immutable through intake; corrections to existing artist facts still require Wagtail editing. Browser POST values for price, artist, image, edition, inventory or fulfilment are never accepted as editable data, so this workflow cannot change commerce or provenance.
+- Legacy whitespace-only missing facts now become fillable after a verified human review, matching the readiness audit. Existing nonblank information cannot be silently overwritten.
+- The spreadsheet bulk workflow, source attestation, and history page remain available without changes to their URLs or permissions. Tests cover private access, real preview/no-write, apply, replay, version conflict, another user, fake price payload, invalid measured dimensions/year, and whitespace migration.

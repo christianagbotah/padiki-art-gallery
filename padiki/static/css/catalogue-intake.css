@@ -48,3 +48,41 @@
 .quality-intake-actions .button{white-space:normal;line-height:1.5;min-height:50px;text-align:center}
 @media(max-width:900px){.quality-intake-steps{grid-template-columns:1fr}.quality-intake-steps>div{padding:25px}.quality-intake-recent{grid-template-columns:1fr}}
 @media(max-width:600px){.quality-intake-head h2{font-size:53px}.quality-intake-preview h2,.quality-intake-recent h2{font-size:55px}.quality-intake-upload{padding:22px}.quality-intake-upload-form button{width:100%}.quality-intake-changes dl>div{grid-template-columns:1fr;gap:7px}.quality-intake-confirm{padding:19px}.quality-intake-confirm-actions .button,.quality-intake-actions .button{width:100%}}
+
+/* Fast, permission-gated factual intake: reuses audited CSV preview/apply. */
+.quick-catalogue{margin:42px 0 60px;border-top:1px solid #c8b89d;padding-top:35px}
+.quick-catalogue-head{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:26px}
+.quick-catalogue-head h2{font:500 clamp(40px,4.8vw,68px)/1 var(--serif);max-width:660px;margin:14px 0 16px}
+.quick-catalogue-head h2 em{font-style:italic}
+.quick-catalogue-head p:not(.eyebrow){font-size:13px;color:#756959;line-height:1.75;max-width:700px}
+.quick-catalogue-counter{display:inline-flex;align-items:center;flex:none;padding:12px 15px;border:1px solid #bba88d;color:#715f49;font-size:12px}
+.quick-catalogue-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.quick-artwork{min-width:0;border:1px solid #d2c2aa;background:#fffaf2}
+.quick-artwork[open]{border-color:#91744e;box-shadow:0 5px 18px rgba(48,34,14,.07)}
+.quick-artwork-summary{list-style:none;display:flex;align-items:center;gap:15px;min-height:103px;padding:15px 20px;cursor:pointer}
+.quick-artwork-summary::-webkit-details-marker{display:none}
+.quick-artwork-summary:focus-visible{outline:3px solid #8c704c;outline-offset:-4px}
+.quick-artwork-thumb{width:70px;height:70px;flex:0 0 70px;background:#ece0ce;display:grid;place-items:center;overflow:hidden}
+.quick-artwork-thumb img{object-fit:cover;width:100%;height:100%;pointer-events:none}
+.quick-artwork-thumb>span{font:45px var(--serif);color:#9b835c}
+.quick-artwork-identity{display:grid;gap:7px;flex:1;min-width:0}
+.quick-artwork-identity strong{font:500 clamp(24px,2.5vw,34px)/1.03 var(--serif);overflow-wrap:anywhere}
+.quick-artwork-identity small{font-size:11px;color:#7e705c;line-height:1.5}
+.quick-artwork-open{font-size:25px;color:#856f50;transition:transform .2s}
+.quick-artwork[open] .quick-artwork-open{transform:rotate(45deg)}
+.quick-artwork-body{border-top:1px solid #ddd0bc;padding:20px}
+.quick-artwork-note{font-size:12px;line-height:1.75;color:#72634f;margin:0 0 21px}
+.quick-artwork-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.quick-artwork-field{display:grid;align-content:start;gap:8px;font-size:12px;font-weight:700;color:#544635;min-width:0}
+.quick-artwork-field small{font-size:11px;font-weight:400;line-height:1.5;color:#8b7b68}
+.quick-artwork-field-full{grid-column:1/-1}
+.quick-artwork-field textarea,.quick-artwork-field input{display:block;width:100%;min-width:0;background:white;color:#34302a;border:1px solid #c5b69d;border-radius:0;padding:12px;font-size:13px;font-family:inherit;line-height:1.65;resize:vertical}
+.quick-artwork-field textarea:focus,.quick-artwork-field input:focus{outline:2px solid #8c704c;outline-offset:2px}
+.quick-artwork-existing{padding:12px;background:#f2e9d8;font-size:12px;line-height:1.6;min-width:0;overflow-wrap:anywhere}
+.quick-artwork-existing strong{color:#746044}
+.quick-artwork-existing p{margin:6px 0 0;color:#655946}
+.quick-artwork-actions{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:20px;margin-top:8px}
+.quick-artwork-actions .button{white-space:normal;min-height:46px;line-height:1.4;text-align:center}
+.quick-artwork-actions .text-link{font-size:12px}
+@media(max-width:1080px){.quick-catalogue-grid{grid-template-columns:1fr}}
+@media(max-width:640px){.quick-catalogue-head{display:block}.quick-catalogue-counter{margin-top:16px}.quick-artwork-summary{padding:13px;min-height:90px;gap:10px}.quick-artwork-thumb{width:54px;height:54px;flex-basis:54px}.quick-artwork-identity strong{font-size:27px}.quick-artwork-body{padding:16px}.quick-artwork-form{grid-template-columns:1fr}.quick-artwork-field-full,.quick-artwork-actions{grid-column:1}.quick-artwork-actions .button{width:100%}}

@@ -270,6 +270,113 @@ class VerifiedArtworkIntakeTests(TestCase):
         self.assertEqual(self.first.description,"First artist paragraph.\nSecond artist paragraph.")
         self.assertEqual(self.first.dimensions,"45 × 70 cm")
 
+    def _quick(self, *, artwork=None, client=None, **changes):
+        from gallery.catalogue_intake import _version
+        item = artwork or self.first
+        values = {
+            "mode": "quick_preview",
+            "artwork_slug": item.slug,
+            "record_version": _version(item),
+            "description": "", "medium": "", "dimensions": "", "year": "",
+        }
+        values.update(changes)
+        return (client or self.staff).post("/ops/catalogue/intake/", values)
+
+    def test_quick_entry_lists_missing_sale_artworks_without_exposing_secrets(self):
+        page = self.staff.get("/ops/catalogue/intake/")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Quick verified entry")
+        self.assertContains(page, "Rooted in Home")
+        self.assertContains(page, "A Life in Colour")
+        self.assertContains(page, 'name="mode" value="quick_preview"', count=2)
+        self.assertIn("no-store", page["Cache-Control"])
+        self.assertEqual(page["X-Robots-Tag"], "noindex, nofollow")
+        self.assertNotContains(page, 'name="price"')
+        self.assertNotContains(page, 'name="inventory"')
+        hidden = Artwork.objects.create(
+            title="Retired archive", slug="retired-archive", for_sale=False,
+            description="", medium="", dimensions="", year=""
+        )
+        page = self.staff.get("/ops/catalogue/intake/")
+        self.assertNotContains(page, "Retired archive")
+        self.assertEqual(self.unprivileged.post(
+            "/ops/catalogue/intake/", {"mode":"quick_preview"}
+        ).status_code, 403)
+
+    def test_quick_entry_uses_same_preview_and_audit_as_csv(self):
+        preview = self._quick(
+            description="The gallery has confirmed the original description.",
+            medium="Acrylic on canvas", dimensions="60 × 90 cm", year="2023",
+            price="1", inventory="999", artist_name="FAKE",
+        )
+        self.assertEqual(preview.status_code, 200)
+        self.assertEqual(len(preview.context["changes"]), 1)
+        self.assertContains(preview, "Review 1 artwork")
+        self.assertContains(preview, "60 × 90 cm")
+        self.assertNotIn("price", preview.context["changes"][0]["changes"])
+        self.assertEqual(ArtworkContentChange.objects.count(), 0)
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.medium, "")
+        self.assertEqual(self._apply(preview.context["token"]).status_code, 302)
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.description, "The gallery has confirmed the original description.")
+        self.assertEqual(self.first.dimensions, "60 × 90 cm")
+        self.assertEqual(self.first.year, "2023")
+        self.assertEqual(self.first.price, Decimal("2100.00"))
+        self.assertEqual(self.first.inventory, 1)
+        self.assertEqual(ArtworkContentImport.objects.count(), 1)
+        self.assertEqual(ArtworkContentChange.objects.get().artwork, self.first)
+        self.assertEqual(self._apply(preview.context["token"]).status_code, 200)
+
+    def test_quick_entry_stale_review_and_other_editor_are_rejected(self):
+        preview = self._quick(medium="Artist verified acrylic").context["token"]
+        self.first.subtitle = "Another editor updated this artwork"
+        self.first.save(update_fields=["subtitle", "updated_at"])
+        response = self._apply(preview)
+        self.assertContains(response, "changed in Wagtail")
+        self.assertEqual(ArtworkContentImport.objects.count(), 0)
+        new_preview = self._quick(medium="Artist verified acrylic").context["token"]
+        rejected = self._apply(new_preview, client=self.second_staff)
+        self.assertContains(rejected, "different staff account")
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.medium, "")
+
+    def test_quick_entry_cannot_overwrite_facts_or_save_unverified_values(self):
+        self.first.medium = "Oil on linen"
+        self.first.save(update_fields=["medium", "updated_at"])
+        rejected = self._quick(medium="Acrylic")
+        self.assertContains(rejected, "already has a different value")
+        self.assertEqual(ArtworkContentImport.objects.count(), 0)
+        for field, value, fragment in (
+            ("dimensions", "guessing dimensions", "measured value"),
+            ("year", "3000", "plausible"),
+        ):
+            result = self._quick(**{field: value})
+            self.assertContains(result, fragment)
+        empty = self._quick()
+        self.assertContains(empty, "No new information to apply")
+        self.assertEqual(ArtworkContentImport.objects.count(), 0)
+
+    def test_whitespace_only_legacy_fields_can_be_completed_not_overwritten(self):
+        self.first.medium="  "
+        self.first.description="  \t"
+        self.first.save(update_fields=["medium", "description", "updated_at"])
+        page = self.staff.get("/ops/catalogue/intake/")
+        row = next(row for row in page.context["quick_artworks"]
+                   if row["artwork"].pk == self.first.pk)
+        self.assertTrue(row["missing"]["description"])
+        self.assertTrue(row["missing"]["medium"])
+        preview = self._quick(medium="Acrylic on canvas",
+                              description="Artist confirmed original description.")
+        self.assertEqual(preview.status_code, 200)
+        self.assertIn("medium", preview.context["changes"][0]["changes"])
+        self.assertEqual(self._apply(preview.context["token"]).status_code, 302)
+        audit = ArtworkContentChange.objects.get()
+        self.assertEqual(audit.before["medium"], "  ")
+        self.assertEqual(audit.after["medium"], "Acrylic on canvas")
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.medium, "Acrylic on canvas")
+
     def test_csv_spreadsheet_formula_is_escaped_on_export(self):
         art=Artwork.objects.create(
             title='=HYPERLINK("https://bad.invalid")',
