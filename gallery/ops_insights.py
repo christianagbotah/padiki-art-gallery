@@ -4,12 +4,12 @@ from datetime import timedelta
 from decimal import Decimal
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import permission_required
-from django.db.models import Count, Sum, Q
-from django.db.models.functions import TruncDate
+from django.db.models import Count, Sum
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.utils import timezone
-from .models import Artwork, Order, OrderLine, PaymentAttempt, RefundRequest, CommissionRequest, CollectorWishlist, CollectorProfile, GalleryViewingRequest, Enquiry
+from .order_amounts import verified_paid_attempt
+from .models import Artwork, Order, OrderLine, RefundRequest, CommissionRequest, CollectorWishlist, CollectorProfile, GalleryViewingRequest, Enquiry
 
 PERIODS = {7:"7 days",30:"30 days",90:"90 days",365:"12 months"}
 FINANCIAL_STATES = ("paid","fulfilled","refund_pending")
@@ -28,15 +28,22 @@ def _period(request):
 def _metrics(since):
     orders=Order.objects.filter(created_at__gte=since)
     statuses=dict(orders.values_list("status").annotate(n=Count("id")))
-    financial=orders.filter(status__in=FINANCIAL_STATES,
-                           payment_attempts__status="paid",
-                           payment_attempts__verified_at__isnull=False).distinct()
-    paid_count=financial.count()
-    # Real collections include the approved shipping charge when applicable.
-    # Artwork subtotal remains separate for catalogue and product reporting.
-    paid_total=(PaymentAttempt.objects.filter(
-        order__in=financial, status="paid", verified_at__isnull=False
-    ).aggregate(value=Sum("amount"))["value"] or Decimal("0.00"))
+    # The dashboard must use the *same* verified, exact approved amount
+    # gate as fulfilment and acquisition conversion. A manually set "paid"
+    # status or a gateway amount mismatch must never inflate sales.
+    candidates=orders.filter(status__in=FINANCIAL_STATES).select_related(
+        "fulfilment_record"
+    ).prefetch_related("payment_attempts")
+    financial=[]
+    for order in candidates:
+        attempt=verified_paid_attempt(order)
+        if attempt is not None:
+            financial.append((order, attempt))
+    financial_ids=[order.pk for order, _ in financial]
+    paid_count=len(financial)
+    # Count each verified order once. Distinct paid attempts on one order
+    # must not silently double-count the same artwork acquisition.
+    paid_total=sum((attempt.amount for _, attempt in financial),Decimal("0.00"))
     refunds=RefundRequest.objects.filter(
         verified_at__gte=since, status="succeeded")
     refunds_total=refunds.aggregate(value=Sum("amount"))["value"] or Decimal("0.00")
@@ -45,12 +52,12 @@ def _metrics(since):
     leads=Enquiry.objects.filter(created_at__gte=since).exclude(source="refund")
     pipeline_open=Enquiry.objects.exclude(status__in=["closed","converted"])
     verified_lead_acquisitions=Enquiry.objects.filter(
-        status="converted",related_order__status__in=["paid","fulfilled"],
-        related_order__payment_attempts__status="paid",
+        status="converted",related_order_id__in=financial_ids,
+        related_order__status__in=["paid","fulfilled"],
     ).distinct()
     # Count order-line quantities only from payment-verified, non-refunded orders.
     top_sales=list(
-        OrderLine.objects.filter(order__in=financial)
+        OrderLine.objects.filter(order_id__in=financial_ids)
         .values("artwork_title").annotate(qty=Sum("quantity"))
         .order_by("-qty","artwork_title")[:6]
     )
@@ -59,11 +66,10 @@ def _metrics(since):
         .annotate(saves=Count("collector_wishes"))
         .order_by("-saves","title").values("title","slug","saves")[:6]
     )
-    daily={str(row["day"]):row["total"] or Decimal("0.00") for row in
-           PaymentAttempt.objects.filter(
-               order__in=financial, status="paid", verified_at__isnull=False
-           ).order_by().annotate(day=TruncDate("order__created_at")).values("day")
-           .annotate(total=Sum("amount"))}
+    daily={}
+    for order, attempt in financial:
+        day=timezone.localdate(order.created_at).isoformat()
+        daily[day]=daily.get(day,Decimal("0.00"))+attempt.amount
     last_days=[timezone.localdate()-timedelta(days=i) for i in range(13,-1,-1)]
     bars=[{"label":day.strftime("%d %b"),"value":daily.get(day.isoformat(),Decimal("0"))} for day in last_days]
     ceiling=max((b["value"] for b in bars),default=Decimal("0"))
@@ -115,11 +121,12 @@ def export_sales_csv(request):
     writer.writerow(["Order reference","Placed UTC","Fulfilment","Order status",
                      "Verified provider payment","Artwork subtotal (cedis)",
                      "Approved delivery (cedis)","Verified collection (cedis)"])
-    for order in Order.objects.filter(created_at__gte=since).prefetch_related(
-            "payment_attempts", "fulfilment_record").order_by("-created_at"):
-        paid=next((p for p in order.payment_attempts.all()
-                   if p.status=="paid" and p.verified_at is not None),None)
-        verified=order.status in FINANCIAL_STATES and paid is not None
+    for order in Order.objects.filter(created_at__gte=since).select_related(
+            "fulfilment_record").prefetch_related(
+            "payment_attempts").order_by("-created_at"):
+        paid=(verified_paid_attempt(order) if order.status in FINANCIAL_STATES
+              else None)
+        verified=paid is not None
         fulfilment=getattr(order,"fulfilment_record",None)
         shipping=(fulfilment.shipping_quote if fulfilment and order.fulfilment=="delivery"
                   else None)

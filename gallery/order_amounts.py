@@ -38,13 +38,22 @@ def approved_checkout_total(order):
     return total
 
 
-def has_verified_checkout_payment(order):
-    """A paid status alone never certifies a collection.
+def verified_paid_attempt(order):
+    """Find a provider-verified payment for the exact approved checkout amount.
 
-    Use the exact total the gallery approved, including its delivery quote.
-    No incomplete/overpaid/underpaid attempt may satisfy this gate.
+    When payment_attempts have been prefetched, do not issue a query for
+    each individual order in the staff dashboard or CSV export.
     """
-    amount = approved_checkout_total(order)
-    return amount is not None and order.payment_attempts.filter(
-        status="paid", verified_at__isnull=False, amount=amount
-    ).exists()
+    expected = approved_checkout_total(order)
+    if expected is None:
+        return None
+    for attempt in order.payment_attempts.all():
+        if (attempt.status == "paid" and attempt.verified_at is not None
+                and attempt.amount == expected):
+            return attempt
+    return None
+
+
+def has_verified_checkout_payment(order):
+    """A paid status alone never certifies a collection or a sale."""
+    return verified_paid_attempt(order) is not None
