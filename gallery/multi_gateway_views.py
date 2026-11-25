@@ -6,7 +6,6 @@ import logging
 import re
 import time
 from datetime import timedelta
-from urllib.parse import urlsplit
 from django.conf import settings
 from django.contrib import messages
 from django.core.cache import cache
@@ -24,6 +23,7 @@ from .payment_gateways import (available_gateways, gateway_ready,
 from .payments import create_checkout, reconcile_attempt
 from .order_amounts import approved_checkout_total, has_verified_checkout_payment
 from .checkout_claims import is_claimed_pending
+from .checkout_urls import safe_hosted_checkout_url
 
 log = logging.getLogger(__name__)
 VALID_REFERENCE = re.compile(r"PA-[A-F0-9]{24}\Z")
@@ -71,16 +71,10 @@ def _verify_paystack_webhook(raw, headers):
 
 
 def _safe_started(attempt):
-    if not attempt.checkout_url or attempt.status != "initiated":
-        return False
-    parsed = urlsplit(attempt.checkout_url)
-    hosts = {
-        "hubtel": {"pay.hubtel.com"},
-        "paystack": {"checkout.paystack.com", "paystack.com"},
-        "flutterwave": {"checkout.flutterwave.com", "flutterwave.com"},
-    }
-    return (parsed.scheme == "https" and parsed.hostname in hosts.get(attempt.provider,set())
-            and not parsed.username and not parsed.password)
+    return (
+        attempt.status == "initiated"
+        and safe_hosted_checkout_url(attempt.provider, attempt.checkout_url)
+    )
 
 
 def _order_redirect(request, reference, token=None):

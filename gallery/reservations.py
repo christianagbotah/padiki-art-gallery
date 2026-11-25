@@ -55,6 +55,39 @@ def check_reservations(order):
             return False, "The artwork reservation expired. Ask the gallery to renew it."
     return True, ""
 
+def validate_checkout_reservations_locked(order):
+    """Final pre-provider gate; caller holds the order lock.
+
+    Lock physical artworks in ascending order so new stock confirmations cannot
+    race this claim across a reservation's expiry boundary. Do not expire an
+    already initiated/uncertain provider session; those are deliberately held
+    until independently reconciled.
+    """
+    lines = list(order.lines.select_related("artwork").order_by("artwork_id", "pk"))
+    if not lines or any(not line.artwork_id or line.quantity < 1 for line in lines):
+        return False, "The order must contain valid, reserved artworks."
+    ids = sorted(set(line.artwork_id for line in lines))
+    if len(ids) != len(lines):
+        return False, "Each original artwork must appear once in the order."
+    artworks = {
+        art.pk: art for art in Artwork.objects.select_for_update()
+        .filter(pk__in=ids).order_by("pk")
+    }
+    valid, reason = check_reservations(order)
+    if not valid:
+        return False, reason
+    for line in lines:
+        art = artworks.get(line.artwork_id)
+        if (art is None or not art.available or not art.for_sale
+                or art.inventory < line.quantity):
+            return False, "An original artwork is no longer available for sale."
+        # Even if stale/corrupted overlapping holds exist, never start another
+        # merchant request with insufficient uncommitted physical inventory.
+        if available_quantity(art, exclude_order_id=order.pk) < line.quantity:
+            return False, f"{art.title} is already reserved or sold."
+    return True, ""
+
+
 def reserve_for_order(order):
     """Must be called only within a transaction, after locking the order."""
     if order.status not in ("pending", "confirmed"):

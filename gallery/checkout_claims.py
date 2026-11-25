@@ -35,6 +35,14 @@ def claim_checkout(attempt):
                 or other.filter(status="pending",
                                 provider_checkout_id=INITIATION_CLAIM).exists()):
             return False
+        # An expired hold may have been legitimately reassigned to a different
+        # collector after the earlier page-level check. Recheck inventory and
+        # reservations under the same database transaction/physical art locks
+        # BEFORE the durable marker makes an external merchant POST legal.
+        from .reservations import validate_checkout_reservations_locked
+        valid, _reason = validate_checkout_reservations_locked(order)
+        if not valid:
+            return False
         current.provider_checkout_id = INITIATION_CLAIM
         current.save(update_fields=["provider_checkout_id","updated_at"])
     attempt.provider_checkout_id = INITIATION_CLAIM

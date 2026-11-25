@@ -6,6 +6,7 @@ from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from gallery.models import Artwork, Order, OrderLine, PaymentAttempt, RefundRequest
 from gallery.payments import create_checkout
+from gallery.reservations import reserve_for_order
 from gallery.refunds import start_refund, reconcile_refund
 
 @override_settings(
@@ -45,6 +46,16 @@ class HubtelRefundIntegrationTests(TestCase):
             customer_name="New collector",email="new@example.invalid",
             phone="0241234567", status="confirmed",
             fulfilment="pickup", subtotal=Decimal("450.00"))
+        new_art = Artwork.objects.create(
+            title="Another available painting", slug="another-original-for-checkout",
+            price=Decimal("450.00"), inventory=1, available=True, for_sale=True
+        )
+        OrderLine.objects.create(
+            order=new_order, artwork=new_art, artwork_title=new_art.title,
+            unit_price=Decimal("450.00"), quantity=1,
+        )
+        ok, reason = reserve_for_order(new_order)
+        self.assertTrue(ok, reason)
         proposed=PaymentAttempt.objects.create(order=new_order,amount=new_order.subtotal)
         payload={"responseCode":"0000","data":{
             "clientReference":proposed.reference,

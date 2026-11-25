@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from gallery.models import Artwork, Order, OrderLine, PaymentAttempt
 from gallery.checkout_claims import INITIATION_CLAIM
+from gallery.reservations import reserve_for_order
 from gallery.payments import (create_checkout, reconcile_attempt, status_lookup,
                               amount_matches, _HUBTEL_OPENER, _NoHubtelRedirect)
 from gallery.payment_views import hubtel_callback
@@ -51,6 +52,8 @@ class HubtelOnlineCheckoutContractTests(TestCase):
             order=self.order, artwork=self.art, artwork_title=self.art.title,
             quantity=1, unit_price=Decimal("230.00"),
         )
+        ok, reason = reserve_for_order(self.order)
+        self.assertTrue(ok, reason)
         self.attempt = PaymentAttempt.objects.create(
             order=self.order, provider="hubtel", amount=Decimal("230.00"),
         )

@@ -19,6 +19,7 @@ from .models import Order, PaymentAttempt, Artwork
 from .order_amounts import approved_checkout_total, has_verified_checkout_payment
 from .checkout_claims import (claim_checkout, finalize_checkout,
                               is_claimed_pending, INITIATION_CLAIM)
+from .checkout_urls import safe_hosted_checkout_url
 
 log = logging.getLogger(__name__)
 HOSTS = frozenset({
@@ -106,11 +107,7 @@ def create_checkout(attempt):
     if ref != attempt.reference:
         log.error("Hubtel checkout reference mismatch")
         return None
-    parsed = urlparse.urlsplit(checkout_url) if isinstance(checkout_url, str) else None
-    if (not parsed or parsed.scheme != "https"
-            or parsed.netloc != "pay.hubtel.com"
-            or parsed.fragment
-            or len(checkout_url) > 500):
+    if not safe_hosted_checkout_url("hubtel", checkout_url):
         return None
     return finalize_checkout(attempt, checkout_url, details.get("checkoutId", ""))
 

@@ -13,6 +13,7 @@ from .models import PaymentAttempt
 from .payments import settle_verified_payment
 from .order_amounts import approved_checkout_total, has_verified_checkout_payment
 from .checkout_claims import claim_checkout, finalize_checkout, is_claimed_pending
+from .checkout_urls import safe_hosted_checkout_url
 
 log = logging.getLogger(__name__)
 
@@ -25,11 +26,6 @@ API_HOST = {
     "paystack": "api.paystack.co",
     "flutterwave": "api.flutterwave.com",
 }
-REDIRECT_HOSTS = {
-    "paystack": {"checkout.paystack.com", "paystack.com"},
-    "flutterwave": {"checkout.flutterwave.com", "flutterwave.com"},
-}
-
 
 def gateway_ready(provider):
     if provider == "hubtel":
@@ -81,11 +77,7 @@ def _api(provider, path, data=None):
 
 
 def _valid_checkout_url(provider, url):
-    if not isinstance(url, str) or len(url) > 500:
-        return False
-    parsed = urlparse.urlsplit(url)
-    return (parsed.scheme == "https" and parsed.hostname in REDIRECT_HOSTS[provider]
-            and not parsed.username and not parsed.password and not parsed.fragment)
+    return safe_hosted_checkout_url(provider, url)
 
 
 def _amount_as_subunit(amount):

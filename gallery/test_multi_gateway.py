@@ -11,6 +11,7 @@ from gallery.models import Artwork, Order, OrderLine, PaymentAttempt, Transactio
 from gallery.payment_gateways import (gateway_ready, initiate_checkout,
                                       verify_gateway_attempt, available_gateways)
 from gallery.refunds import refund_eligibility
+from gallery.reservations import reserve_for_order
 from gallery.transactional_sms import ghana_msisdn, send_verified_order_sms
 
 PAYSTACK = {
@@ -40,6 +41,8 @@ class MultipleGalleryGatewaysTests(TestCase):
             phone="0241234567",fulfilment="pickup",subtotal=Decimal("230.00"),status="confirmed")
         OrderLine.objects.create(order=self.order,artwork=self.art,artwork_title=self.art.title,
                                  unit_price=Decimal("230.00"),quantity=1)
+        ok, reason = reserve_for_order(self.order)
+        self.assertTrue(ok, reason)
         session=self.client.session
         session["padiki_last_order"]=self.order.reference
         session.save()
