@@ -12,7 +12,10 @@
   <div class="editorial-desk-intro"><div><p class="eyebrow">Editorial audit / authorised editors</p>
     <h2>Know what still needs review.</h2>
     <p>The original WordPress import contained photo-only updates and older event posts with no reliable date. Those records are preserved, not automatically rewritten. This private list links to each Wagtail page.</p></div>
-    <a class="button button-outline" href="{% url 'editorial_export' %}?focus={{ focus|urlencode }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}">Export review checklist ↗</a>
+    <div class="editorial-desk-work-actions">
+      <a class="button" href="{% url 'editorial_intake' %}">Prepare verified metadata drafts ↗</a>
+      <a class="button button-outline" href="{% url 'editorial_export' %}?focus={{ focus|urlencode }}{% if search %}&amp;q={{ search|urlencode }}{% endif %}">Export review checklist ↗</a>
+    </div>
   </div>
   <div class="editorial-desk-stats">
     <div><span>PUBLISHED JOURNAL STORIES</span><strong>{{ totals.articles }}</strong><small>Across five sections</small></div>
