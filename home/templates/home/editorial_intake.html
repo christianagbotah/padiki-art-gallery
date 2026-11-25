@@ -19,8 +19,64 @@
   <div class="editorial-draft-intro">
     <p class="eyebrow">Verified-content workflow</p>
     <h2>Complete the archive carefully.</h2>
-    <p>This workflow fills only <strong>missing summaries and SEO descriptions</strong> on already-published journal or event pages. Existing text, historical dates, images, artwork information and public publication status remain unchanged.</p>
+    <p>Use the browser forms below for individual pages or the CSV worksheet for bulk content. This workflow fills only <strong>missing summaries and SEO descriptions</strong> on already-published journal or event pages. Existing text, historical dates, images, artwork information and public publication status remain unchanged.</p>
   </div>
+  {% if error %}<div class="editorial-draft-feedback editorial-draft-error" role="alert">{{ error }}</div>{% endif %}
+  {% if notice %}<div class="editorial-draft-feedback" role="status">{{ notice }}</div>{% endif %}
+  <section class="editorial-quick" id="quick-editorial" aria-labelledby="editorial-quick-title">
+    <div class="editorial-quick-head">
+      <div>
+        <p class="eyebrow">Quick verified entry / Browser workflow</p>
+        <h2 id="editorial-quick-title">Finish your stories <em>without a spreadsheet.</em></h2>
+        <p>Review original gallery evidence, fill only missing text and submit one page at a time. Every change goes to a Wagtail <strong>draft</strong> for independent editorial approval—not directly to the public site.</p>
+      </div>
+      <span class="editorial-quick-counter">{{ quick_rows|length }} page{{ quick_rows|length|pluralize }} awaiting verified copy</span>
+    </div>
+    {% if quick_rows %}
+      <div class="editorial-quick-grid">
+      {% for row in quick_rows %}
+        <details class="editorial-quick-card" id="editorial-page-{{ row.page.pk }}">
+          <summary>
+            <span class="editorial-quick-number">{% if row.kind == "article" %}JOURNAL{% else %}EVENT{% endif %}</span>
+            <span class="editorial-quick-identity"><strong>{{ row.page.title }}</strong><small>{{ row.missing_count }} missing field{{ row.missing_count|pluralize }} · Page #{{ row.page.pk }}</small></span>
+            <span class="editorial-quick-toggle" aria-hidden="true">+</span>
+          </summary>
+          <div class="editorial-quick-body">
+            <p class="editorial-quick-help">Only submit text confirmed against the actual gallery's records. Avoid inventing people, dates, venues, quotations or artwork provenance.</p>
+            <div class="editorial-quick-source">
+              <span>Original published source excerpt · unverified context</span>
+              {% if row.source_excerpt %}<p>{{ row.source_excerpt }}</p>{% else %}<p>This record contains no written source excerpt. Consult the gallery's original photographs, event documentation or artist before drafting.</p>{% endif %}
+            </div>
+            <form method="post" action="{% url 'editorial_intake' %}#draft-preview" class="editorial-quick-form">
+              {% csrf_token %}
+              <input type="hidden" name="mode" value="quick_preview">
+              <input type="hidden" name="page_id" value="{{ row.page.pk }}">
+              <input type="hidden" name="record_version" value="{{ row.record_version }}">
+              {% if row.missing_summary %}
+                <label for="quick-summary-{{ row.page.pk }}">Verified summary <small>30–600 characters, plain text; leave blank unless confirmed</small></label>
+                <textarea id="quick-summary-{{ row.page.pk }}" name="summary" rows="4" maxlength="600" placeholder="Enter original, source-confirmed editorial copy."></textarea>
+              {% else %}
+                <p class="editorial-quick-existing"><strong>Summary already recorded.</strong> Corrections should be made directly in Wagtail.</p>
+              {% endif %}
+              {% if row.missing_seo %}
+                <label for="quick-seo-{{ row.page.pk }}">SEO description <small>50–160 characters, factual and human-written</small></label>
+                <textarea id="quick-seo-{{ row.page.pk }}" name="search_description" rows="3" maxlength="160" placeholder="Write an accurate description for search results."></textarea>
+              {% else %}
+                <p class="editorial-quick-existing"><strong>SEO description already recorded.</strong> Corrections should be made directly in Wagtail.</p>
+              {% endif %}
+              <div class="editorial-quick-actions">
+                <button class="button" type="submit">Preview editorial draft ↗</button>
+                <a class="text-link" href="{% url 'wagtailadmin_pages:edit' row.page.pk %}" target="_blank" rel="noopener noreferrer">Open Wagtail editor ↗</a>
+              </div>
+            </form>
+          </div>
+        </details>
+      {% endfor %}
+      </div>
+    {% else %}
+      <p class="editorial-draft-feedback">No eligible incomplete records remain in this queue. Previously saved drafts must be reviewed and published in Wagtail. Other restricted or already-edited records are not changed here.</p>
+    {% endif %}
+  </section>
   <div class="editorial-draft-steps">
     <article>
       <span class="editorial-draft-step-no">01</span>
@@ -45,8 +101,6 @@
       <h2>Review your completed worksheet.</h2>
       <p>CSV only, up to 150 pages and 180 KB. A preview never writes data or publishes a page.</p>
     </div>
-    {% if error %}<div class="editorial-draft-feedback editorial-draft-error" role="alert">{{ error }}</div>{% endif %}
-    {% if notice %}<div class="editorial-draft-feedback" role="status">{{ notice }}</div>{% endif %}
     <form method="post" action="{% url 'editorial_intake' %}" enctype="multipart/form-data" class="editorial-draft-form">
       {% csrf_token %}<input type="hidden" name="mode" value="preview">
       <label for="editorial-draft-file">Choose the verified editorial CSV</label>

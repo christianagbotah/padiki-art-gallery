@@ -36,3 +36,39 @@
 .editorial-desk-work-actions .button{font-size:10px}
 @media(max-width:960px){.editorial-draft-steps{grid-template-columns:1fr 1fr}.editorial-draft-steps article{min-height:0}}
 @media(max-width:650px){.editorial-draft-steps,.editorial-draft-changes{grid-template-columns:1fr}.editorial-draft-form{grid-template-columns:1fr}.editorial-draft-form button{width:100%}.editorial-draft-upload,.editorial-draft-preview{padding:24px 18px}.editorial-draft-actions .button{width:100%}.editorial-desk-work-actions{justify-content:start}.editorial-desk-work-actions .button{width:100%}}
+
+/* Browser-first human-verified drafts; compact on phones and clearly unpublished. */
+.editorial-quick{border-top:1px solid #cfc4b2;padding-top:36px;margin:36px 0 60px}
+.editorial-quick-head{display:flex;align-items:end;justify-content:space-between;gap:25px;margin:0 0 25px}
+.editorial-quick-head h2{font:500 clamp(40px,4.6vw,63px)/1.02 var(--serif);max-width:760px;margin:15px 0 18px}
+.editorial-quick-head em{font-style:italic}
+.editorial-quick-head p:not(.eyebrow){line-height:1.8;font-size:13px;color:#676054;max-width:760px}
+.editorial-quick-counter{align-self:center;flex:none;border:1px solid #b9a990;color:#6a593f;padding:13px 16px;font-size:12px}
+.editorial-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:14px}
+.editorial-quick-card{background:#fffcf7;border:1px solid #d5c8b5;min-width:0}
+.editorial-quick-card[open]{border-color:#8c7251}
+.editorial-quick-card>summary{cursor:pointer;list-style:none;display:flex;align-items:center;min-height:105px;gap:13px;padding:19px}
+.editorial-quick-card>summary::-webkit-details-marker{display:none}
+.editorial-quick-card>summary:focus-visible{outline:3px solid #b28e5a;outline-offset:-4px}
+.editorial-quick-number{font-weight:700;font-size:9px;letter-spacing:.11em;padding:9px 10px;border:1px solid #c5b18f;flex:none;color:#806540}
+.editorial-quick-identity{min-width:0;display:grid;gap:7px;flex:1}
+.editorial-quick-identity strong{font:500 clamp(23px,2.3vw,30px)/1.12 var(--serif);overflow-wrap:anywhere}
+.editorial-quick-identity small{font-size:11px;color:#817361}
+.editorial-quick-toggle{font-size:24px;color:#907650;transition:transform .2s}
+.editorial-quick-card[open] .editorial-quick-toggle{transform:rotate(45deg)}
+.editorial-quick-body{border-top:1px solid #e6d9c9;padding:22px}
+.editorial-quick-help{font-size:12px;line-height:1.8;color:#6b5c49;margin:0 0 20px}
+.editorial-quick-source{padding:15px 17px;background:#f0e9de;border-left:3px solid #b99c71}
+.editorial-quick-source>span{font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#7d6748}
+.editorial-quick-source p{font-size:12px;line-height:1.75;overflow-wrap:anywhere;color:#554e43;margin:10px 0 0}
+.editorial-quick-form{display:grid;gap:15px;margin:22px 0 0}
+.editorial-quick-form label{display:grid;gap:7px;font-size:12px;font-weight:700;color:#4f483f}
+.editorial-quick-form label small{font-size:11px;font-weight:400;color:#857968;line-height:1.5}
+.editorial-quick-form textarea{font:400 13px/1.6 "DM Sans",sans-serif;width:100%;min-width:0;resize:vertical;border:1px solid #c9baa7;background:#fff;padding:13px;color:#30312a}
+.editorial-quick-form textarea:focus-visible{outline:3px solid #8c7251;outline-offset:2px}
+.editorial-quick-existing{padding:12px 15px;background:#ebe2d3;font-size:12px;line-height:1.7;color:#675b4c}
+.editorial-quick-actions{display:flex;align-items:center;flex-wrap:wrap;gap:18px;margin-top:5px}
+.editorial-quick-actions .button{font-size:11px;line-height:1.5;white-space:normal;min-height:47px}
+.editorial-quick-actions .text-link{font-size:12px}
+@media(max-width:960px){.editorial-quick-grid{grid-template-columns:1fr}}
+@media(max-width:650px){.editorial-quick-head{display:block}.editorial-quick-counter{display:inline-block;margin-top:15px}.editorial-quick-card>summary{min-height:85px;padding:13px;gap:9px}.editorial-quick-identity strong{font-size:25px}.editorial-quick-number{font-size:8px;padding:8px}.editorial-quick-body{padding:16px}.editorial-quick-actions .button{width:100%}}

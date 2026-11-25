@@ -170,8 +170,35 @@ def _plan(rows, user, *, lock=False):
     return proposed, signed_rows
 
 
+def _quick_worklist(user):
+    """Human-editor-only unpublished-draft queue; no source content inferred."""
+    pages = list(ArticlePage.objects.live().public().order_by("pk")[:MAX_ROWS])
+    pages.extend(EventPage.objects.live().public().order_by("pk")[:MAX_ROWS])
+    ready = []
+    for page in pages:
+        if (page.has_unpublished_changes or
+                page.get_view_restrictions().exists() or not _may_edit(user, page)):
+            continue
+        missing_summary = not bool((page.summary or "").strip())
+        missing_seo = not bool((page.search_description or "").strip())
+        if not (missing_summary or missing_seo):
+            continue
+        source = " ".join(strip_tags(page.body or "").split())[:350]
+        ready.append({
+            "page":page, "kind":_kind(page),
+            "record_version":_version(page),
+            "missing_summary":missing_summary,
+            "missing_seo":missing_seo,
+            "source_excerpt":source,
+            "missing_count":int(missing_summary) + int(missing_seo),
+        })
+    return ready[:MAX_ROWS]
+
+
 def _render(request, **kwargs):
-    response = render(request, "home/editorial_intake.html", {"form": UploadForm(), **kwargs})
+    context = {"form": UploadForm(), "quick_rows": _quick_worklist(request.user)}
+    context.update(kwargs)
+    response = render(request, "home/editorial_intake.html", context)
     return _set_private(response)
 
 
@@ -209,12 +236,36 @@ def editorial_intake(request):
     if request.method == "GET":
         return _render(request)
     mode = request.POST.get("mode")
-    if mode == "preview":
-        form = UploadForm(request.POST, request.FILES)
-        if not form.is_valid():
-            return _render(request, error="Choose a valid UTF-8 CSV worksheet.")
+    if mode in ("preview", "quick_preview"):
+        if mode == "preview":
+            form = UploadForm(request.POST, request.FILES)
+            if not form.is_valid():
+                return _render(request, error="Choose a valid UTF-8 CSV worksheet.")
+            try:
+                rows = _read_rows(form.cleaned_data["file"])
+            except InvalidEditorialDraft as exc:
+                return _render(request, error=str(exc))
+        else:
+            # The page identity/title/source come from Wagtail, not a browser
+            # post. Version and per-page permissions are rechecked by _plan.
+            try:
+                page_id = int(request.POST.get("page_id", ""))
+            except (ValueError, TypeError):
+                return _render(request, error="Select a valid journal or event page.")
+            base = Page.objects.filter(pk=page_id, live=True).first() if page_id > 0 else None
+            page = base.specific if base else None
+            if not isinstance(page, (ArticlePage, EventPage)):
+                return _render(request, error="Only published journal and event pages can be reviewed.")
+            rows = [{
+                "page_type":_kind(page),
+                "page_id":str(page.pk),
+                "title":_safe_csv(page.title),
+                "record_version":request.POST.get("record_version", ""),
+                "source_excerpt":"",
+                "summary":request.POST.get("summary", ""),
+                "search_description":request.POST.get("search_description", ""),
+            }]
         try:
-            rows = _read_rows(form.cleaned_data["file"])
             proposed, signed = _plan(rows, request.user)
             if not proposed:
                 return _render(request, notice="No new fields were supplied. Nothing changed.")
@@ -245,7 +296,7 @@ def editorial_intake(request):
                     setattr(page, field, value)
                 page.save_revision(user=request.user)
     except signing.BadSignature:
-        return _render(request, error="Preview expired or was altered; upload again.")
+        return _render(request, error="Preview expired or was altered; return to the worksheet and preview again.")
     except (InvalidEditorialDraft, ValueError) as exc:
         return _render(request, error=str(exc))
     messages.success(
