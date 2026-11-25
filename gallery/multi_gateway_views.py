@@ -22,7 +22,7 @@ from .reservations import check_reservations
 from .payment_gateways import (available_gateways, gateway_ready,
                                initiate_checkout, verify_gateway_attempt)
 from .payments import create_checkout, reconcile_attempt
-from .order_amounts import approved_checkout_total
+from .order_amounts import approved_checkout_total, has_verified_checkout_payment
 from .checkout_claims import is_claimed_pending
 
 log = logging.getLogger(__name__)
@@ -182,7 +182,10 @@ def check_order_payment(request, reference, token=None):
         raise Http404
     order = get_object_or_404(Order, reference=reference)
     if order.status in ("paid", "fulfilled"):
-        messages.success(request, "Your payment has already been verified.")
+        if has_verified_checkout_payment(order):
+            messages.success(request, "Your payment has already been verified.")
+        else:
+            messages.warning(request, "The gallery is reviewing payment evidence. This status is not a payment receipt.")
         return _order_redirect(request, reference, token)
     if order.status != "confirmed":
         messages.info(request, "There is no payment awaiting verification for this order.")

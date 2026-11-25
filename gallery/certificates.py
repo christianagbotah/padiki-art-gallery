@@ -7,6 +7,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.crypto import salted_hmac
 from .models import Artwork, AuthenticityCertificate, OrderLine
+from .order_amounts import has_verified_checkout_payment
 
 SIGNATURE_SALT = "padiki-gallery-art-authenticity-v1"
 
@@ -50,8 +51,8 @@ def issue_certificate(line, issuer):
             return existing, "A certificate has already been issued for this artwork."
         if order.status not in ("paid", "fulfilled"):
             return None, "Only verified, paid original artworks are eligible."
-        if not order.payment_attempts.filter(status="paid").exists():
-            return None, "Independent payment verification is required."
+        if not has_verified_checkout_payment(order):
+            return None, "Independent verification of the exact approved payment total is required."
         if order.refund_requests.exists():
             return None, "The order has an associated refund; review it first."
         artwork = current.artwork

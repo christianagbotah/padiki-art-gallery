@@ -14,7 +14,7 @@ from .certificate_pdf import create_certificate_pdf
 from .fulfilment import quote_delivery, update_fulfilment
 from .models import AuthenticityCertificate, Order, OrderLine, OrderFulfilment
 from .order_access import validate_link_token, link_for_order
-from .order_amounts import approved_checkout_total
+from .order_amounts import approved_checkout_total, has_verified_checkout_payment
 
 log = logging.getLogger(__name__)
 
@@ -43,7 +43,7 @@ def certificate_pdf(request, reference, token, cert_reference):
     )
     if not cert.valid or cert.order_line.order.status not in ("paid","fulfilled"):
         raise Http404
-    if not cert.order_line.order.payment_attempts.filter(status="paid").exists():
+    if not has_verified_checkout_payment(cert.order_line.order):
         raise Http404
     pdf = create_certificate_pdf(cert)
     response = HttpResponse(pdf.getvalue(), content_type="application/pdf")

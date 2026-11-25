@@ -16,7 +16,7 @@ from django.db import DatabaseError, transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from .models import Order, PaymentAttempt, Artwork
-from .order_amounts import approved_checkout_total
+from .order_amounts import approved_checkout_total, has_verified_checkout_payment
 from .checkout_claims import (claim_checkout, finalize_checkout,
                               is_claimed_pending, INITIATION_CLAIM)
 
@@ -141,7 +141,7 @@ def reconcile_attempt(reference):
     if not attempt or attempt.provider != "hubtel":
         return False
     if attempt.status == "paid":
-        return True
+        return has_verified_checkout_payment(attempt.order)
     if attempt.status != "initiated" and not is_claimed_pending(attempt):
         return False
     data = status_lookup(reference)
@@ -179,7 +179,8 @@ def settle_verified_payment(attempt, *, provider_transaction_id, provider_order_
         order = Order.objects.select_for_update().get(pk=parent_order_id)
         current = PaymentAttempt.objects.select_for_update().get(pk=attempt.pk)
         if current.status == "paid":
-            return True
+            return (current.verified_at is not None
+                    and current.amount == approved_checkout_total(order))
         if ((current.status != "initiated" and not is_claimed_pending(current))
                 or order.status != "confirmed"
                 or approved_checkout_total(order) != current.amount):

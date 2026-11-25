@@ -111,6 +111,42 @@ class CollectorOperationsTests(TestCase):
         certificate.refresh_from_db()
         self.assertTrue(certificate.valid)
 
+    def test_certificate_requires_exact_independently_verified_payment_for_issue_and_pdf(self):
+        self.order.status="paid"
+        self.order.save(update_fields=["status"])
+        attempt=PaymentAttempt.objects.create(
+            order=self.order, amount=Decimal("2100.00"),
+            status="paid", verified_at=None,
+        )
+        certificate,error=issue_certificate(self.line,self.admin)
+        self.assertIsNone(certificate)
+        self.assertIn("Independent",error)
+        attempt.verified_at=timezone.now()
+        attempt.amount=Decimal("2099.99")
+        attempt.save(update_fields=["verified_at","amount"])
+        certificate,error=issue_certificate(self.line,self.admin)
+        self.assertIsNone(certificate)
+        self.assertIn("exact approved",error)
+        attempt.amount=Decimal("2100.00")
+        attempt.save(update_fields=["amount"])
+        certificate,error=issue_certificate(self.line,self.admin)
+        self.assertEqual(error,"")
+        token=create_link_token(self.order.reference)
+        secure=reverse("certificate_pdf",kwargs={
+            "reference":self.order.reference, "token":token,
+            "cert_reference":certificate.reference,
+        })
+        attempt.amount=Decimal("2100.01")
+        attempt.save(update_fields=["amount"])
+        self.assertEqual(self.buyer.get(secure).status_code,404)
+        attempt.amount=Decimal("2100.00")
+        attempt.verified_at=None
+        attempt.save(update_fields=["amount","verified_at"])
+        self.assertEqual(self.buyer.get(secure).status_code,404)
+        attempt.verified_at=timezone.now()
+        attempt.save(update_fields=["verified_at"])
+        self.assertEqual(self.buyer.get(secure).status_code,200)
+
     def test_certificate_public_verification_private_buyer_and_qr_pdf(self):
         self._mark_paid(self.order)
         cert,error=issue_certificate(self.line,self.admin)

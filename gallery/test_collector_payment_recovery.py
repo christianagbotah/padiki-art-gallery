@@ -8,6 +8,7 @@ from unittest.mock import patch
 from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from django.utils import timezone
 
 from gallery.models import Artwork, Order, OrderLine, PaymentAttempt
 from gallery.order_access import create_link_token
@@ -166,10 +167,32 @@ class CollectorPaymentRecoveryTests(TestCase):
                 self.assertEqual(response.status_code, 400)
                 verify.assert_not_called()
 
-    def test_paid_order_does_not_issue_further_checks(self):
+    def test_paid_label_without_verified_provider_evidence_is_not_a_receipt(self):
         self.order.status = "paid"
         self.order.save(update_fields=["status"])
+        self.attempt.status = "paid"
+        self.attempt.verified_at = None
+        self.attempt.save(update_fields=["status","verified_at"])
+        with patch("gallery.payments._request") as provider:
+            response = self.client.post(self.check_url, follow=True)
+            signed = self.outsider.get(self.secure_url)
+            provider.assert_not_called()
+        self.assertContains(response, "Payment evidence requires review")
+        self.assertContains(response, "not a payment receipt")
+        self.assertContains(signed, "Payment evidence under gallery review")
+        self.assertNotContains(signed, "<strong>Payment verified</strong>", html=False)
+        self.assertNotContains(signed, "Need to request a refund?")
+        from gallery.payments import reconcile_attempt
+        self.assertFalse(reconcile_attempt(self.attempt.reference))
+
+    def test_verified_paid_order_does_not_issue_further_checks(self):
+        self.order.status = "paid"
+        self.order.save(update_fields=["status"])
+        self.attempt.status = "paid"
+        self.attempt.verified_at = timezone.now()
+        self.attempt.save(update_fields=["status","verified_at"])
         with patch("gallery.payments._request") as provider:
             response = self.client.post(self.check_url, follow=True)
             provider.assert_not_called()
         self.assertContains(response, "already been verified")
+        self.assertContains(response, "<strong>Payment verified</strong>", html=False)

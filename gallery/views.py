@@ -350,8 +350,11 @@ def order_complete(request, reference):
         else None
     )
     from .order_access import link_for_order
+    from .order_amounts import has_verified_checkout_payment
+    payment_verified = has_verified_checkout_payment(order) if order.status in ("paid", "fulfilled") else False
     response = render(request, "gallery/order_complete.html", {
         "order": order,
+        "payment_verified": payment_verified,
         "private_order_url": link_for_order(order),
         "hubtel_ready": is_ready(), "available_gateways": available_gateways(),
         "payment_started": current is not None and order.status != "paid",
@@ -383,7 +386,10 @@ def secure_order(request, reference, token):
         and _safe_started(current) and gateway_ready(current.provider)
         else None
     )
+    from .order_amounts import has_verified_checkout_payment
+    payment_verified = has_verified_checkout_payment(order) if order.status in ("paid", "fulfilled") else False
     response = render(request, "gallery/order_complete.html", {
+        "payment_verified":payment_verified,
         "order":order,"hubtel_ready":is_ready(),"available_gateways":available_gateways(),"payment_started":current is not None and order.status != "paid",
         "payment_review":bool(current and is_claimed_pending(current)),
         "resume_attempt":resume_attempt,
@@ -404,8 +410,9 @@ def customer_refund_enquiry(request, reference, token):
     if not validate_link_token(reference, token):
         raise Http404
     order = get_object_or_404(Order, reference=reference)
-    if order.status not in ("paid", "fulfilled"):
-        messages.error(request, "Refund enquiries can only be submitted for paid orders.")
+    from .order_amounts import has_verified_checkout_payment
+    if order.status not in ("paid", "fulfilled") or not has_verified_checkout_payment(order):
+        messages.error(request, "Refund enquiries can only be submitted for independently verified paid orders.")
         return redirect("secure_order", reference=reference, token=token)
     reason = (request.POST.get("reason") or "").strip()
     if len(reason) < 10 or len(reason) > 1500:

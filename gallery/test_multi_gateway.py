@@ -369,6 +369,27 @@ class PadikiTransactionalSMSTests(TestCase):
         PaymentAttempt.objects.create(order=self.order,amount=Decimal("230.00"),provider="paystack",
             status="paid",verified_at=timezone.now(),provider_transaction_id="txn12345")
 
+    @override_settings(HUBTEL_SMS_CLIENT_ID="sms-test-client",
+        HUBTEL_SMS_CLIENT_SECRET="sms-test-secret",
+        HUBTEL_SMS_SENDER="PadikiArt", HUBTEL_SMS_ENABLED=True)
+    def test_wrong_paid_amount_or_unverified_label_never_generates_a_receipt(self):
+        from gallery.transactional_sms import queue_verified_order_sms
+        attempt=self.order.payment_attempts.first()
+        attempt.amount=Decimal("229.99")
+        attempt.save(update_fields=["amount"])
+        with patch("gallery.transactional_sms.urlrequest.urlopen") as api:
+            self.assertFalse(queue_verified_order_sms(self.order.pk))
+            self.assertFalse(send_verified_order_sms(self.order.pk))
+            api.assert_not_called()
+        self.assertEqual(TransactionalSMS.objects.count(),0)
+        attempt.amount=Decimal("230.00")
+        attempt.verified_at=None
+        attempt.save(update_fields=["amount","verified_at"])
+        self.assertFalse(queue_verified_order_sms(self.order.pk))
+        attempt.verified_at=timezone.now()
+        attempt.save(update_fields=["verified_at"])
+        self.assertTrue(queue_verified_order_sms(self.order.pk))
+
     def test_ghana_number_normalisation(self):
         self.assertEqual(ghana_msisdn("024 123 4567"),"233241234567")
         self.assertEqual(ghana_msisdn("+233241234567"),"233241234567")

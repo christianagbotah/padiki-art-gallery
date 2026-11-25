@@ -13,6 +13,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from .models import Order, TransactionalSMS
+from .order_amounts import verified_paid_attempt
 
 log = logging.getLogger(__name__)
 SMS_API = "https://sms.hubtel.com/v1/messages/send"
@@ -37,7 +38,7 @@ def _verified_sms_target(order_id):
     if not is_sms_ready():
         return None
     order = Order.objects.filter(pk=order_id, status__in=("paid", "fulfilled")).first()
-    if not order or not order.payment_attempts.filter(status="paid", verified_at__isnull=False).exists():
+    if not order or verified_paid_attempt(order) is None:
         return None
     phone = ghana_msisdn(order.phone)
     if not phone:
@@ -69,11 +70,10 @@ def send_verified_order_sms(order_id):
     if not target:
         return False
     order, phone = target
-    verified_amount = order.payment_attempts.filter(
-        status="paid", verified_at__isnull=False
-    ).order_by("-verified_at").values_list("amount", flat=True).first()
-    if verified_amount is None:
+    paid = verified_paid_attempt(order)
+    if paid is None:
         return False
+    verified_amount = paid.amount
     with transaction.atomic():
         notice, _ = TransactionalSMS.objects.get_or_create(
             order=order, event="payment_verified"

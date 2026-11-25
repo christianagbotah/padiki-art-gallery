@@ -11,7 +11,7 @@ from urllib import error as urlerror, request as urlrequest, parse as urlparse
 from django.conf import settings
 from .models import PaymentAttempt
 from .payments import settle_verified_payment
-from .order_amounts import approved_checkout_total
+from .order_amounts import approved_checkout_total, has_verified_checkout_payment
 from .checkout_claims import claim_checkout, finalize_checkout, is_claimed_pending
 
 log = logging.getLogger(__name__)
@@ -154,7 +154,7 @@ def verify_gateway_attempt(attempt, transaction_id=None):
                     or is_claimed_pending(attempt))):
         return False
     if attempt.status == "paid":
-        return True
+        return has_verified_checkout_payment(attempt.order)
     if provider == "paystack":
         payload = _api("paystack","/transaction/verify/" +
                        urlparse.quote(attempt.reference,safe=""))

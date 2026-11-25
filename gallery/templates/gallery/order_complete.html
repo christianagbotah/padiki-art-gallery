@@ -10,7 +10,7 @@
 <section class="page-hero dark"><div class="container">
   <p class="eyebrow light">Private collector order</p>
   <h1>Your art, your story.</h1>
-  <p>Order {{ order.reference }} · {{ order.get_status_display }}</p>
+  <p>Order {{ order.reference }} · {% if order.status == "paid" and not payment_verified or order.status == "fulfilled" and not payment_verified %}Payment evidence under gallery review{% else %}{{ order.get_status_display }}{% endif %}</p>
 </div></section>
 <section class="section"><div class="container order-view-grid">
   <div class="order-panel">
@@ -99,6 +99,8 @@
       {% elif order.fulfilment == "delivery" and not payable_total %}
       <p>Delivery needs a gallery-approved packing and shipping quote before online checkout becomes available. No payment is due yet.</p>
       {% else %}<p>Online payment is not yet enabled for this order. The gallery will confirm payment arrangements; do not send money to an unverified account.</p>{% endif %}
+      {% elif order.status == "paid" and not payment_verified or order.status == "fulfilled" and not payment_verified %}
+        <strong>Payment evidence requires review</strong><p>The gallery is checking the original provider settlement and approved total. This page is not proof of payment. Please contact the gallery for assistance; do not pay again while the status is being reviewed.</p>
       {% elif order.status == "paid" %}
         <strong>Payment verified</strong><p>Your artwork payment has been independently confirmed. The gallery will prepare and coordinate your artwork collection or delivery.</p>
       {% elif order.status == "fulfilled" %}
@@ -111,7 +113,7 @@
         <strong>{{ order.get_status_display }}</strong><p>Contact the gallery for details about this order.</p>
       {% endif %}
     </div>
-    {% if fulfilment_record and order.status == "paid" or fulfilment_record and order.status == "fulfilled" %}
+    {% if payment_verified and fulfilment_record and order.status == "paid" or payment_verified and fulfilment_record and order.status == "fulfilled" %}
     <div class="order-fulfilment">
       <p class="eyebrow">Artwork journey</p>
       <h3>{{ fulfilment_record.get_status_display }}</h3>
@@ -126,7 +128,7 @@
         <h3>Authenticity certificates</h3>
         {% for cert in certificates %}
         {% if cert %}
-          {% if cert.valid %}
+          {% if cert.valid and payment_verified %}
             <div class="order-certificate-item">
               <strong>{{ cert.title_snapshot }}</strong><small>Certificate {{ cert.reference }}</small>
               <a class="text-link" href="{% url 'certificate_pdf' order.reference secure_token cert.reference %}">Download certificate PDF ↗</a>
@@ -136,7 +138,7 @@
         {% endif %}
         {% empty %}<p class="note">Certificates will become available after verification and gallery issuance.</p>{% endfor %}
       </div>
-      {% if order.status == "paid" or order.status == "fulfilled" %}
+      {% if payment_verified and order.status == "paid" or payment_verified and order.status == "fulfilled" %}
         <details class="customer-refund-details"><summary>Need to request a refund?</summary>
           <p>Refund requests are reviewed by the gallery. Approval, payment-method eligibility and applicable Hubtel conditions will be checked before processing.</p>
           <form method="post" action="{% url 'customer_refund_enquiry' order.reference secure_token %}">{% csrf_token %}
