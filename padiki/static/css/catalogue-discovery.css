@@ -42,6 +42,12 @@
 .catalogue-discovery-section .empty-state{background:#f0ebe3;padding:clamp(32px,5vw,60px);min-height:300px}
 .catalogue-discovery-section .empty-state .text-link{display:inline-flex;margin-left:18px;margin-top:15px}
 .catalogue-discovery-section .filter-links a.active{color:#a07d45}
-@media(max-width:1100px){.catalogue-search-row{grid-template-columns:minmax(140px,1.5fr) minmax(145px,.7fr) auto}.catalogue-search-submit{padding-inline:16px}}
+@media(max-width:1100px){
+  .catalogue-search-row{grid-template-columns:minmax(140px,1.5fr) minmax(145px,.7fr) auto}
+  .catalogue-search-submit{padding-inline:16px}
+  /* Artwork cards in the narrow tablet shop grid must not force a price past its cell. */
+  .catalogue-discovery-section .art-card-details{display:block;min-width:0}
+  .catalogue-discovery-section .art-card-price{white-space:normal;overflow-wrap:anywhere;margin-top:8px}
+}
 @media(max-width:860px){.catalogue-curator-note{display:none}.catalogue-discovery-section .catalog-layout{gap:12px}}
 @media(max-width:650px){.catalogue-discovery-section{padding-top:20px}.catalogue-discovery-section .catalog-topbar h2{font-size:39px}.catalogue-search-row{grid-template-columns:minmax(0,1fr) auto;gap:9px}.catalogue-search-wrap{grid-column:1/-1}.catalogue-sort-wrap{grid-column:1}.catalogue-search-submit{grid-column:2;padding-inline:16px}.catalogue-refinement-hint{max-width:145px}.catalogue-refinement-grid{gap:12px}.catalogue-filter-field label{font-size:9px}.catalogue-active-state{gap:8px}.catalogue-refine-actions .button{width:100%;justify-content:center}.catalogue-discovery-section .empty-state .text-link{margin-left:0;display:flex}.catalogue-refinement-panel{margin-top:12px}}

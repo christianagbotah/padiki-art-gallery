@@ -3,6 +3,7 @@
 Observational only: never sends SMS, emails, payments or refunds, never
 rewrites artwork history, and never discloses credential values to HTML.
 """
+import json
 from datetime import timedelta, datetime, timezone as datetime_timezone
 from pathlib import Path
 
@@ -26,6 +27,30 @@ from .checkout_claims import INITIATION_CLAIM
 
 BACKUP_DIRECTORY = Path("/home/lightworld/backups/padiki-wagtail")
 BACKUP_MAX_AGE = timedelta(hours=36)
+RESTORE_STATUS_FILE = Path("/home/lightworld/webapps/padiki-wagtail/var/restore-rehearsal.json")
+RESTORE_MAX_AGE = timedelta(days=30)
+
+
+def latest_restore_status():
+    """Read private evidence of a completed isolated restore; never trust backup presence alone."""
+    missing = {"ok": False, "label": "An isolated database restore has not been verified in the last 30 days"}
+    try:
+        if RESTORE_STATUS_FILE.is_symlink() or not RESTORE_STATUS_FILE.is_file():
+            return missing
+        info = json.loads(RESTORE_STATUS_FILE.read_text(encoding="utf-8")[:2048])
+        if (info.get("status") != "passed" or
+                info.get("restored_schema") is not True or
+                info.get("isolated_database_removed") is not True):
+            return missing
+        timestamp = datetime.fromisoformat(info["verified_at"].replace("Z", "+00:00"))
+        if timestamp.tzinfo is None:
+            return missing
+        age = timezone.now() - timestamp
+        if not timedelta(0) <= age <= RESTORE_MAX_AGE:
+            return missing
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return missing
+    return {"ok": True, "label": "Isolated database restore verified within 30 days"}
 
 
 def latest_backup_status():
@@ -77,6 +102,7 @@ def readiness_snapshot():
     # The Wagtail depth-1 root is an internal routing node, not a public page.
     all_pages = Page.objects.live().public().exclude(depth=1)
     backup = latest_backup_status()
+    restore = latest_restore_status()
     verified_sales = PaymentAttempt.objects.filter(status__in=("paid", "refunded"), verified_at__isnull=False).count()
 
     cards = [
@@ -108,8 +134,12 @@ def readiness_snapshot():
          "link":"/ops/finance/", "action":"Review SMS status"},
         {"title":"Database backups", "status":"ready" if backup["ok"] else "needs_work",
          "result":backup["label"],
-         "detail":"Check scheduled backups, retention and an actual restore rehearsal before launch.",
+         "detail":"Recent dump is present, but backup freshness alone does not prove recoverability.",
          "link":"/admin/", "action":"Return to CMS"},
+        {"title":"Disaster recovery rehearsal", "status":"ready" if restore["ok"] else "needs_work",
+         "result":restore["label"],
+         "detail":"A successful isolated restore, schema validation and verified temporary database removal are required at least every 30 days. Production data is never overwritten.",
+         "link":"#restore-proof", "action":"Read restoration guidance"},
     ]
     outstanding = [
         {"title":"Unconfirmed gallery orders", "count":Order.objects.filter(status="pending").count()},

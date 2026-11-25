@@ -1,13 +1,17 @@
 """Launch readiness desk: access control, no external actions, truthful data."""
 from unittest.mock import patch
 from decimal import Decimal
+from datetime import timedelta
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from wagtail.models import Page
 
-from .launch_readiness import readiness_snapshot
+from .launch_readiness import readiness_snapshot, latest_restore_status
 from .models import Artwork, Enquiry, Order
 
 
@@ -97,6 +101,37 @@ class LaunchReadinessTests(TestCase):
         snapshot = readiness_snapshot()
         self.assertEqual(snapshot["pages_missing_seo"], all_missing - internal_missing)
         self.assertEqual(snapshot["live_pages"], Page.objects.live().public().exclude(depth=1).count())
+
+
+    def test_restore_rehearsal_needs_a_recent_real_success_marker(self):
+        with TemporaryDirectory() as folder:
+            marker = Path(folder) / "restore-rehearsal.json"
+            with patch("gallery.launch_readiness.RESTORE_STATUS_FILE", marker):
+                self.assertFalse(latest_restore_status()["ok"])
+                marker.write_text("not-json")
+                self.assertFalse(latest_restore_status()["ok"])
+                marker.write_text(json.dumps({
+                    "verified_at": timezone.now().isoformat(),
+                    "status": "passed", "restored_schema": True,
+                    "isolated_database_removed": False,
+                }))
+                self.assertFalse(latest_restore_status()["ok"])
+                marker.write_text(json.dumps({
+                    "verified_at": (timezone.now() - timedelta(days=32)).isoformat(),
+                    "status": "passed", "restored_schema": True,
+                    "isolated_database_removed": True,
+                }))
+                self.assertFalse(latest_restore_status()["ok"])
+                marker.write_text(json.dumps({
+                    "verified_at": timezone.now().isoformat(),
+                    "status": "passed", "restored_schema": True,
+                    "isolated_database_removed": True,
+                }))
+                self.assertTrue(latest_restore_status()["ok"])
+                snapshot = readiness_snapshot()
+                self.assertEqual(snapshot["cards"][7]["status"], "ready")
+                self.assertIn("Isolated database restore", snapshot["cards"][7]["result"])
+                self.assertEqual(len(snapshot["cards"]), 8)
 
     def test_post_does_not_trigger_actions(self):
         self.client.force_login(self.admin)
