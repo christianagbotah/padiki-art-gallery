@@ -137,7 +137,7 @@ class OfflineWheelhouseTests(unittest.TestCase):
         path.write_bytes(forged.read_bytes())
         checksum.write_text(
             hashlib.sha256(path.read_bytes()).hexdigest()
-            + "  " + path.name + "\\n"
+            + "  " + path.name + "\n"
         )
         with self.assertRaisesRegex(ArtifactError, "Untrusted wheel archive member"):
             verify_wheelhouse(
