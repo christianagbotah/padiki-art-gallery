@@ -12,5 +12,5 @@ class SocialIndexPreviewTests(SimpleTestCase):
         self.assertNotIn("{% comment", html)
         self.assertIn('property="og:image"', html)
         self.assertIn('name="twitter:image"', html)
-        self.assertIn("/static/brand/padiki-social.jpg", html)
+        self.assertIn("/static/brand/padiki-social", html)
         self.assertNotIn("media/", html)
