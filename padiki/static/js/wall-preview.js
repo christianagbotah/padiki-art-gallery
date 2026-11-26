@@ -35,19 +35,25 @@
   };
   size.addEventListener("input", () => position(x, y));
   tilt.addEventListener("input", draw);
-  stage.querySelectorAll("[data-wall-theme]").forEach(button => {
+  // The colour controls are in the adjacent sidebar, not inside #wall-stage.
+  const wallSwatches = Array.from(document.querySelectorAll("[data-wall-theme]"));
+  const wallThemes = ["cream", "sand", "grey", "dark"];
+  wallSwatches.forEach(button => {
     button.addEventListener("click", () => {
       const selection = button.dataset.wallTheme;
-      stage.classList.remove("theme-cream", "theme-sand", "theme-grey", "theme-dark");
+      if (!wallThemes.includes(selection)) return;
+      stage.classList.remove(...wallThemes.map(theme => "theme-" + theme));
       stage.classList.add("theme-" + selection);
-      for (const other of stage.querySelectorAll("[data-wall-theme]")) other.setAttribute("aria-pressed", String(other === button));
-      document.querySelectorAll("[data-wall-theme]").forEach(el =>
+      wallSwatches.forEach(el =>
         el.setAttribute("aria-pressed", String(el === button)));
       if (!roomPhoto.hidden) {
         roomPhoto.hidden = true;
+        roomPhoto.removeAttribute("src");
+        roomInput.value = "";
         stage.classList.remove("has-photo");
-        status.textContent = "Example gallery wall";
+        revoke();
       }
+      status.textContent = button.getAttribute("aria-label") || "Example gallery wall";
     });
   });
   document.querySelectorAll("[data-frame]").forEach(button => {
