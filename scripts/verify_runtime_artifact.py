@@ -170,7 +170,7 @@ def verify_wheelhouse(directory: Path, commit: str, requirements_sha: str) -> tu
             raise ArtifactError(f"Missing or symlinked wheel asset: {path.name}")
     if archive.stat().st_size > 500 * 1024 * 1024:
         raise ArtifactError("Compressed wheelhouse exceeds allowed size")
-    if checksum.read_text(encoding="utf-8") != f"{digest_file(archive)}  {archive.name}\\n":
+    if checksum.read_text(encoding="utf-8") != f"{digest_file(archive)}  {archive.name}\n":
         raise ArtifactError("Wheelhouse archive checksum mismatch")
     manifest_bytes = manifest_file.read_bytes()
     try:
@@ -193,7 +193,7 @@ def verify_wheelhouse(directory: Path, commit: str, requirements_sha: str) -> tu
             raise ArtifactError("Malformed wheel metadata")
         name, size, sha = item.get("name"), item.get("size"), item.get("sha256")
         if (not isinstance(name, str)
-                or not re.fullmatch(r"[A-Za-z0-9_.+\\-]+\\.whl", name)
+                or not re.fullmatch(r"[A-Za-z0-9_.+\-]+\.whl", name)
                 or name in expected or type(size) is not int
                 or not 0 <= size <= 120 * 1024 * 1024
                 or not isinstance(sha, str) or not re.fullmatch(r"[a-f0-9]{64}", sha)):
