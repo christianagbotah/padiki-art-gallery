@@ -17,9 +17,9 @@ import stat
 import tarfile
 from pathlib import Path
 
-SOURCE_DIRS = ("gallery", "home", "search", "padiki", "scripts", "static_collected")
-SOURCE_FILES = ("manage.py", "requirements.txt")
-REQUIRED = ("manage.py", "requirements.txt", "static_collected/staticfiles.json")
+SOURCE_DIRS = ("gallery", "home", "search", "padiki", "static_collected")
+SOURCE_FILES = ("manage.py", "requirements.txt", "scripts/backup.sh")
+REQUIRED = ("manage.py", "requirements.txt", "scripts/backup.sh", "static_collected/staticfiles.json")
 SKIP_PARTS = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache", ".git"}
 BLOCKED_SUFFIXES = (".pyc", ".pyo", ".db", ".sqlite3", ".pem", ".key", ".dump", ".log")
 MAX_FILE_SIZE = 100 * 1024 * 1024
@@ -58,7 +58,7 @@ def inventory(root: Path) -> list[tuple[str, Path]]:
             if not path.is_file() or not stat.S_ISREG(path.stat().st_mode):
                 raise ValueError(f"Non-regular source file forbidden: {relative}")
             if (any(part.startswith(".") or part in SKIP_PARTS for part in relative.parts)
-                    or path.suffix.lower() in BLOCKED_SUFFIXES
+                    or path.name.startswith("test_") or path.name == "tests.py"\n                    or "tests" in relative.parts or path.suffix.lower() in BLOCKED_SUFFIXES
                     or path.name.endswith(("~", ".bak", ".swp"))):
                 continue
             size = path.stat().st_size
