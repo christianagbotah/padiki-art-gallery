@@ -58,7 +58,8 @@ def inventory(root: Path) -> list[tuple[str, Path]]:
             if not path.is_file() or not stat.S_ISREG(path.stat().st_mode):
                 raise ValueError(f"Non-regular source file forbidden: {relative}")
             if (any(part.startswith(".") or part in SKIP_PARTS for part in relative.parts)
-                    or path.name.startswith("test_") or path.name == "tests.py"\n                    or "tests" in relative.parts or path.suffix.lower() in BLOCKED_SUFFIXES
+                    or path.name.startswith("test_") or path.name == "tests.py"
+                    or "tests" in relative.parts or path.suffix.lower() in BLOCKED_SUFFIXES
                     or path.name.endswith(("~", ".bak", ".swp"))):
                 continue
             size = path.stat().st_size
