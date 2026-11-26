@@ -11,7 +11,8 @@ from pathlib import Path
 
 from build_runtime_artifact import SOURCE_DIRS, build
 from package_wheels import package
-from verify_runtime_artifact import ArtifactError, stage, verify_files
+from verify_runtime_artifact import (ArtifactError, stage, stage_wheels,
+                                     verify_files, verify_wheelhouse)
 
 COMMIT = "b" * 40
 
@@ -97,6 +98,15 @@ class OfflineWheelhouseTests(unittest.TestCase):
         self.assertEqual(data["requirements_sha256"],
                          hashlib.sha256(self.requirements.read_bytes()).hexdigest())
         self.assertEqual(len(data["wheels"]), 1)
+        verified, info = verify_wheelhouse(
+            self.root / "a", COMMIT,
+            hashlib.sha256(self.requirements.read_bytes()).hexdigest(),
+        )
+        self.assertEqual(verified, a)
+        staged = self.root / "verified-wheels"
+        stage_wheels(verified, info, staged)
+        self.assertEqual((staged / "wheels/test_package-1.0-py3-none-any.whl").read_bytes(),
+                         b"wheel contents")
         with tarfile.open(a) as archive:
             members = {member.name for member in archive.getmembers()}
         self.assertEqual(members, {
@@ -104,6 +114,36 @@ class OfflineWheelhouseTests(unittest.TestCase):
             "padiki-wheels/requirements.txt",
             "padiki-wheels/wheels/test_package-1.0-py3-none-any.whl",
         })
+
+    def test_cross_release_requirements_mismatch_is_rejected(self):
+        package(self.wheels, self.requirements, self.root / "out", COMMIT)
+        with self.assertRaisesRegex(ArtifactError, "requirements mismatch"):
+            verify_wheelhouse(self.root / "out", COMMIT, "0" * 64)
+
+    def test_wheel_archive_injection_is_rejected_even_with_matching_checksum(self):
+        path, checksum, manifest = package(
+            self.wheels, self.requirements, self.root / "out", COMMIT
+        )
+        forged = self.root / "forged.tar.gz"
+        with tarfile.open(path) as existing:
+            with tarfile.open(forged, "w:gz") as modified:
+                for member in existing:
+                    with existing.extractfile(member) as stream:
+                        modified.addfile(member, stream)
+                data = b"evil"
+                unexpected = tarfile.TarInfo("padiki-wheels/wheels/../../production.env")
+                unexpected.size = len(data)
+                modified.addfile(unexpected, io.BytesIO(data))
+        path.write_bytes(forged.read_bytes())
+        checksum.write_text(
+            hashlib.sha256(path.read_bytes()).hexdigest()
+            + "  " + path.name + "\\n"
+        )
+        with self.assertRaisesRegex(ArtifactError, "Untrusted wheel archive member"):
+            verify_wheelhouse(
+                self.root / "out", COMMIT,
+                hashlib.sha256(self.requirements.read_bytes()).hexdigest(),
+            )
 
     def test_nonwheel_data_and_symlinks_are_rejected(self):
         (self.wheels / ".env").write_text("PRIVATE")
