@@ -55,6 +55,8 @@ jobs:
           python manage.py makemigrations --check --dry-run
       - name: Build immutable production static asset manifest
         run: python manage.py collectstatic --noinput --verbosity=0
+      - name: Wall preview interaction regression tests
+        run: node scripts/test_wall_preview.cjs
       - name: Application and payment/refund regression tests
         run: python manage.py test gallery home search --noinput --verbosity=1
       - name: Unit-test reproducibility and release data isolation
