@@ -159,6 +159,107 @@ def stage(archive: Path, manifest: dict, destination: Path) -> None:
         raise
 
 
+def verify_wheelhouse(directory: Path, commit: str, requirements_sha: str) -> tuple[Path, dict]:
+    """Verify the entire offline wheel archive against the runtime requirements."""
+    stem = f"padiki-wheels-{commit}-py311-linux_x86_64"
+    archive = directory / f"{stem}.tar.gz"
+    checksum = directory / f"{stem}.tar.gz.sha256"
+    manifest_file = directory / f"{stem}.manifest.json"
+    for path in (archive, checksum, manifest_file):
+        if not path.is_file() or path.is_symlink():
+            raise ArtifactError(f"Missing or symlinked wheel asset: {path.name}")
+    if archive.stat().st_size > 500 * 1024 * 1024:
+        raise ArtifactError("Compressed wheelhouse exceeds allowed size")
+    if checksum.read_text(encoding="utf-8") != f"{digest_file(archive)}  {archive.name}\\n":
+        raise ArtifactError("Wheelhouse archive checksum mismatch")
+    manifest_bytes = manifest_file.read_bytes()
+    try:
+        manifest = json.loads(manifest_bytes)
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ArtifactError("Invalid wheelhouse manifest") from error
+    if (manifest.get("format") != "padiki-linux-py311-wheelhouse-v1"
+            or manifest.get("source_commit") != commit
+            or manifest.get("requirements_sha256") != requirements_sha
+            or manifest.get("python") != "3.11"
+            or manifest.get("target") != "linux-x86_64"):
+        raise ArtifactError("Wheelhouse source or requirements mismatch")
+    expected = {}
+    total_size = 0
+    files = manifest.get("wheels", [])
+    if not isinstance(files, list) or not files or len(files) > 1000:
+        raise ArtifactError("Invalid wheelhouse file count")
+    for item in files:
+        if not isinstance(item, dict):
+            raise ArtifactError("Malformed wheel metadata")
+        name, size, sha = item.get("name"), item.get("size"), item.get("sha256")
+        if (not isinstance(name, str)
+                or not re.fullmatch(r"[A-Za-z0-9_.+\\-]+\\.whl", name)
+                or name in expected or type(size) is not int
+                or not 0 <= size <= 120 * 1024 * 1024
+                or not isinstance(sha, str) or not re.fullmatch(r"[a-f0-9]{64}", sha)):
+            raise ArtifactError(f"Invalid wheelhouse member: {name}")
+        expected[name] = (size, sha)
+        total_size += size
+        if total_size > 400 * 1024 * 1024:
+            raise ArtifactError("Wheelhouse exceeds limit")
+    expected_members = {
+        "padiki-wheels/MANIFEST.json", "padiki-wheels/requirements.txt",
+        *{"padiki-wheels/wheels/" + name for name in expected}
+    }
+    seen = set()
+    with tarfile.open(archive, "r:gz") as tar:
+        for member in tar:
+            if not member.isfile() or member.name not in expected_members:
+                raise ArtifactError(f"Untrusted wheel archive member: {member.name}")
+            if member.name in seen:
+                raise ArtifactError(f"Repeated wheel archive member: {member.name}")
+            seen.add(member.name)
+            stream = tar.extractfile(member)
+            if stream is None:
+                raise ArtifactError("Unreadable wheel archive member")
+            if member.name == "padiki-wheels/MANIFEST.json":
+                if stream.read(10 * 1024 * 1024 + 1) != manifest_bytes:
+                    raise ArtifactError("Wheelhouse embedded manifest differs")
+            elif member.name == "padiki-wheels/requirements.txt":
+                h = hashlib.sha256()
+                for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    h.update(block)
+                if h.hexdigest() != requirements_sha:
+                    raise ArtifactError("Wheelhouse requirements do not match runtime")
+            else:
+                name = member.name.removeprefix("padiki-wheels/wheels/")
+                size, digest = expected[name]
+                if member.size != size:
+                    raise ArtifactError(f"Wrong size for {name}")
+                h = hashlib.sha256()
+                for block in iter(lambda: stream.read(1024 * 1024), b""):
+                    h.update(block)
+                if h.hexdigest() != digest:
+                    raise ArtifactError(f"Wheel checksum mismatch for {name}")
+    if seen != expected_members:
+        raise ArtifactError("Wheel archive is incomplete")
+    return archive, manifest
+
+
+def stage_wheels(archive: Path, manifest: dict, destination: Path) -> None:
+    """Stage only checked wheels and their exact requirements, never live folders."""
+    destination.mkdir(mode=0o700, parents=False, exist_ok=False)
+    try:
+        (destination / "wheels").mkdir()
+        with tarfile.open(archive, "r:gz") as tar:
+            expected = ["requirements.txt", *["wheels/" + item["name"]
+                                                for item in manifest["wheels"]]]
+            for relative in expected:
+                source = tar.extractfile("padiki-wheels/" + relative)
+                if source is None:
+                    raise ArtifactError(f"Missing staged wheelhouse file: {relative}")
+                with (destination / relative).open("xb") as out:
+                    shutil.copyfileobj(source, out)
+    except BaseException:
+        shutil.rmtree(destination)
+        raise
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dir", type=Path, required=True,
@@ -166,12 +267,27 @@ def main() -> None:
     parser.add_argument("--commit", required=True)
     parser.add_argument("--stage-to", type=Path,
                         help="Optional NEW nonexisting isolated target for safe extraction")
+    parser.add_argument("--verify-wheels", action="store_true",
+                        help="Also verify same-commit offline Python wheel bundle")
+    parser.add_argument("--stage-wheels-to", type=Path,
+                        help="Stage verified wheels to a NEW directory")
     args = parser.parse_args()
+    if args.stage_wheels_to and not args.verify_wheels:
+        parser.error("--stage-wheels-to requires --verify-wheels")
     archive, manifest = verify_files(args.dir, args.commit)
     print(f"VERIFIED: {len(manifest['files'])} runtime files, SHA256 and archive safety")
+    wheel_archive = wheel_manifest = None
+    if args.verify_wheels:
+        req = next(item["sha256"] for item in manifest["files"]
+                   if item["path"] == "requirements.txt")
+        wheel_archive, wheel_manifest = verify_wheelhouse(args.dir, args.commit, req)
+        print(f"VERIFIED: {len(wheel_manifest['wheels'])} offline wheels match the runtime requirements")
     if args.stage_to:
         stage(archive, manifest, args.stage_to)
         print(f"STAGED: {args.stage_to} (no live app or persistent data touched)")
+    if args.stage_wheels_to:
+        stage_wheels(wheel_archive, wheel_manifest, args.stage_wheels_to)
+        print(f"STAGED: offline wheels to {args.stage_wheels_to}")
 
 
 if __name__ == "__main__":
