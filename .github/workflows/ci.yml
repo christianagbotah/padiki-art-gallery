@@ -100,18 +100,28 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip download --only-binary=:all: \
             --requirement requirements.txt --dest wheel_inputs
-      - name: Prove offline installation in a clean virtual environment
-        run: |
-          python -m venv "$RUNNER_TEMP/padiki-offline-venv"
-          "$RUNNER_TEMP/padiki-offline-venv/bin/python" -m pip install \
-            --no-index --find-links wheel_inputs -r requirements.txt
-          "$RUNNER_TEMP/padiki-offline-venv/bin/python" -m pip check
-          "$RUNNER_TEMP/padiki-offline-venv/bin/python" -c "import django, wagtail, psycopg"
       - name: Package immutable wheel archive with per-wheel hashes
         run: |
           python scripts/package_wheels.py --commit "$GITHUB_SHA" \
             --wheels-dir wheel_inputs --output-dir dist
           (cd dist && sha256sum --check "padiki-wheels-${GITHUB_SHA}-py311-linux_x86_64.tar.gz.sha256")
+      - name: Download approved same-commit runtime and its verifier
+        uses: actions/download-artifact@v4
+        with:
+          name: padiki-runtime-${{ github.sha }}
+          path: dist
+      - name: Verify both archives and stage the published offline wheels
+        run: |
+          python scripts/verify_runtime_artifact.py --dir dist --commit "$GITHUB_SHA" \
+            --verify-wheels --stage-wheels-to "$RUNNER_TEMP/padiki-offline-wheels"
+      - name: Prove offline installation FROM the verified archive
+        run: |
+          python -m venv "$RUNNER_TEMP/padiki-offline-venv"
+          "$RUNNER_TEMP/padiki-offline-venv/bin/python" -m pip install \
+            --no-index --find-links "$RUNNER_TEMP/padiki-offline-wheels/wheels" \
+            -r "$RUNNER_TEMP/padiki-offline-wheels/requirements.txt"
+          "$RUNNER_TEMP/padiki-offline-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/padiki-offline-venv/bin/python" -c "import django, wagtail, psycopg"
       - name: Upload offline dependency bundle
         uses: actions/upload-artifact@v4
         with:
@@ -137,12 +147,19 @@ jobs:
         with:
           name: padiki-wheels-${{ github.sha }}
           path: dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Independently verify all downloaded packages
         working-directory: dist
         run: |
           sha256sum --check "padiki-runtime-${GITHUB_SHA}.tar.gz.sha256"
           sha256sum --check "padiki-verify-${GITHUB_SHA}.py.sha256"
           sha256sum --check "padiki-wheels-${GITHUB_SHA}-py311-linux_x86_64.tar.gz.sha256"
+      - name: Validate each file in BOTH released archives before publication
+        run: |
+          python "dist/padiki-verify-${GITHUB_SHA}.py" \
+            --dir dist --commit "$GITHUB_SHA" --verify-wheels
       - name: Publish a GitHub Release, never overwrite an existing release
         env:
           GH_TOKEN: ${{ github.token }}
