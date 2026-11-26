@@ -1,6 +1,8 @@
 {% load static %}
-{# Social previews on index pages use only the official brand mark.
-   Never leak an unwatermarked original painting as a generic share image. #}
+{% comment %}
+Social previews on index pages use only the official brand mark.
+Never leak an unwatermarked original painting as a generic share image.
+{% endcomment %}
 <meta property="og:image" content="https://padikiartgallery.com{% static 'brand/padiki-social.jpg' %}">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
