@@ -90,3 +90,25 @@ rollback drill. The database rollback must be assessed independently of code
 rollback (not every Django migration is reversible). Until then, preserve the
 current live application and one verified rollback, plus all database/media
 backups and the legacy WordPress preservation directory.
+
+## Release-candidate policy until launch certification
+
+GitHub version tags are currently restricted to the format
+`vYYYY.MM.DD-rcN` (for example `v2026.11.26-rc1`). GitHub Actions
+rejects ordinary/stable `v*` tags at the start of the verification job.
+The release job labels every successful tag build **Pre-release**;
+publishing it does not deploy the site or switch on payment, refund, email,
+or SMS integrations.
+
+The prerequisite to allowing stable production tags is documented
+evidence of owner-approved real checkout/callback verification, refund
+authorization and settlement, SMTP/SMS receipt delivery, complete
+artwork catalogue and editorial release checks, an on-server artifact
+service test, and a rehearsed live-code rollback plus independent
+database/media restoration. Keep this separate from CI success, which
+proves code and packages but not merchant onboarding.
+
+Before any release promotion, verify the exact SHA, retain rollback,
+protect `var/` and `media/`, and avoid deleting the preserved legacy
+WordPress tree. A release candidate is **not** an instruction to
+deploy or activate a merchant provider.
