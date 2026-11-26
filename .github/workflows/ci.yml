@@ -58,24 +58,82 @@ jobs:
       - name: Application and payment/refund regression tests
         run: python manage.py test gallery home search --noinput --verbosity=1
       - name: Unit-test reproducibility and release data isolation
-        run: python -m unittest discover -s scripts -p 'test_runtime_artifact.py' -v
+        run: python -m unittest discover -s scripts -p 'test_*.py' -v
       - name: Build minimal runtime archive on GitHub
         run: python scripts/build_runtime_artifact.py --commit "$GITHUB_SHA" --output-dir dist
+      - name: Strictly verify and safely stage the runtime artifact on GitHub
+        run: |
+          python scripts/verify_runtime_artifact.py --dir dist --commit "$GITHUB_SHA" \
+            --stage-to "$RUNNER_TEMP/padiki-rehearsal-$GITHUB_SHA"
+          test -f "$RUNNER_TEMP/padiki-rehearsal-$GITHUB_SHA/manage.py"
+          test ! -d "$RUNNER_TEMP/padiki-rehearsal-$GITHUB_SHA/media"
+          cp scripts/verify_runtime_artifact.py "dist/padiki-verify-${GITHUB_SHA}.py"
+          (cd dist && sha256sum "padiki-verify-${GITHUB_SHA}.py" > "padiki-verify-${GITHUB_SHA}.py.sha256")
       - name: Verify runtime archive checksum
         working-directory: dist
-        run: sha256sum --check "padiki-runtime-${GITHUB_SHA}.tar.gz.sha256"
+        run: |
+          sha256sum --check "padiki-runtime-${GITHUB_SHA}.tar.gz.sha256"
+          sha256sum --check "padiki-verify-${GITHUB_SHA}.py.sha256"
       - name: Upload verified immutable runtime package
         uses: actions/upload-artifact@v4
         with:
           name: padiki-runtime-${{ github.sha }}
-          path: dist/padiki-runtime-*
+          path: |
+            dist/padiki-runtime-*
+            dist/padiki-verify-*
+          if-no-files-found: error
+          retention-days: 14
+
+  wheelhouse:
+    name: Build offline Python 3.11 dependencies
+    needs: verify
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Download resolved binary wheels, never source distributions
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip download --only-binary=:all: \
+            --requirement requirements.txt --dest wheel_inputs
+      - name: Package immutable wheel archive with per-wheel hashes
+        run: |
+          python scripts/package_wheels.py --commit "$GITHUB_SHA" \
+            --wheels-dir wheel_inputs --output-dir dist
+          (cd dist && sha256sum --check "padiki-wheels-${GITHUB_SHA}-py311-linux_x86_64.tar.gz.sha256")
+      - name: Download approved same-commit runtime and its verifier
+        uses: actions/download-artifact@v4
+        with:
+          name: padiki-runtime-${{ github.sha }}
+          path: dist
+      - name: Verify both archives and stage the published offline wheels
+        run: |
+          python scripts/verify_runtime_artifact.py --dir dist --commit "$GITHUB_SHA" \
+            --verify-wheels --stage-wheels-to "$RUNNER_TEMP/padiki-offline-wheels"
+      - name: Prove offline installation FROM the verified archive
+        run: |
+          python -m venv "$RUNNER_TEMP/padiki-offline-venv"
+          "$RUNNER_TEMP/padiki-offline-venv/bin/python" -m pip install \
+            --no-index --find-links "$RUNNER_TEMP/padiki-offline-wheels/wheels" \
+            -r "$RUNNER_TEMP/padiki-offline-wheels/requirements.txt"
+          "$RUNNER_TEMP/padiki-offline-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/padiki-offline-venv/bin/python" -c "import django, wagtail, psycopg"
+      - name: Upload offline dependency bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: padiki-wheels-${{ github.sha }}
+          path: dist/padiki-wheels-*
           if-no-files-found: error
           retention-days: 14
 
   release:
     name: Publish reviewed release tag
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: verify
+    needs: [verify, wheelhouse]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -85,9 +143,23 @@ jobs:
         with:
           name: padiki-runtime-${{ github.sha }}
           path: dist
-      - name: Independently verify the downloaded package
+      - uses: actions/download-artifact@v4
+        with:
+          name: padiki-wheels-${{ github.sha }}
+          path: dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Independently verify all downloaded packages
         working-directory: dist
-        run: sha256sum --check "padiki-runtime-${GITHUB_SHA}.tar.gz.sha256"
+        run: |
+          sha256sum --check "padiki-runtime-${GITHUB_SHA}.tar.gz.sha256"
+          sha256sum --check "padiki-verify-${GITHUB_SHA}.py.sha256"
+          sha256sum --check "padiki-wheels-${GITHUB_SHA}-py311-linux_x86_64.tar.gz.sha256"
+      - name: Validate each file in BOTH released archives before publication
+        run: |
+          python "dist/padiki-verify-${GITHUB_SHA}.py" \
+            --dir dist --commit "$GITHUB_SHA" --verify-wheels
       - name: Publish a GitHub Release, never overwrite an existing release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -101,4 +173,9 @@ jobs:
             dist/padiki-runtime-*.tar.gz \
             dist/padiki-runtime-*.tar.gz.sha256 \
             dist/padiki-runtime-*.manifest.json \
+            dist/padiki-verify-*.py \
+            dist/padiki-verify-*.py.sha256 \
+            dist/padiki-wheels-*.tar.gz \
+            dist/padiki-wheels-*.tar.gz.sha256 \
+            dist/padiki-wheels-*.manifest.json \
             --verify-tag --generate-notes --title "Padiki Art Gallery $GITHUB_REF_NAME"

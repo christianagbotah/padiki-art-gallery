@@ -14,7 +14,17 @@ WordPress/source/backups.
   and the runtime packager tests on GitHub Actions.
 - Only after those checks pass does CI upload `padiki-runtime-<40-char SHA>.tar.gz`,
   its SHA256 checksum and the per-file SHA256 JSON manifest. Each archive is
-  reproducible from the same checkout and compiled static assets.
+  reproducible from the same checkout and collected static assets.
+- GitHub also downloads **binary-only** Linux x86_64 Python 3.11 wheels and
+  proves an installation in a fresh GitHub virtual environment with
+  `--no-index --find-links`. The separate
+  `padiki-wheels-<SHA>-py311-linux_x86_64.tar.gz` release package includes a
+  hash manifest and the exact requirements file. No dependency resolver or
+  C/C++ compiler must run on the VPS to build this package.
+- A standalone `padiki-verify-<SHA>.py` and its SHA256 are published alongside
+  release packages. This tool checks every file hash and archive member before
+  optionally extracting into a **new isolated directory only**. Runtime ZIPs,
+  wheelhouse archives and verifier scripts must match the same release SHA.
 - A `v*` tag can create a GitHub Release **only when the tag's exact commit is
   reachable from `origin/master` and the full CI job has passed**. Release
   publishing refuses to overwrite an existing release.
@@ -28,22 +38,28 @@ WordPress/source/backups.
 
 ## Gate to production adoption
 
-1. Require green GitHub CI on the exact tagged release; download the three
-   GitHub Release assets to an isolated temporary directory, not directly into
-   the production app path.
-2. Validate the `.sha256` using `sha256sum --check`. Inspect archive members
-   and embedded `MANIFEST.json` against the detached JSON manifest, rejecting
-   absolute paths, `..` traversal, symlinks and any unexpected persistent
-   directory member. Verify member SHA256 against the manifest before deploying.
+1. Require green GitHub CI on the exact tagged release; download the eight
+   release assets (runtime, wheels and verifier, with their checksums/manifests)
+   into a fresh isolated temporary directory, **not** the application path.
+2. Validate all detached checksums using `sha256sum --check`. Run the verified
+   standalone script with `python3.11 padiki-verify-<SHA>.py --dir <downloads>
+   --commit <SHA> --stage-to <new-empty-staging-path>`. It rejects absolute
+   paths, traversal, symlinks, duplicate members, hash differences and
+   unexpected persistent paths. Check that both package manifests name the
+   exact same source commit and requirements SHA, and validate each wheel hash
+   and wheel archive member before any installation. The verifier enforces
+   those cross-artifact checks; GitHub CI additionally performs a real offline
+   installation **from the verified wheel archive**.
 3. Preserve the active application and a known-good rollback, and take a fresh
    restorable PostgreSQL backup (plus separate retained artwork media). Rehearse
    the GitHub-hosted artifact recovery into an isolated staging target before
    changing the production service path.
-4. Verify that the existing Python 3.11 environment satisfies the pinned
-   requirements. Dependency installation or compilation on production is **not
-   part of this packaging workflow**; a prebuilt, platform-compatible wheel
-   artifact and offline upgrade procedure are required before upgrading any
-   production dependencies.
+4. Verify the offline Python 3.11 Linux wheelhouse on the **actual VPS OS**
+   in an isolated environment first (ABI/glibc and required libraries may differ
+   from GitHub Ubuntu 22.04). Only when compatible, create a new temporary venv
+   with `pip install --no-index --find-links <verified-unpacked-wheels>`;
+   do not install into or replace the active `.venv` during rehearsal.
+   Downloading dependencies or compiling packages on the VPS is not allowed.
 5. Apply only reviewed code/assets to the single permanent application path.
    Keep `var/`, `media/`, `.venv/` and production configuration untouched.
    Run the existing guarded migration, checksum, restart, health, collector
@@ -61,3 +77,16 @@ independent live-merchant certification before activation.
 Do not use `tar -xzf` unvalidated over the live application. The release
 package has no permission to touch other Lightworld projects or the old
 WordPress media preservation directory.
+
+## Remaining adoption blocker
+
+The offline wheels are prepared on GitHub, but this PR intentionally does **not**
+alter the live systemd unit or perform an automatic VPS rollout. Before the
+artifact-only release path replaces the existing Git-based production deployment,
+we must prove an isolated **end-to-end application service** boot on the actual
+VPS OS with the prebuilt wheelhouse, the existing PostgreSQL connection, current
+static images and protected customer media, followed by a documented real
+rollback drill. The database rollback must be assessed independently of code
+rollback (not every Django migration is reversible). Until then, preserve the
+current live application and one verified rollback, plus all database/media
+backups and the legacy WordPress preservation directory.
