@@ -38,7 +38,7 @@ WordPress/source/backups.
 
 ## Gate to production adoption
 
-1. Require green GitHub CI on the exact tagged release; download the nine
+1. Require green GitHub CI on the exact tagged release; download the eight
    release assets (runtime, wheels and verifier, with their checksums/manifests)
    into a fresh isolated temporary directory, **not** the application path.
 2. Validate all detached checksums using `sha256sum --check`. Run the verified
@@ -47,7 +47,9 @@ WordPress/source/backups.
    paths, traversal, symlinks, duplicate members, hash differences and
    unexpected persistent paths. Check that both package manifests name the
    exact same source commit and requirements SHA, and validate each wheel hash
-   and wheel archive member before any installation.
+   and wheel archive member before any installation. The verifier enforces
+   those cross-artifact checks; GitHub CI additionally performs a real offline
+   installation **from the verified wheel archive**.
 3. Preserve the active application and a known-good rollback, and take a fresh
    restorable PostgreSQL backup (plus separate retained artwork media). Rehearse
    the GitHub-hosted artifact recovery into an isolated staging target before
