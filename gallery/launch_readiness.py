@@ -30,6 +30,8 @@ BACKUP_DIRECTORY = Path("/home/lightworld/backups/padiki-wagtail")
 BACKUP_MAX_AGE = timedelta(hours=36)
 RESTORE_STATUS_FILE = Path("/home/lightworld/webapps/padiki-wagtail/var/restore-rehearsal.json")
 RESTORE_MAX_AGE = timedelta(days=30)
+MEDIA_BACKUP_MAX_AGE = timedelta(days=8)
+MEDIA_RESTORE_STATUS_FILE = Path("/home/lightworld/webapps/padiki-wagtail/var/media-restore-rehearsal.json")
 
 
 def latest_restore_status():
@@ -69,6 +71,62 @@ def latest_backup_status():
         "ok": fresh,
         "label": "Recent database backup found" if fresh
                  else "Latest backup is outside the expected 36-hour freshness window",
+    }
+
+
+def latest_media_recovery_status():
+    """A fresh media archive AND isolated restore are required for a green card.
+
+    Only a private, root-run restore rehearsal writes the success marker.
+    This reads small metadata files; never streams a large private art archive
+    during staff page rendering or exposes its path/checksum to the browser.
+    """
+    failure = {
+        "ok": False,
+        "label": "Artwork media recovery requires a fresh verified source archive",
+    }
+    try:
+        archives = (
+            p for p in BACKUP_DIRECTORY.glob("media-*.tar.gz")
+            if p.is_file() and not p.is_symlink()
+        )
+        latest = max(archives, key=lambda p: p.stat().st_mtime, default=None)
+        if latest is None or latest.stat().st_size <= 0:
+            return failure
+        age = timezone.now() - datetime.fromtimestamp(
+            latest.stat().st_mtime, tz=datetime_timezone.utc
+        )
+        if not timedelta(0) <= age <= MEDIA_BACKUP_MAX_AGE:
+            return failure
+        checksum = latest.with_name(latest.name + ".sha256")
+        if checksum.is_symlink() or not checksum.is_file():
+            return failure
+        if MEDIA_RESTORE_STATUS_FILE.is_symlink() or not MEDIA_RESTORE_STATUS_FILE.is_file():
+            return failure
+        status = json.loads(MEDIA_RESTORE_STATUS_FILE.read_text(encoding="utf-8")[:2048])
+        verified = datetime.fromisoformat(status["verified_at"].replace("Z", "+00:00"))
+        if verified.tzinfo is None:
+            return failure
+        marker_age = timezone.now() - verified
+        if not timedelta(0) <= marker_age <= MEDIA_BACKUP_MAX_AGE:
+            return failure
+        if (status.get("status") != "passed" or
+            status.get("archive_name") != latest.name or
+            status.get("source_bytes_matched") is not True or
+            status.get("isolated_copy_removed") is not True):
+            return failure
+        # Record must claim the same digest that the verifier checked.
+        digest = status.get("archive_sha256")
+        if not isinstance(digest, str) or len(digest) != 64:
+            return failure
+        sidecar = checksum.read_text(encoding="utf-8")[:256]
+        if not sidecar.startswith(digest + "  " + latest.name):
+            return failure
+    except (OSError, TypeError, ValueError, KeyError, AttributeError):
+        return failure
+    return {
+        "ok": True,
+        "label": "Original artwork media isolated restore verified within 8 days",
     }
 
 
@@ -133,6 +191,7 @@ def readiness_snapshot():
     )
     backup = latest_backup_status()
     restore = latest_restore_status()
+    media_recovery = latest_media_recovery_status()
     verified_sales = sum(
         has_verified_checkout_payment(order)
         for order in Order.objects.filter(
@@ -180,6 +239,11 @@ def readiness_snapshot():
          "result":restore["label"],
          "detail":"A successful isolated restore, schema validation and verified temporary database removal are required at least every 30 days. Production data is never overwritten.",
          "link":"#restore-proof", "action":"Read restoration guidance"},
+        {"title":"Artwork media recovery",
+         "status":"ready" if media_recovery["ok"] else "needs_work",
+         "result":media_recovery["label"],
+         "detail":"Original artwork image files and legacy records must be present in a fresh private archive, checksum-verified and restored into a temporary isolated folder without overwriting originals. Independent off-server backup still requires verification.",
+         "link":"#restore-proof", "action":"Read recovery requirements"},
     ]
     outstanding = [
         {"title":"Provider-paid stock allocation exceptions", "count":PaymentStockIncident.objects.count()},
