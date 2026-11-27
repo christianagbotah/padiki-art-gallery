@@ -193,6 +193,38 @@ async function browserTest(cdp, width, height, mobile) {
       document.getElementById("room-upload").value === "";
   })()`), "Switching from private photo to wall colour failed");
 
+  // Force a delayed image onload in an actual browser. Switching to a
+  // preset during that pending load must invalidate the stale callback.
+  const race = await cdp.evaluate(`(() => {
+    const photo = document.getElementById("room-photo");
+    const input = document.getElementById("room-upload");
+    const oldSetter = Object.getOwnPropertyDescriptor(photo, "src");
+    Object.defineProperty(photo, "src", {
+      configurable: true,
+      get() { return this.__delayedSrc || ""; },
+      set(value) { this.__delayedSrc = value; },
+    });
+    const files = new DataTransfer();
+    files.items.add(new File(["local only"], "slow.jpg", {type:"image/jpeg"}));
+    input.files = files.files;
+    input.dispatchEvent(new Event("change", {bubbles:true}));
+    const staleCallback = photo.onload;
+    const wasLoading = photo.hidden && typeof staleCallback === "function";
+    document.querySelector('[data-wall-theme="sand"]').click();
+    if (staleCallback) staleCallback();
+    const stage = document.getElementById("wall-stage");
+    const result = {wasLoading, hidden:photo.hidden, hasPhoto:stage.classList.contains("has-photo"),
+      wallSand:stage.classList.contains("theme-sand"),
+      currentStatus:document.getElementById("room-status").textContent};
+    if (oldSetter) Object.defineProperty(photo, "src", oldSetter);
+    else delete photo.src;
+    return result;
+  })()`);
+  assert(race.wasLoading, "Delayed local photo did not enter loading state");
+  assert(race.hidden && !race.hasPhoto && race.wallSand &&
+    race.currentStatus === "Sandstone wall",
+    "Late photo load must not override a chosen wall at " + width + "px");
+
   await cdp.click('[data-frame="black"]');
   assert(await cdp.evaluate(
     'document.getElementById("wall-art").classList.contains("wall-frame-black")'),
@@ -207,7 +239,7 @@ async function browserTest(cdp, width, height, mobile) {
   })()`), "Wall reset failed");
 
   console.log("PASS: real Chromium " + width + "x" + height +
-    " (all four paint colours, private photo, frame, reset, no horizontal overflow)");
+    " (all four paint colours, photo-load cancellation, private photo, frame, reset, no overflow)");
 }
 
 async function main() {
