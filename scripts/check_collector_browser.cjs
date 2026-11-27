@@ -96,10 +96,14 @@ class CDP {
       const rect = el.getBoundingClientRect();
       return {x: rect.left + rect.width/2, y: rect.top + rect.height/2,
         visible: rect.width>0 && rect.height>0 &&
-          rect.top>=0 && rect.bottom<=window.innerHeight};
+          rect.top>=0 && rect.bottom<=window.innerHeight,
+        hit: document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)
+          ?.outerHTML?.slice(0,300), href:el.getAttribute("href"),
+        scrollY:scrollY, visualWidth:visualViewport?.width};
     })()`);
     assert(point, "Missing clickable element: " + selector);
     assert(point.visible, "Control not visible in viewport: " + selector);
+    if (selector.includes("/checkout/")) console.log("CLICK CHECKOUT TARGET",JSON.stringify(point));
     for (const type of ["mousePressed", "mouseReleased"]) {
       await this.call("Input.dispatchMouseEvent", {
         type, x: point.x, y: point.y, button: "left", clickCount: 1,
