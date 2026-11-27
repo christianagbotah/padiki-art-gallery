@@ -264,13 +264,25 @@ async function main() {
   } finally {
     if (socket && socket.readyState === WebSocket.OPEN) socket.close();
     if (browser) {
-      browser.child.kill("SIGTERM");
-      await Promise.race([
-        new Promise(resolve => browser.child.once("exit", resolve)),
-        sleep(2500),
-      ]);
-      if (browser.child.exitCode === null) browser.child.kill("SIGKILL");
-      fs.rmSync(browser.dir, {recursive:true, force:true});
+      if (browser.child.exitCode === null && browser.child.signalCode === null) {
+        const closed = new Promise(resolve => browser.child.once("close", resolve));
+        browser.child.kill("SIGTERM");
+        await Promise.race([closed, sleep(2500)]);
+        if (browser.child.exitCode === null && browser.child.signalCode === null) {
+          browser.child.kill("SIGKILL");
+          await Promise.race([closed, sleep(1500)]);
+        }
+      }
+      // Chromium may still be flushing profile files when its parent exits.
+      // Retry harmless ENOTEMPTY/EBUSY during cleanup instead of masking a
+      // meaningful test assertion with a teardown-only error.
+      try {
+        fs.rmSync(browser.dir, {
+          recursive:true, force:true, maxRetries:10, retryDelay:200,
+        });
+      } catch (cleanupError) {
+        console.warn("QA profile cleanup warning:", cleanupError.message);
+      }
     }
   }
 }
