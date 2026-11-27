@@ -208,6 +208,9 @@ async function audit(cdp,width,height,mobile) {
   assert(bag.requestLink,"Bag should link to checkout");
   assert(bag.total?.includes("₵"),"Subtotal must use cedi symbol");
 
+  // Cross-document View Transitions can briefly cover pointer targets
+  // even though document.readyState is complete; allow them to finish.
+  await sleep(900);
   await cdp.click('a[href="/checkout/"]');
   await until(cdp,"checkout form navigation",`(() =>
     location.pathname==="/checkout/"&&!!document.querySelector("[data-checkout-request]"))()`);
