@@ -89,31 +89,40 @@ class CDP {
     return response.result?.value;
   }
   async click(selector) {
-    const point = await this.evaluate(`(() => {
-      const el = document.querySelector(${JSON.stringify(selector)});
-      if (!el) return null;
-      el.scrollIntoView({block:"center", inline:"nearest", behavior:"instant"});
-      const rect = el.getBoundingClientRect();
-      const left=Math.max(0,rect.left),right=Math.min(innerWidth,rect.right);
-      const top=Math.max(0,rect.top),bottom=Math.min(innerHeight,rect.bottom);
-      // Tall artwork images can exceed the viewport height. A visible
-      // intersection is enough to choose a real pointer click target.
-      const x=(left+right)/2,y=(top+bottom)/2;
-      return {x,y,visible:right-left>5&&bottom-top>5,
-        hit: document.elementFromPoint(x,y)?.outerHTML?.slice(0,300),
-        href:el.getAttribute("href"),scrollY,visualWidth:visualViewport?.width};
-    })()`);
-    assert(point, "Missing clickable element: " + selector);
-    assert(point.visible, "Control not visible in viewport: " + selector);
-    if (selector.includes("/checkout/")) console.log("CLICK CHECKOUT TARGET",JSON.stringify(point));
-    for (const type of ["mousePressed", "mouseReleased"]) {
+    let point = null;
+    for(let attempt=0;attempt<15;attempt++) {
+      point = await this.evaluate(`(() => {
+        const el = document.querySelector(${JSON.stringify(selector)});
+        if(!el)return null;
+        el.scrollIntoView({block:"center",inline:"nearest",behavior:"instant"});
+        const rect=el.getBoundingClientRect();
+        const left=Math.max(0,rect.left),right=Math.min(innerWidth,rect.right);
+        const top=Math.max(0,rect.top),bottom=Math.min(innerHeight,rect.bottom);
+        // Accept the visible intersection for artwork images taller than
+        // the viewport. CSS View Transitions can mask pointer targets for
+        // a brief period after navigation despite document.readyState.
+        const x=(left+right)/2,y=(top+bottom)/2;
+        const hit=document.elementFromPoint(x,y);
+        return {x,y,visible:right-left>5&&bottom-top>5,
+          hittable:!!hit&&(hit===el||el.contains(hit)||
+            !!hit.closest("label")?.contains(el)),
+          hitTag:hit?.tagName,hitClass:typeof hit?.className==="string"?
+            hit.className.slice(0,70):"",
+          path:location.pathname};
+      })()`);
+      if(point?.visible&&point?.hittable)break;
+      await sleep(125);
+    }
+    assert(point,"Missing clickable element: "+selector);
+    assert(point.visible,"Control not visible in viewport: "+selector);
+    assert(point.hittable,"Control obscured by overlay / transition: "+
+      selector+" "+JSON.stringify(point));
+    for(const type of ["mousePressed","mouseReleased"]) {
       await this.call("Input.dispatchMouseEvent", {
-        type, x: point.x, y: point.y, button: "left", clickCount: 1,
-      });
+        type,x:point.x,y:point.y,button:"left",clickCount:1});
     }
     await sleep(75);
-  }
-}
+  }}
 
 
 async function until(cdp, description, test, attempts = 90) {
