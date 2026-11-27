@@ -4,12 +4,12 @@
 **Authoritative repository:** private `christianagbotah/padiki-art-gallery`  
 **Permanent live path:** `/home/lightworld/webapps/padiki-wagtail`  
 **Execution queue:** [EXECUTION_BACKLOG.md](EXECUTION_BACKLOG.md)  
-**Latest merged work before this branch:** [PR #17](https://github.com/christianagbotah/padiki-art-gallery/pull/17), squash commit `670175cb985817df4df8b144cb183febdaf3b8bf`. **Current verified slice:** real-browser public navigation/enquiry and live scoped nav-JS hotfix (PR #18 pending merge).
+**Latest merged work:** [PR #18](https://github.com/christianagbotah/padiki-art-gallery/pull/18), squash commit `ca06c3b226e656b77a98cdc707a47d6638bd566e`. Prior four-viewport collector QA: [PR #17](https://github.com/christianagbotah/padiki-art-gallery/pull/17).
 
 ## Current evidence, not inferred progress
 
 - Live HTTP `/`, `/shop/`, `/preview-on-wall/sweet-mother/` and `/healthz/` returned **200** on 2026-11-27; `padiki-wagtail.service` was active.
-- Last known live Git checkout `a66b8ea80f2294614a0785ae152d86d18b847243` is **behind** GitHub `master` at start of navigation QA (`670175cb985817df4df8b144cb183febdaf3b8bf`). Do not pretend that all merged application code has shipped.
+- Last known live Git checkout `a66b8ea80f2294614a0785ae152d86d18b847243` is **behind** latest GitHub `master` after PR #18 (`ca06c3b226e656b77a98cdc707a47d6638bd566e`). Do not pretend that all merged application code has shipped.
 - The only manually modified Git-tracked live file remains the earlier social-preview comment hotfix, `gallery/templates/gallery/partials/social_index_image.html`. It matched the previously merged GitHub template exactly. Protect this change when reconciling the checkout; no `git reset --hard`.
 - **Latest narrow JS hotfix** is the shipped `static_collected/js/wall-preview.640999e8e129.js`; the staticfiles manifest maps `js/wall-preview.js` to that version. The previous `.3160e3e2a3c0.js` asset has not been removed. Atomic manifest backup at `/tmp/padiki-wall-staticfiles-before-20261127.json`. The new asset SHA256 is `8155400c5fd14f538e0f18298c2d16b9d80f6985554c4b77d3f2761158aea27f`, identical to PR #16 source.
 - Real browser check `scripts/check_wall_preview_browser.cjs`: **PASS** Chromium 158 on VPS, 1440×900 desktop and 390×844 mobile, for live wall gradients, all 4 swatches via pointer, `aria-pressed`, protected preview image, in-browser private room image, deliberately delayed image callback, photo-to-preset transition, frame selection, reset and horizontal overflow. Old live JS **failed** the deliberately delayed-photo regression, proving the defect before the hotfix. `scripts/test_wall_preview.cjs` and `node --check` also passed on the new source.
