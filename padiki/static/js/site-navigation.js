@@ -34,7 +34,12 @@
       }
     });
     group.addEventListener("focusout", event => {
-      if (!group.contains(event.relatedTarget)) group.open = false;
+      // On touch/narrow layouts, closing the old accordion during pointerdown
+      // shifts the newly tapped summary before touchend and cancels its click.
+      // Let the next native <details> toggle close its siblings instead.
+      if (!narrow.matches && !group.contains(event.relatedTarget)) {
+        group.open = false;
+      }
     });
   });
   document.addEventListener("pointerdown", event => {
