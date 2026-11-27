@@ -172,9 +172,11 @@ async function touchTap(cdp,selector) {
     const r=el.getBoundingClientRect();
     return {x:r.left+r.width/2,y:r.top+r.height/2,
       hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
-        ?.outerHTML?.slice(0,120)};
+        ?.outerHTML?.slice(0,120),height:innerHeight,scrollY,
+      navScroll:document.querySelector("#site-nav")?.scrollTop};
   })()`);
   assert(point,"Missing touch target: "+selector);
+  console.log("TOUCH POINT",selector,JSON.stringify(point));
   await cdp.call("Input.dispatchTouchEvent",{
     type:"touchStart",touchPoints:[{x:point.x,y:point.y}]});
   await sleep(80);
@@ -224,6 +226,9 @@ async function navAudit(cdp,width) {
         g.addEventListener("toggle",()=>window.__navTimeline.push(
           "toggle "+g.querySelector("summary").textContent.trim()+" "+states()));
       });
+      document.addEventListener("pointerdown",event=>window.__navTimeline.push(
+        "pointerdown "+event.target.tagName+" "+(event.target.textContent||"").slice(0,35)+
+        " x:"+event.clientX+" y:"+event.clientY),true);
       document.querySelector("#site-nav").addEventListener("click",event=>
         window.__navTimeline.push("click "+event.target.tagName+" "+states()),true);
     })()`);
