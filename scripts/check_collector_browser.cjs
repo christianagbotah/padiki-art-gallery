@@ -224,12 +224,19 @@ async function audit(cdp,width,height,mobile) {
   assert(checkout.metaNoIndex,"Private checkout must be noindex");
   assert(checkout.addressHidden,"Delivery address should start hidden");
   await cdp.click('input[name=fulfilment][value=delivery]');
-  assert(await cdp.evaluate(`(() => {
+  const deliveryState = await cdp.evaluate(`(() => {
     const box=document.querySelector("[data-delivery-field]");
     const input=box?.querySelector("textarea,input");
-    return !box.hidden&&!input.disabled&&input.required&&
-      document.querySelector('input[name=fulfilment][value=delivery]').checked;
-  })()`),"Delivery address not enabled on delivery selection");
+    const radio=document.querySelector('input[name=fulfilment][value=delivery]');
+    const r=radio?.getBoundingClientRect();
+    const hit=r&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+    return {hidden:box.hidden,disabled:input.disabled,required:input.required,
+      checked:radio.checked,hit:hit?.outerHTML?.slice(0,220),
+      hint:document.querySelector("[data-fulfilment-hint]")?.textContent,
+      radios:[...document.querySelectorAll('input[name=fulfilment]')].map(x=>({value:x.value,checked:x.checked}))};
+  })()`);
+  assert(!deliveryState.hidden&&!deliveryState.disabled&&deliveryState.required&&deliveryState.checked,
+    "Delivery address not enabled on delivery selection: "+JSON.stringify(deliveryState));
   await cdp.click('input[name=fulfilment][value=pickup]');
   assert(await cdp.evaluate(`(() => {
     const box=document.querySelector("[data-delivery-field]");
