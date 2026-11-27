@@ -94,12 +94,14 @@ class CDP {
       if (!el) return null;
       el.scrollIntoView({block:"center", inline:"nearest", behavior:"instant"});
       const rect = el.getBoundingClientRect();
-      return {x: rect.left + rect.width/2, y: rect.top + rect.height/2,
-        visible: rect.width>0 && rect.height>0 &&
-          rect.top>=0 && rect.bottom<=window.innerHeight,
-        hit: document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)
-          ?.outerHTML?.slice(0,300), href:el.getAttribute("href"),
-        scrollY:scrollY, visualWidth:visualViewport?.width};
+      const left=Math.max(0,rect.left),right=Math.min(innerWidth,rect.right);
+      const top=Math.max(0,rect.top),bottom=Math.min(innerHeight,rect.bottom);
+      // Tall artwork images can exceed the viewport height. A visible
+      // intersection is enough to choose a real pointer click target.
+      const x=(left+right)/2,y=(top+bottom)/2;
+      return {x,y,visible:right-left>5&&bottom-top>5,
+        hit: document.elementFromPoint(x,y)?.outerHTML?.slice(0,300),
+        href:el.getAttribute("href"),scrollY,visualWidth:visualViewport?.width};
     })()`);
     assert(point, "Missing clickable element: " + selector);
     assert(point.visible, "Control not visible in viewport: " + selector);
