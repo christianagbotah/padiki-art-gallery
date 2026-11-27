@@ -1,0 +1,87 @@
+# Padiki Art Gallery — Continuous Execution Backlog
+
+**Repository:** `christianagbotah/padiki-art-gallery` (private)  
+**Canonical app:** `/home/lightworld/webapps/padiki-wagtail`  
+**Site:** https://padikiartgallery.com/  
+**Last verified checkpoint:** 2026-11-27. Resume from [EXECUTION_CHECKPOINT.md](EXECUTION_CHECKPOINT.md).
+
+## How work is executed
+
+Treat this file as the single prioritized execution queue. Work the highest-priority **unblocked** end-to-end slice (database, backend, Wagtail admin, storefront, responsive view, automated and browser tests, security, deploy verification, docs). After each verified slice, update its state, evidence and checkpoint; continue to the next item during the available session. Do **not** mark a task complete because code exists or because documentation describes it.
+
+Status: `DONE` = tested with evidence, `PARTIAL` = implemented but not fully verified, `TODO` = not yet executed, `BLOCKED` = needs owner/external prerequisite. For each PR, link exact commit, CI run, deploy verification, rollback and any limitations. A failed-to-start GitHub Actions job due to billing is **not** a code failure and **not** a pass.
+
+**Non-negotiable safeguards:** No real payments, refunds, SMS or bulk emails without Padiki-specific merchant authorization and verified callback/settlement; never copy another client's credentials; never invent artist, provenance, artwork or event facts. Only watermark works of art, never people/story photos. Keep originals inaccessible publicly. A website cannot truly prohibit all screenshots; use protected watermarked previews instead. Do not log bearer tokens, customer contacts, secrets or payment details. All live changes must be scoped, reversible and evidence-backed. GitHub is authoritative; do not replace the canonical production directory, delete private media/database/backup files, or disturb other Lightworld apps. Preserve the legacy WordPress tree until its recovery/migration evidence is complete.
+
+## P0 — Restore safe release execution and data protection
+
+| ID | Status | Slice, detailed acceptance requirements | Gate / evidence |
+|---|---|---|---|
+| REL-01 | BLOCKED | **Restore GitHub Actions:** examine repository/account billing and Actions spending limits, clear external restriction, rerun `verify` and `wheelhouse` for latest `master`, both green. Do not bypass checks for full deployments. | GitHub reported job not started on run `45901658305`; owner billing access needed. |
+| REL-02 | PARTIAL | **Resolve production/source drift:** inspect current tracked tree and manual hotfix, reconcile old live checkout with current `master` without losing local work, then deliver code/static through checksum-verified runtime artifacts only. Guard Wagtail service, data, images, secrets, and payment switches. | Last checked live HEAD `a66b8ea`, remote master `bbab66c`, modified social preview partial; current hashed wall JS is deployed as narrow hotfix. |
+| REL-03 | PARTIAL | **Recoverability gate:** require recent PostgreSQL dump, verify isolated restore/schema; back up/prove retained media; verify an artifact-based isolated boot on the *actual* VPS OS, then rehearse rollback including static/venv and independently assess database schema reversibility. Record exact artifact SHA, health, and rollback evidence. | SHA-pinned archive + 47 wheels and isolated SQLite/Gunicorn boot tested 2026-11-26; real production-data/media recovery and rollback drill not yet certified. |
+| REL-04 | BLOCKED | **Stable release certification:** PR #13 restricts release tags to prerelease candidates and clearly labels them; require full CI pass and owner-approved commerce/content acceptance before enabling stable release publishing. | PR #13 open; GitHub runner account restriction. |
+| REL-05 | TODO | **Single-path VPS consolidation:** measure Padiki-only footprints, identify active vs redundant copies, keep one permanent path and verified rollback; remove *only* demonstrably obsolete/recoverable Padiki copies after owner-approved backup and restore proof. No changes to other projects. | Shared VPS root disk was 91% used on 2026-11-27; old WordPress tree ~1.7 GB must remain. |
+| SEC-01 | PARTIAL | **Artwork security regression:** retest direct originals and new rendition paths, thumbnails, social/OG cards, HTTP headers, historic WP media proxy, cache paths and mobile. Only artwork gets watermarks. Prevent direct delivery of master files; security claims must not promise screenshot prevention. | Protection checks passed on prior audit; repeat after full deployment. |
+| SEC-02 | TODO | **Commerce and account threat model:** verify private collector order tokens, consent and session revocation, permissions for staff financial/customer pages, rate limiting and webhook signatures, replay and idempotency, CSRF/security headers and audit trails. Mock all provider calls until certification. | Existing test suite covers portions; conduct integrated adversarial audit. |
+
+## P0 — Collector checkout, money and merchant readiness
+
+| ID | Status | Slice, detailed acceptance requirements | Gate / evidence |
+|---|---|---|---|
+| PAY-01 | BLOCKED | Configure **Padiki's own** approved Hubtel Online Checkout credentials, independent success/failure callback verification, amount/currency/reference matching, duplicate webhook idempotency, failed/uncertain initiation recovery and stock allocation; verify one authorized small payment and reconciliation. | Merchant approval and controlled real transaction required. |
+| PAY-02 | BLOCKED | Configure Padiki Paystack merchant; validate hosted URL, callback signature, amount reference and stock; prove settlement with authorized small transaction. Provider-switch resume must not double-charge. | Padiki merchant credentials and certification required. |
+| PAY-03 | BLOCKED | Configure Padiki Flutterwave merchant; verify signed webhooks, amounts, currency and settlement; exclude unverified payments from fulfilled orders. | Padiki merchant credentials and certification required. |
+| PAY-04 | PARTIAL | **Refund authorization and accounting:** enforce staff permissions, linked original captured payment, provider-supported partial/full refund checks, duplicate prevention, provider reference, pending/failed/complete reconciliation, stock and finance evidence, and test suite. | Mocked code paths exist; external provider refund certification outstanding. |
+| PAY-05 | PARTIAL | **Checkout UI & invoices:** mobile bag, quantity/availability, delivery quote and pickup paths, currency formatting `₵`, checkout retry/access, receipt/provenance and signed guest order page. Test desktop/mobile, error, timeout and expired-order flows with mock providers. | Previous PRs #7–#10; retest after new release deployment. |
+| MSG-01 | BLOCKED | **Email:** Padiki SMTP/DNS SPF/DKIM/DMARC, verification and password reset, enquiry and order confirmation, no duplicate sends, unsubscribe/consent where relevant, actual inbox delivery test. | Approved SMTP and domain sender verification required. |
+| MSG-02 | BLOCKED | **SMS:** Padiki-approved Hubtel SMS credentials and sender, consent, receipt templates and private transaction-reference handling, retry/idempotency, delivery receipts, actual consented test phone. | Padiki sender approval and delivery test required. |
+
+## P0 — Actual catalogue and editorial release quality
+
+| ID | Status | Slice, detailed acceptance requirements | Gate / evidence |
+|---|---|---|---|
+| CAT-01 | BLOCKED | Verify **all listed sale artworks** with owner/editor against primary records: title, artist, description/story, technique, measurements, creation period, genuine selling price, inventory, provenance and watermark. Flag incomplete rather than invent data. | Last readiness audit: 11 sale-listed artworks, all 11 needing factual content. |
+| CAT-02 | PARTIAL | **WordPress product/post classification:** independently distinguish image-backed gallery pieces from true journal, events and pages; route to catalogue/listed vs display-only without corrupting originals, SEO, slugs, watermarks or redirects. Add admin review/approval and import parity tests. | Prior audit: 49 image-backed pieces; historical WordPress migration remains preserved for verification. |
+| EDT-01 | BLOCKED | Curatorial verification of 60 historical journal articles and 5 older event pages; finalize missing summaries/search descriptions using original sources. Do not infer or mislabel undated events as upcoming. | Last audit: 5 missing event SEO descriptions and 5 missing public-page SEO fields. |
+| EDT-02 | PARTIAL | Complete Wagtail editor workflows: staff role permissions, evidence-backed catalogue intake/preview, truthful SEO worksheet, schedule and event archive, audit history, bulk review/error feedback and native responsive layouts. | Existing tools must receive user acceptance testing. |
+
+## P1 — Gallery presentation, accessibility and devices
+
+| ID | Status | Slice, detailed acceptance requirements | Gate / evidence |
+|---|---|---|---|
+| UX-01 | DONE | **Wall colour bug:** bind sidebar swatches outside the stage, update selected state, clear locally uploaded room photo, retain frames/reset and version the shipped JS. | PR #15 merged; on-server Node interaction tests and live hashed JS confirmed, 2026-11-26. |
+| UX-02 | DONE | **Real mobile/desktop wall verification:** use actual browser pointer clicks to test all 4 paint colours, frame, private photo, reset, source preview and horizontal overflow on desktop/mobile. Store repeatable no-npm Chrome DevTools test in repo. | Chromium live test passed at 1440x900 and 390x844, 2026-11-27; `scripts/check_wall_preview_browser.cjs`. |
+| UX-03 | TODO | **Full gallery responsive review:** real desktop/mobile visual inspection across homepage, catalogue, product detail, preview wall, collection, articles/events, viewing/commission, contact, bag, checkout, collector account and staff roles. Standardize typography, content density, spacing, touch controls, galleries, empty/loading states, keyboard/ARIA. Test at 360/390/768/1440 widths. | Use screenshots and interaction tests; do not copy competing site design. |
+| UX-04 | TODO | **Accessible product exploration:** filters/sort/pagination and stock visibility; verify accurate artist/story labels, alternative text, hover/touch parity, responsive image ratios, image focus/zoom and feedback for item unavailable. | Automated and manual keyboard/touch tests. |
+| UX-05 | TODO | **Virtual preview hardening:** cover image-load race when selecting a preset while a room photo is decoding; error and stale-upload states, very large local images, size/tilt/drag on touch, reset and privacy assurance. Add real-browser regression. | No network upload of private user room image. |
+| UX-06 | PARTIAL | **Navigation:** parent-child grouping, active section markers, five-icon mobile dock, keyboard and nested route highlights; add real mobile/desktop navigation tests. | PR #8 and navigation refinements merged; full deployment pending. |
+| UX-07 | TODO | **Authenticity and provenance UX:** artwork certificates/QR provenance without exposing signed originals, editorial verification, customer export/print and correct stock/ownership text; support mobile safely. | Signed real art provenance and staff permissions. |
+
+## P1 — Operations, privacy, release processes
+
+| ID | Status | Slice, detailed acceptance requirements | Gate / evidence |
+|---|---|---|---|
+| OPS-01 | PARTIAL | Wagtail staff dashboard and operational queues: accurate catalogue, editorial, enquiry, viewings, orders, refunds and payment uncertainty counts, permission scoping, record-level actions and responsive list/detail forms. | Existing ops views and tests; full UAT pending. |
+| OPS-02 | TODO | Add deploy status readout, latest verified artifact SHA, migration state and backup freshness to a **private** staff/system readiness surface (not public). No secrets, internal paths or identifiers in public HTML. | Access control and observability tests. |
+| OPS-03 | TODO | End-to-end reconciliation drill for pending, paid, cancelled, fulfilled, refunded, disputed and uncertain payment stock. Record audit events and compare order/subtotals, reservations and refund totals under concurrency. | Use synthetic data, never initiate real merchant calls without sign-off. |
+| OPS-04 | TODO | Robust backup, service, disk and error monitoring with alerts; explicitly bound log retention, avoid customer data leaks, provide validated recovery checklist. | CI/backup evidence and authorized alert destination. |
+| OPS-05 | TODO | Finish migration redirects (apex and www), canonical links, OG brand artwork exclusion, XML sitemaps, robots, structured data, Search Console submit plan; check real visitor URLs and Cloudflare/origin 301 consistency. | Staff-approved canonical URLs; no false event facts. |
+| OPS-06 | TODO | Package static/cache invalidation and graceful runtime updates with immutable SHA; repeat HTTP smoke, security headers, cross-device core flows; record isolated code rollback and database/media recovery separately. | GitHub-first release and one preserved rollback. |
+
+## P2 — Enhancements after launch gates
+
+| ID | Status | Slice and acceptance |
+|---|---|---|
+| P2-01 | TODO | Curated exhibitions, grouped artist profiles and genuine editorial storytelling with verified images, labels, responsive presentations and no unwatermarked artwork masters. |
+| P2-02 | TODO | Saved collections, staff-approved bespoke commission and private-viewing workflows, reminders and verified customer communications. |
+| P2-03 | TODO | Performance budgets for mobile images/CSS/JS, caching, Core Web Vitals, graceful fallback on unstable networks. |
+| P2-04 | TODO | Inventory and enquiry analytics with privacy-safe export, refund and payment audit trail, staff roles and evidence-driven reporting. |
+| P2-05 | TODO | PWA enhancements only where beneficial; current requirement is a highly responsive web storefront, not an assumed native app. |
+
+## Immediate next actions
+
+1. **When GitHub billing unblocks:** rerun the current `master` pipeline and PR #13; require both full green CI jobs, then stage/verify a release candidate, rehearse rollback, reconcile uncommitted live hotfix and deploy code/hashed static with a backup.
+2. **While CI is externally blocked:** continue safe, bounded P1 improvements with independent tests in private PRs; no unsupervised mass production changes. Validate snapshots, mobile behaviour and potential wall-photo loading race.
+3. Request independent original-source catalogue facts and Padiki-specific merchant, sender and refund approval only when necessary; do not infer them.
+4. Keep the latest checkpoint and this file synchronized after each verified slice; report exact deployment status and open blocker honestly.
