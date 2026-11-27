@@ -208,7 +208,7 @@ async function audit(cdp,width,height,mobile) {
     formPost:document.querySelector("[data-checkout-request]")?.method,
     method:document.querySelector("[data-checkout-request]")?.getAttribute("action"),
     addressHidden:document.querySelector("[data-delivery-field]")?.hidden,
-    addressDisabled:document.querySelector("[data-delivery-field] textarea')?.disabled,
+    addressDisabled:document.querySelector("[data-delivery-field] textarea")?.disabled,
     metaNoIndex:!!document.querySelector('meta[name=robots][content*=noindex]'),
   }))()`);
   assert(checkout.hasForm && checkout.formPost==="post","Missing protected request form");
