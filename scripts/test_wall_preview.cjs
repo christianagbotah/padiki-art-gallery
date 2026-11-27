@@ -123,8 +123,33 @@ function run() {
       "Selected wall colour should be announced to assistive technologies");
   }
 
-  // A private uploaded room photograph must be removed if a preset
-  // wall colour is chosen, without transmitting the photo anywhere.
+  // Critical race: selecting a colour before a large local photo finishes
+  // decoding must cancel its pending onload/error and revoke its blob URL.
+  roomInput.files = [{ size: 12345, type: "image/jpeg" }];
+  roomInput.dispatch("change");
+  const staleLoad = photo.onload;
+  const staleError = photo.onerror;
+  assert.equal(photo.hidden, true, "Photo must stay hidden while loading");
+  app.swatches[2].dispatch("click");
+  staleLoad();
+  staleError();
+  assert.equal(photo.hidden, true, "Old photo load must not cover new wall");
+  assert(!stage.classList.contains("has-photo"), "No old photo overlay");
+  assert.equal(status.textContent, "Slate grey wall", "Stale upload must not overwrite wall label");
+  assert.equal(roomInput.value, "", "File input must be cleared");
+  assert.equal(photo.onload, null, "Pending event handlers must be removed");
+
+  // Reset must also invalidate a photo still decoding.
+  roomInput.files = [{ size: 12345, type: "image/jpeg" }];
+  roomInput.dispatch("change");
+  const staleResetLoad = photo.onload;
+  app.elements["wall-reset"].dispatch("click");
+  staleResetLoad();
+  assert.equal(photo.hidden, true, "Reset must prevent late photo reappearance");
+  assert(stage.classList.contains("theme-cream"));
+
+  // A fully displayed private uploaded photograph must be removed when
+  // a preset colour is chosen, without transmitting the photo anywhere.
   roomInput.files = [{ size: 12345, type: "image/jpeg" }];
   roomInput.dispatch("change");
   photo.onload();
@@ -149,6 +174,6 @@ function run() {
   assert(app.swatches.every(s =>
     s.getAttribute("aria-pressed") === String(s.dataset.wallTheme === "cream")));
 
-  console.log("PASS: sidebar swatches update all wall colours, room upload and reset");
+  console.log("PASS: sidebar colours, room-photo loading cancellation, upload and reset");
 }
 run();
