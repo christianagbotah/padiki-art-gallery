@@ -11,7 +11,9 @@ from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 from wagtail.models import Page
 
-from .launch_readiness import readiness_snapshot, latest_restore_status
+from .launch_readiness import (
+    readiness_snapshot, latest_restore_status, latest_media_recovery_status,
+)
 from .models import Artwork, Enquiry, Order, PaymentAttempt, OrderFulfilment
 
 
@@ -198,7 +200,50 @@ class LaunchReadinessTests(TestCase):
                 snapshot = readiness_snapshot()
                 self.assertEqual(snapshot["cards"][7]["status"], "ready")
                 self.assertIn("Isolated database restore", snapshot["cards"][7]["result"])
-                self.assertEqual(len(snapshot["cards"]), 8)
+                self.assertEqual(len(snapshot["cards"]), 9)
+
+    def test_media_restore_recovery_card_requires_fresh_matching_archive(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            archive = root / "media-20261127T000000Z.tar.gz"
+            archive.write_bytes(b"fixture for metadata tests")
+            sidecar = root / (archive.name + ".sha256")
+            digest = "a" * 64
+            sidecar.write_text(digest + "  " + archive.name + "\\n")
+            marker = root / "media-restore-rehearsal.json"
+            data = {
+                "verified_at": timezone.now().isoformat(), "status": "passed",
+                "archive_name": archive.name, "archive_sha256": digest,
+                "source_bytes_matched": True,
+                "isolated_copy_removed": True,
+            }
+            with patch("gallery.launch_readiness.BACKUP_DIRECTORY", root), patch(
+                "gallery.launch_readiness.MEDIA_RESTORE_STATUS_FILE", marker
+            ):
+                self.assertFalse(latest_media_recovery_status()["ok"])
+                marker.write_text(json.dumps(data))
+                self.assertTrue(latest_media_recovery_status()["ok"])
+                self.assertEqual(readiness_snapshot()["cards"][8]["status"], "ready")
+                data["archive_name"] = "media-unrelated.tar.gz"
+                marker.write_text(json.dumps(data))
+                self.assertFalse(latest_media_recovery_status()["ok"])
+                data["archive_name"] = archive.name
+                data["isolated_copy_removed"] = False
+                marker.write_text(json.dumps(data))
+                self.assertFalse(latest_media_recovery_status()["ok"])
+                data["isolated_copy_removed"] = True
+                data["verified_at"] = (
+                    timezone.now() - timedelta(days=9)
+                ).isoformat()
+                marker.write_text(json.dumps(data))
+                self.assertFalse(latest_media_recovery_status()["ok"])
+                data["verified_at"] = timezone.now().isoformat()
+                marker.write_text(json.dumps(data))
+                sidecar.unlink()
+                self.assertFalse(latest_media_recovery_status()["ok"])
+                sidecar.write_text(digest + "  " + archive.name + "\\n")
+                marker.write_text("invalid json")
+                self.assertFalse(latest_media_recovery_status()["ok"])
 
     def test_post_does_not_trigger_actions(self):
         self.client.force_login(self.admin)
