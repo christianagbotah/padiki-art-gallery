@@ -11,6 +11,7 @@
   const tilt = document.getElementById("wall-tilt");
   const tiltOut = document.getElementById("wall-tilt-output");
   let objectUrl = null;
+  let photoRequestId = 0;
   let x = 50, y = 42;
   let dragging = false;
   let startPoint = null;
@@ -46,13 +47,8 @@
       stage.classList.add("theme-" + selection);
       wallSwatches.forEach(el =>
         el.setAttribute("aria-pressed", String(el === button)));
-      if (!roomPhoto.hidden) {
-        roomPhoto.hidden = true;
-        roomPhoto.removeAttribute("src");
-        roomInput.value = "";
-        stage.classList.remove("has-photo");
-        revoke();
-      }
+      // Cancel even an image still decoding: hidden is true until onload.
+      clearRoomPhoto();
       status.textContent = button.getAttribute("aria-label") || "Example gallery wall";
     });
   });
@@ -71,7 +67,17 @@
       objectUrl = null;
     }
   };
-  roomInput.addEventListener("change", async () => {
+  const clearRoomPhoto = () => {
+    ++photoRequestId;
+    roomPhoto.onload = null;
+    roomPhoto.onerror = null;
+    roomPhoto.hidden = true;
+    roomPhoto.removeAttribute("src");
+    roomInput.value = "";
+    stage.classList.remove("has-photo");
+    revoke();
+  };
+  roomInput.addEventListener("change", () => {
     const file = roomInput.files?.[0];
     if (!file) return;
     if (file.size > 12 * 1024 * 1024 ||
@@ -80,18 +86,24 @@
       roomInput.value = "";
       return;
     }
+    const requestId = ++photoRequestId;
+    // Never allow a previous load or error to revive a replaced room photo.
+    roomPhoto.hidden = true;
+    stage.classList.remove("has-photo");
     revoke();
     objectUrl = URL.createObjectURL(file);
     roomPhoto.onload = () => {
+      if (requestId !== photoRequestId) return;
       roomPhoto.hidden = false;
       stage.classList.add("has-photo");
       status.textContent = "Your photo stays on your device";
     };
     roomPhoto.onerror = () => {
-      revoke();
-      roomPhoto.hidden = true;
+      if (requestId !== photoRequestId) return;
+      clearRoomPhoto();
       status.textContent = "This photo could not be displayed.";
     };
+    status.textContent = "Preparing your room photograph";
     roomPhoto.src = objectUrl;
   });
 
@@ -134,9 +146,7 @@
     document.querySelectorAll("[data-frame]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.frame === "natural")));
     stage.className = "wall-stage theme-cream";
     document.querySelectorAll("[data-wall-theme]").forEach(el => el.setAttribute("aria-pressed", String(el.dataset.wallTheme === "cream")));
-    roomPhoto.hidden = true; roomPhoto.removeAttribute("src");
-    roomInput.value = "";
-    revoke();
+    clearRoomPhoto();
     status.textContent = "Example gallery wall";
     draw();
   };
