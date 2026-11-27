@@ -259,7 +259,9 @@ async function main(){
     const cdp=new CDP(socket);
     await cdp.call("Page.enable"); await cdp.call("Runtime.enable");
     await cdp.call("Network.enable");
-    for(const [w,h,mobile] of [[360,780,true],[390,844,true],[768,1024,true],[1440,900,false]])
+    const viewports=[[360,780,true],[390,844,true],[768,1024,true],[1440,900,false]];
+    for(const [w,h,mobile] of viewports.filter(v=>
+      !process.env.PADIKI_AUDIT_WIDTH || String(v[0])===process.env.PADIKI_AUDIT_WIDTH))
       await audit(cdp,w,h,mobile);
   } finally {
     if(socket&&socket.readyState===WebSocket.OPEN)socket.close();
