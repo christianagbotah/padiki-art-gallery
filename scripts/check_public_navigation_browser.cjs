@@ -193,12 +193,24 @@ async function navAudit(cdp,width) {
     await sleep(100);
     const shouldBeOpen=await cdp.evaluate('document.querySelector("#site-nav details[data-nav-group]").open');
     assert(shouldBeOpen,"Discover accordion failed to reopen");
+    await cdp.evaluate(`(() => {
+      window.__navTimeline=[];
+      const states=()=>[...document.querySelectorAll("#site-nav details[data-nav-group]")]
+        .map(x=>x.querySelector("summary").textContent.trim()+":"+x.open).join("|");
+      document.querySelectorAll("#site-nav details[data-nav-group]").forEach(g=>{
+        g.addEventListener("toggle",()=>window.__navTimeline.push(
+          "toggle "+g.querySelector("summary").textContent.trim()+" "+states()));
+      });
+      document.querySelector("#site-nav").addEventListener("click",event=>
+        window.__navTimeline.push("click "+event.target.tagName+" "+states()),true);
+    })()`);
     console.log("NAV BEFORE STORIES", await cdp.evaluate(`([...document.querySelectorAll("#site-nav details[data-nav-group]")].map(x=>({label:x.querySelector("summary")?.textContent.trim(),open:x.open})))`));
     await cdp.click('#site-nav details[data-nav-group]:nth-of-type(2) > summary');
     await sleep(450);
     const groups=await cdp.evaluate(`(() => [...document.querySelectorAll("#site-nav details[data-nav-group]")]
       .map(x=>({label:x.querySelector("summary")?.textContent?.trim(),open:x.open})))()`);
     console.log("NAV AFTER STORIES",JSON.stringify(groups));
+    console.log("NAV TIMELINE",await cdp.evaluate("window.__navTimeline"));
     assert(groups.filter(x=>x.open).length===1,
       "Only one nav accordion should remain open: "+JSON.stringify(groups));
     await cdp.click("#menu-toggle");
