@@ -116,7 +116,14 @@ async function until(cdp, description, test, attempts = 90) {
     if (result) return result;
     await sleep(150);
   }
-  throw new Error("Timed out: "+description);
+  const debug = await cdp.evaluate(`(() => ({
+    url:location.href, title:document.title,
+    h1:document.querySelector("h1")?.textContent?.trim(),
+    form:!!document.querySelector("[data-checkout-request]"),
+    warning:document.querySelector(".messages,.alert,.errorlist")?.textContent?.trim()?.slice(0,200),
+    body:document.body?.innerText?.slice(0,280)
+  }))()`).catch(error => ({error:String(error)}));
+  throw new Error("Timed out: "+description+"; "+JSON.stringify(debug));
 }
 async function openPage(cdp, path, selector) {
   await cdp.call("Page.navigate",{url:"https://padikiartgallery.com"+path});
