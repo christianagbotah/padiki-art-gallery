@@ -4,12 +4,12 @@
 **Authoritative repository:** private `christianagbotah/padiki-art-gallery`  
 **Permanent live path:** `/home/lightworld/webapps/padiki-wagtail`  
 **Execution queue:** [EXECUTION_BACKLOG.md](EXECUTION_BACKLOG.md)  
-**Working change:** [PR #16](https://github.com/christianagbotah/padiki-art-gallery/pull/16)
+**Latest merged work:** [PR #16](https://github.com/christianagbotah/padiki-art-gallery/pull/16) — squash-merged as `9970bba65476584f06e61c8c50d2af72ec18d543`.
 
 ## Current evidence, not inferred progress
 
 - Live HTTP `/`, `/shop/`, `/preview-on-wall/sweet-mother/` and `/healthz/` returned **200** on 2026-11-27; `padiki-wagtail.service` was active.
-- Last known live Git checkout `a66b8ea80f2294614a0785ae152d86d18b847243` is **behind** GitHub `master` at the time of PR #16 creation (`bbab66cb665563bc747115c92544704ecc09ee52`). Do not pretend that all merged application code has shipped.
+- Last known live Git checkout `a66b8ea80f2294614a0785ae152d86d18b847243` is **behind** current GitHub `master` after PR #16 (`9970bba65476584f06e61c8c50d2af72ec18d543`). Do not pretend that all merged application code has shipped.
 - The only manually modified Git-tracked live file remains the earlier social-preview comment hotfix, `gallery/templates/gallery/partials/social_index_image.html`. It matched the previously merged GitHub template exactly. Protect this change when reconciling the checkout; no `git reset --hard`.
 - **Latest narrow JS hotfix** is the shipped `static_collected/js/wall-preview.640999e8e129.js`; the staticfiles manifest maps `js/wall-preview.js` to that version. The previous `.3160e3e2a3c0.js` asset has not been removed. Atomic manifest backup at `/tmp/padiki-wall-staticfiles-before-20261127.json`. The new asset SHA256 is `8155400c5fd14f538e0f18298c2d16b9d80f6985554c4b77d3f2761158aea27f`, identical to PR #16 source.
 - Real browser check `scripts/check_wall_preview_browser.cjs`: **PASS** Chromium 158 on VPS, 1440×900 desktop and 390×844 mobile, for live wall gradients, all 4 swatches via pointer, `aria-pressed`, protected preview image, in-browser private room image, deliberately delayed image callback, photo-to-preset transition, frame selection, reset and horizontal overflow. Old live JS **failed** the deliberately delayed-photo regression, proving the defect before the hotfix. `scripts/test_wall_preview.cjs` and `node --check` also passed on the new source.
@@ -21,7 +21,7 @@
 
 ## Next executable tasks (do not wait for repeated "go on")
 
-1. **Finish and persist the current PR #16:** ensure both source/interaction tests and real browser acceptance evidence are retained in the private repository, add this checkpoint, and merge only the scoped tested changes with a documented manual verification exception if GitHub billing still blocks CI. No broad live deployment.
+1. **Latest slice completed:** PR #16 is merged; the JS race fix is live and matches GitHub source exactly. Independent Node + real Chromium 1440×900/390×844 tests passed, and live health/shop/collections/events/sitemap/robots all returned HTTP 200. Image security script passed (originals denied; previews and legacy artwork protected). Continue with the next unblocked task; do not broaden this scoped hotfix into a full deployment.
 2. **When GitHub billing/spending limit is repaired:** rerun *both* `verify` and `wheelhouse` on current master and pending [PR #13](https://github.com/christianagbotah/padiki-art-gallery/pull/13). Do not represent blocked runner as test pass.
 3. **Recover and promote main application safely:** review exact diff from live `a66b8ea` to latest master; preserve production local template modification, private env, database, artwork media and one recoverable rollback; stage and hash-check GitHub artifact, backup DB, dry-run migration state, record recovery plan; only then deploy to permanent app path and recheck public/collector/staff/privacy routes. Never run dangerous cleanup as part of an unproven rollout.
 4. **Continue next unblocked P1:** responsive QA on product detail/collection and checkout, editor tooling and true content vs product classification; log defects/test evidence here.
