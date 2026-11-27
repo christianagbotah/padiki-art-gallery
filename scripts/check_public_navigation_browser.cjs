@@ -158,6 +158,29 @@ async function measure(cdp,label,width){
     "fields="+info.inputCount,"forms="+info.formCount);
   return info;
 }
+async function touchTap(cdp,selector) {
+  // Mobile nav scrolls inside a fixed overlay. Send genuine CDP touch
+  // events rather than emulated mouse clicks to test the touch path.
+  await cdp.evaluate(`(() => {
+    document.querySelector(${JSON.stringify(selector)})?.scrollIntoView({
+      block:"center",inline:"nearest",behavior:"instant"});
+  })()`);
+  await sleep(350);
+  const point=await cdp.evaluate(`(() => {
+    const el=document.querySelector(${JSON.stringify(selector)});
+    if(!el)return null;
+    const r=el.getBoundingClientRect();
+    return {x:r.left+r.width/2,y:r.top+r.height/2,
+      hit:document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
+        ?.outerHTML?.slice(0,120)};
+  })()`);
+  assert(point,"Missing touch target: "+selector);
+  await cdp.call("Input.dispatchTouchEvent",{
+    type:"touchStart",touchPoints:[{x:point.x,y:point.y}]});
+  await sleep(80);
+  await cdp.call("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  await sleep(350);
+}
 async function navAudit(cdp,width) {
   await openPage(cdp,"/collections/");
   await measure(cdp,"Collections/navigation",width);
@@ -186,10 +209,10 @@ async function navAudit(cdp,width) {
         toggle.getAttribute("aria-expanded")==="true"&&active?.open;
     })()`);
     assert(state,"Mobile nav did not open and reveal active parent");
-    await cdp.click('#site-nav details[data-nav-group] > summary');
+    await touchTap(cdp,'#site-nav details[data-nav-group] > summary');
     // Toggling the active group should be reversible by the native details.
     await sleep(100);
-    await cdp.click('#site-nav details[data-nav-group] > summary');
+    await touchTap(cdp,'#site-nav details[data-nav-group] > summary');
     await sleep(100);
     const shouldBeOpen=await cdp.evaluate('document.querySelector("#site-nav details[data-nav-group]").open');
     assert(shouldBeOpen,"Discover accordion failed to reopen");
@@ -205,7 +228,7 @@ async function navAudit(cdp,width) {
         window.__navTimeline.push("click "+event.target.tagName+" "+states()),true);
     })()`);
     console.log("NAV BEFORE STORIES", await cdp.evaluate(`([...document.querySelectorAll("#site-nav details[data-nav-group]")].map(x=>({label:x.querySelector("summary")?.textContent.trim(),open:x.open})))`));
-    await cdp.click('#site-nav details[data-nav-group]:nth-of-type(2) > summary');
+    await touchTap(cdp,'#site-nav details[data-nav-group]:nth-of-type(2) > summary');
     await sleep(450);
     const groups=await cdp.evaluate(`(() => [...document.querySelectorAll("#site-nav details[data-nav-group]")]
       .map(x=>({label:x.querySelector("summary")?.textContent?.trim(),open:x.open})))()`);
