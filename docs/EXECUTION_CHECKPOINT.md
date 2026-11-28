@@ -4,12 +4,12 @@
 **Authoritative repository:** private `christianagbotah/padiki-art-gallery`  
 **Permanent live path:** `/home/lightworld/webapps/padiki-wagtail`  
 **Execution queue:** [EXECUTION_BACKLOG.md](EXECUTION_BACKLOG.md)  
-**Latest merged work:** [PR #20](https://github.com/christianagbotah/padiki-art-gallery/pull/20), squash commit `aa32650ea77b16ba9f2c675fab8c994025897148` (saved collection privacy and keyboard navigation). Backup/recovery was PR #19, earlier browser audits #17–18.
+**Latest merged PR:** [PR #13](https://github.com/christianagbotah/padiki-art-gallery/pull/13), squash commit `9de942b06eaa31c39c53066456f98dceb5b7f346` (restrictive prerelease policy). Latest feature change: [PR #20](https://github.com/christianagbotah/padiki-art-gallery/pull/20), keyboard/collector privacy.
 
 ## Current evidence, not inferred progress
 
 - Live HTTP `/`, `/shop/`, `/preview-on-wall/sweet-mother/` and `/healthz/` returned **200** on 2026-11-27; `padiki-wagtail.service` was active.
-- Last known live Git checkout `a66b8ea80f2294614a0785ae152d86d18b847243` is **behind** GitHub `master` after PR #20 (`aa32650ea77b16ba9f2c675fab8c994025897148`). Do not pretend that all merged application code has shipped.
+- Last known live Git checkout `a66b8ea80f2294614a0785ae152d86d18b847243` is **behind** GitHub `master` after PR #13 (`9de942b06eaa31c39c53066456f98dceb5b7f346`), with subsequent documentation-only checkpoint commits. Do not pretend that all merged application code has shipped.
 - Tracked live modifications to preserve during eventual artifact release: `gallery/templates/gallery/partials/social_index_image.html` (social-preview fix), `scripts/backup.sh` (verified backup job), `gallery/launch_readiness.py` (private recovery readiness card), and `gallery/collector_accounts.py` (new saved-page privacy headers). Each narrow fix matches the reviewed corresponding GitHub source. No `git reset --hard`; protect private env, database, media and hotfixes.
 - **Latest narrow JS hotfix** is the shipped `static_collected/js/wall-preview.640999e8e129.js`; the staticfiles manifest maps `js/wall-preview.js` to that version. The previous `.3160e3e2a3c0.js` asset has not been removed. Atomic manifest backup at `/tmp/padiki-wall-staticfiles-before-20261127.json`. The new asset SHA256 is `8155400c5fd14f538e0f18298c2d16b9d80f6985554c4b77d3f2761158aea27f`, identical to PR #16 source.
 - Real browser check `scripts/check_wall_preview_browser.cjs`: **PASS** Chromium 158 on VPS, 1440×900 desktop and 390×844 mobile, for live wall gradients, all 4 swatches via pointer, `aria-pressed`, protected preview image, in-browser private room image, deliberately delayed image callback, photo-to-preset transition, frame selection, reset and horizontal overflow. Old live JS **failed** the deliberately delayed-photo regression, proving the defect before the hotfix. `scripts/test_wall_preview.cjs` and `node --check` also passed on the new source.
@@ -57,6 +57,14 @@
 - **Full suite status:** current GitHub master snapshot passed Django `check` and 47 tests were observed without error before a 100-second fail-fast limit ended the isolated SQLite run (exit 124). The complete test suite is **not certified green**, and a full GitHub Actions result is still blocked.
 
 **Next executable work:** finish the final isolated saved-collector unit test and merge the narrow PR; restore GitHub Actions budget; complete source-artifact checksum/rollback and offsite source-media protection. Continue accessible staff/collector screens and accurately source the 11 sale-artwork stories/dimensions, 32 editorial captions and 5 event SEO descriptions. Approve real Padiki-only Hubtel Online Checkout, Paystack, Flutterwave, refunds, SMTP and SMS before real transactions.
+
+## GitHub-first release rehearsal and tag safety — 2026-11-28
+
+- [PR #13](https://github.com/christianagbotah/padiki-art-gallery/pull/13) merged a **restrictive** release-tag guard: only `vYYYY.MM.DD-rcN` tags can pass the release job, which creates `--prerelease` GitHub releases. Local YAML parse, accepted/rejected Bash regex cases, and `gh release create --prerelease` support all verified. Existing `node scripts/test_site_navigation.cjs` and wall-preview CI steps preserved. This is launch guardrails, **not** merchant production certification. CI budget still prevents jobs from starting, as documented in PR comments.
+- For exact master commit `9de942b06eaa31c39c53066456f98dceb5b7f346`, packaged **1,160** allowlisted runtime files via `build_runtime_artifact.py`, verified every file and archive SHA256 via `verify_runtime_artifact.py`, safely extracted to a *non-live isolated directory*, then `manage.py check` passed. `var/`, `media/`, `.env`, `.venv/` and Git internals correctly absent. Archive/staged copies were removed on completion; this is a repeatable **rehearsal**, not a production release or a persisting GitHub release artifact.
+- Disk usage on authorized shared VPS improved to **70% used (~96 GB free)** at the session start; no cross-project directories were touched.
+- Full isolated `manage.py test gallery home search --failfast` run reached **47 passing tests without traceback** before its **100-second timeout**; exit 124 means **full suite NOT complete or green**. Narrow saved-collector Django test PASS, source `node scripts/test_site_navigation.cjs` PASS and four-viewport real Chromium keyboard/saved QA PASS. Account-level Actions budget still blocks full `verify` and `wheelhouse` completion.
+- **Next external gates:** restore GitHub Actions budget, obtain exact-main-SHA green CI and its immutable wheelhouse; authorize Padiki-only merchant/SMS/email credentials and control real verification; confirm missing artwork facts; verify independent offsite data/media recovery and rehearse full deployment/rollback before promoting the main app checkout from `a66b8ea`.
 
 ## Release and testing rules
 
