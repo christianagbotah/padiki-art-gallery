@@ -137,9 +137,18 @@ async function waitFor(cdp,label,predicate){
 }
 async function key(cdp,name,code,numeric) {
   await cdp.call("Input.dispatchKeyEvent",{
-    type:"keyDown",key:name,code,windowsVirtualKeyCode:numeric,
+    type:name==="Enter"?"rawKeyDown":"keyDown",
+    key:name,code,windowsVirtualKeyCode:numeric,
     nativeVirtualKeyCode:numeric
   });
+  if(name==="Enter"){
+    // Chromium's CDP requires a character event for native summary
+    // activation; ordinary rawKeyDown alone does not synthesize keypress.
+    await cdp.call("Input.dispatchKeyEvent",{
+      type:"char",text:"\\r",key:name,code,
+      windowsVirtualKeyCode:numeric,nativeVirtualKeyCode:numeric
+    });
+  }
   await cdp.call("Input.dispatchKeyEvent",{
     type:"keyUp",key:name,code,windowsVirtualKeyCode:numeric,
     nativeVirtualKeyCode:numeric
