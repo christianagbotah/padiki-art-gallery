@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode, url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_safe, require_POST
 from .collector_forms import CollectorJoinForm, CollectorSignInForm
 from .models import Artwork, CollectorProfile, CollectorWishlist, Order, CommissionRequest
 from .rate_controls import allow_request
@@ -231,7 +231,7 @@ def account_logout(request):
     return redirect("collector_login")
 
 
-@require_GET
+@require_safe
 def saved_artworks(request):
     if request.user.is_authenticated:
         artwork_list = Artwork.objects.filter(
