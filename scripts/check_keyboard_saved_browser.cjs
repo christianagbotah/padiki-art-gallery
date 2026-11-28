@@ -177,9 +177,14 @@ async function audit(cdp,width,height,mobile){
     assert(pre,"The active Discover group must be expanded after opening mobile nav");
   } else {
     assert(focusInfo.focused&&focusInfo.visible,"Desktop summary must be keyboard-focusable");
+    const initialOpen=await cdp.evaluate(
+      'document.querySelector("#site-nav details[data-nav-group]").open');
+    console.log("DESKTOP_BEFORE_ENTER",initialOpen,focusInfo);
     await key(cdp,"Enter","Enter",13);
-    assert(await cdp.evaluate('document.querySelector("#site-nav details[data-nav-group]").open'),
-      "Enter must expand Discover on desktop");
+    const afterEnter=await cdp.evaluate(
+      'document.querySelector("#site-nav details[data-nav-group]").open');
+    console.log("DESKTOP_AFTER_ENTER",afterEnter);
+    assert(afterEnter,"Enter must expand Discover on desktop");
   }
   await cdp.evaluate('document.querySelector("#site-nav details[data-nav-group] > summary").focus()');
   await key(cdp,"Tab","Tab",9);
