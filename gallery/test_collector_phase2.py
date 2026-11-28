@@ -55,6 +55,7 @@ class CollectorMembershipAndCommissionTests(TestCase):
         self.assertIn("no-store",r["Cache-Control"])
         self.assertEqual(r["X-Robots-Tag"],"noindex, nofollow")
         self.assertEqual(r["Pragma"],"no-cache")
+        self.assertEqual(self.client.head("/collector/saved/").status_code,200)
         self.assertEqual(self.client.post("/collector/saved/").status_code,405)
         self.client.post(url,{"return_to":"/collector/saved/"})
         self.assertEqual(self.client.session["padiki_saved"],[])
