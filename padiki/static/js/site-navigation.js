@@ -16,6 +16,16 @@
   };
   groups.forEach(group => {
     const summary = group.querySelector("summary");
+    summary?.addEventListener("keydown", event => {
+      // Some headless/assistive keyboard paths dispatch Enter without the
+      // browser's native <summary> activation click. Handle Enter directly,
+      // cancel its default action to avoid double toggles, and leave Space's
+      // native disclosure behaviour untouched.
+      if (event.key !== "Enter" || event.repeat ||
+          event.altKey || event.ctrlKey || event.metaKey) return;
+      event.preventDefault();
+      group.open = !group.open;
+    });
     group.addEventListener("toggle", () => {
       if (group.open) closeAll(group);
     });
