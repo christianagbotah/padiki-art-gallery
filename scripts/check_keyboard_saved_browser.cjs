@@ -202,9 +202,17 @@ async function audit(cdp,width,height,mobile){
   if(!mobile){
     assert(afterEscape.focusedSummary,"Escape must restore focus to summary");
   }else{
-    assert(afterEscape.menuExpanded==="false","Escape must close the mobile menu");
-    assert(await cdp.evaluate('document.activeElement===document.querySelector("#menu-toggle")'),
-      "Escape must restore focus to mobile menu toggle");
+    // Nested escape semantics: first closes the active submenu and moves
+    // focus back to its summary; second closes the parent mobile menu.
+    assert(afterEscape.focusedSummary,"First Escape must focus submenu summary");
+    assert(afterEscape.menuExpanded==="true",
+      "First Escape should only dismiss the submenu, not the entire menu");
+    await key(cdp,"Escape","Escape",27);
+    assert(await cdp.evaluate(`(() =>
+      document.querySelector("#menu-toggle").getAttribute("aria-expanded")==="false" &&
+      !document.querySelector("#site-nav").classList.contains("open") &&
+      document.activeElement===document.querySelector("#menu-toggle"))()`),
+      "Second Escape must close mobile navigation and restore focus to menu toggle");
   }
 
   // On a clean anonymous browser, saved artwork pages are private and
