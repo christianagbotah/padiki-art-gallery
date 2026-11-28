@@ -67,4 +67,21 @@ stories.open=true;
 stories.dispatch("focusout",{relatedTarget:stories.summary});
 assert.equal(stories.open,true,"Internal focus transition must preserve open group");
 
-console.log("PASS: mobile focus stays stable; sibling toggles and desktop focusout work");
+// Enter must operate a native summary even when the browser omits the
+// synthesized activation click. Repeated keyDown must not oscillate state.
+discover.open=false;
+let prevented=0;
+const enter = {key:"Enter",repeat:false,altKey:false,ctrlKey:false,metaKey:false,
+  preventDefault(){prevented++;}};
+discover.summary.dispatch("keydown",enter);
+assert.equal(discover.open,true,"Enter should expand a closed group");
+assert.equal(prevented,1,"Enter default must be canceled to prevent double toggle");
+discover.summary.dispatch("keydown",{...enter,repeat:true});
+assert.equal(discover.open,true,"Autorepeat must not close a newly opened group");
+discover.summary.dispatch("keydown",{key:" ",repeat:false,
+  preventDefault(){throw Error("Space must keep native activation");}});
+assert.equal(discover.open,true,"Leave native Space interaction untouched");
+discover.summary.dispatch("keydown",enter);
+assert.equal(discover.open,false,"Second Enter should collapse group");
+
+console.log("PASS: mobile focus, native sibling toggle, desktop focusout, Enter and repeat safety");
