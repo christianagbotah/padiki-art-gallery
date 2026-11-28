@@ -51,6 +51,11 @@ class CollectorMembershipAndCommissionTests(TestCase):
         r=self.client.get("/collector/saved/")
         self.assertContains(r,self.art.title)
         self.assertNotContains(r,"/media/original_images/")
+        self.assertIn("private",r["Cache-Control"])
+        self.assertIn("no-store",r["Cache-Control"])
+        self.assertEqual(r["X-Robots-Tag"],"noindex, nofollow")
+        self.assertEqual(r["Pragma"],"no-cache")
+        self.assertEqual(self.client.post("/collector/saved/").status_code,405)
         self.client.post(url,{"return_to":"/collector/saved/"})
         self.assertEqual(self.client.session["padiki_saved"],[])
         protected=Client(enforce_csrf_checks=True,HTTP_HOST="padikiartgallery.com",
